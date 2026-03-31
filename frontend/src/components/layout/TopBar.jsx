@@ -1,11 +1,12 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import ModelSelector from '../ui/ModelSelector';
 
 const NAV_LINKS = [
-  { to: '/',      label: 'Learning Hub' },
-  { to: '/study', label: 'The Archive'  },
-  { to: '/upload', label: 'Analytics'  },
+  { to: '/',       label: 'Dashboard'     },
+  { to: '/study',  label: 'Study Session' },
+  { to: '/upload', label: 'My Files'      },
 ];
 
 export default function TopBar({ showSearch = false }) {
@@ -94,6 +95,9 @@ export default function TopBar({ showSearch = false }) {
           >
             {initials}
           </button>
+
+          {/* Model selector */}
+          <ModelSelector />
 
           {/* Logout */}
           <button

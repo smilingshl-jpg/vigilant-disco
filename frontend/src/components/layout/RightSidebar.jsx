@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { uploadService } from '../../services/uploadService';
 import ConceptViewer from '../documents/ConceptViewer';
+import TutorMe from '../learning/TutorMe';
 
 const PRO_TIPS = [
   'When the lead coefficient is 1, look for factors of the constant term that sum to the middle coefficient.',
@@ -50,32 +51,47 @@ function ResourceMode() {
   const fileInputRef = useRef(null);
   const [documents, setDocuments] = useState([]);
   const [selectedDoc, setSelectedDoc] = useState(null);
-  const [uploading, setUploading] = useState(false);
+  const [uploadQueue, setUploadQueue] = useState([]); // [{name, status}]
   const [dragOver, setDragOver] = useState(false);
+  const isUploading = uploadQueue.some((q) => q.status === 'uploading' || q.status === 'pending');
 
   useEffect(() => {
     uploadService.list().then((r) => setDocuments(r.documents || [])).catch(() => {});
   }, []);
 
-  async function handleFile(file) {
-    if (!file) return;
-    setUploading(true);
+  async function handleDelete(docId) {
     try {
-      const result = await uploadService.upload(file, () => {});
-      setDocuments((prev) => [result.document, ...prev]);
-      setSelectedDoc(result.document);
+      await uploadService.remove(docId);
+      setDocuments((prev) => prev.filter((d) => d.id !== docId));
     } catch (err) {
-      console.error('Upload failed', err);
-    } finally {
-      setUploading(false);
+      console.error('Delete failed', err);
+    }
+  }
+
+  async function handleFiles(files) {
+    const fileList = Array.from(files);
+    if (!fileList.length) return;
+    const initial = fileList.map((f) => ({ name: f.name, status: 'pending' }));
+    setUploadQueue(initial);
+    for (let i = 0; i < fileList.length; i++) {
+      setUploadQueue((prev) => prev.map((q, idx) => idx === i ? { ...q, status: 'uploading' } : q));
+      try {
+        const result = await uploadService.upload(fileList[i], () => {});
+        setDocuments((prev) => [result.document, ...prev]);
+        if (i === 0) setSelectedDoc(result.document);
+        setUploadQueue((prev) => prev.map((q, idx) => idx === i ? { ...q, status: 'done' } : q));
+      } catch (err) {
+        console.error('Upload failed', err);
+        setUploadQueue((prev) => prev.map((q, idx) => idx === i ? { ...q, status: 'error' } : q));
+      }
+      if (i < fileList.length - 1) await new Promise((r) => setTimeout(r, 1500));
     }
   }
 
   function onDrop(e) {
     e.preventDefault();
     setDragOver(false);
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
+    if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
   }
 
   return (
@@ -96,10 +112,12 @@ function ResourceMode() {
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
       >
-        {uploading ? (
+        {isUploading ? (
           <>
             <span className="material-symbols-outlined text-2xl text-primary animate-spin block mb-1">progress_activity</span>
-            <div className="text-xs text-text-muted">Processing…</div>
+            <div className="text-xs text-text-muted">
+              {uploadQueue.filter((q) => q.status === 'done').length} / {uploadQueue.length} uploaded
+            </div>
           </>
         ) : (
           <>
@@ -111,9 +129,10 @@ function ResourceMode() {
         <input
           ref={fileInputRef}
           type="file"
+          multiple
           hidden
           accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.xlsx,.csv"
-          onChange={(e) => handleFile(e.target.files[0])}
+          onChange={(e) => handleFiles(e.target.files)}
         />
       </div>
 
@@ -124,7 +143,7 @@ function ResourceMode() {
           {documents.slice(0, 4).map((doc) => (
             <div
               key={doc.id}
-              className="flex items-center gap-2.5 px-3 py-2 cursor-pointer transition-colors rounded-lg mx-1"
+              className="group flex items-center gap-2.5 px-3 py-2 cursor-pointer transition-colors rounded-lg mx-1"
               style={{
                 background: selectedDoc?.id === doc.id ? 'rgba(99,102,241,0.08)' : 'transparent',
               }}
@@ -140,14 +159,18 @@ function ResourceMode() {
               </span>
               <div className="flex-1 min-w-0">
                 <div className="text-xs text-text-main truncate">{doc.file_name}</div>
-                <div className="text-[10px] text-text-muted/50">{formatDate(doc.created_at)}</div>
+                <div className="text-[10px] text-text-muted/50">
+                  {doc.subject ? <span className="text-primary/60 mr-1">{doc.subject} ·</span> : null}
+                  {formatDate(doc.created_at)}
+                </div>
               </div>
-              <span
-                className="text-[10px] px-1.5 py-0.5 rounded flex-shrink-0"
-                style={statusStyle(doc.status)}
+              <button
+                className="opacity-0 group-hover:opacity-100 transition-opacity text-text-muted/40 hover:text-red-400 flex-shrink-0"
+                onClick={(e) => { e.stopPropagation(); handleDelete(doc.id); }}
+                title="Delete"
               >
-                {doc.status}
-              </span>
+                <span className="material-symbols-outlined" style={{ fontSize: 14 }}>delete</span>
+              </button>
             </div>
           ))}
         </>
@@ -162,7 +185,7 @@ function ResourceMode() {
 }
 
 // ── Session Mode (StudySession) ───────────────────────────────────────────────
-function SessionMode({ answered = 0, total = 0, onSimilarQuestion, onExplainMistake, onSaveToReview }) {
+function SessionMode({ answered = 0, total = 0, currentConcept = '', onSimilarQuestion, onExplainMistake, onSaveToReview }) {
   const [tipIndex] = useState(() => Math.floor(Math.random() * PRO_TIPS.length));
 
   function saveToReview() {
@@ -228,6 +251,10 @@ function SessionMode({ answered = 0, total = 0, onSimilarQuestion, onExplainMist
         <p className="text-xs text-text-muted leading-relaxed">{PRO_TIPS[tipIndex]}</p>
       </div>
 
+      {/* Tutor Me */}
+      <div className="panel-label">Tutor Me</div>
+      <TutorMe concept={currentConcept} />
+
       {/* AI Core status */}
       <div
         className="mx-3 mt-3 flex items-center gap-2 px-3 py-2 rounded-xl"
@@ -235,7 +262,7 @@ function SessionMode({ answered = 0, total = 0, onSimilarQuestion, onExplainMist
       >
         <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse flex-shrink-0" />
         <span className="text-xs text-text-muted font-semibold">AI CORE</span>
-        <span className="text-xs text-text-muted/40 ml-auto">Gemini 2.5 Flash</span>
+        <span className="text-xs text-text-muted/40 ml-auto">Gemini 2.5 Flash Lite</span>
       </div>
     </div>
   );

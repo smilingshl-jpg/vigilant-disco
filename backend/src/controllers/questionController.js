@@ -4,7 +4,7 @@ const adaptiveService = require('../services/adaptiveService');
 
 async function generate(req, res, next) {
   try {
-    const { concept, difficulty, tac_type } = req.body;
+    const { concept, difficulty, tac_type, question_type } = req.body;
     if (!concept) return res.status(400).json({ error: 'concept is required' });
 
     let diff = difficulty;
@@ -17,7 +17,7 @@ async function generate(req, res, next) {
       tac = tac || params.tacType;
     }
 
-    const question = await questionService.generate(concept, diff, tac, req.user.id);
+    const question = await questionService.generate(concept, diff, tac, req.user.id, question_type);
     res.json({ question });
   } catch (err) { next(err); }
 }

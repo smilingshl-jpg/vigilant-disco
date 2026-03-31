@@ -57,4 +57,11 @@ async function remove(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { uploadDoc, list, status, remove };
+async function updateSubject(req, res, next) {
+  try {
+    const result = await documentService.updateSubject(req.params.id, req.user.id, req.body.subject ?? null);
+    res.json({ document: result });
+  } catch (err) { next(err); }
+}
+
+module.exports = { uploadDoc, list, status, remove, updateSubject };

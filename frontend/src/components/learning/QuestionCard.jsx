@@ -1,10 +1,11 @@
 import React from 'react';
+import LatexText from '../ui/LatexText';
 
-const TAC_COLORS = { K: '#60a5fa', A: '#34d399', T: '#f472b6', C: '#fbbf24' };
-const TAC_LABELS = { K: 'Knowledge', A: 'Application', T: 'Thinking', C: 'Communication' };
-const TAC_ICONS  = { K: 'book_2', A: 'build', T: 'psychology', C: 'chat_bubble' };
+const TAC_COLORS = { K: '#60a5fa', A: '#34d399', T: '#f472b6', C: '#fbbf24', M: '#c0c1ff' };
+const TAC_LABELS = { K: 'Knowledge', A: 'Application', T: 'Thinking', C: 'Communication', M: 'Mixed' };
+const TAC_ICONS  = { K: 'book_2', A: 'build', T: 'psychology', C: 'chat_bubble', M: 'shuffle' };
 
-export default function QuestionCard({ question }) {
+export default function QuestionCard({ question, onSelectOption, selectedOption }) {
   const tac = question.tac_type;
   const color = TAC_COLORS[tac] || '#c0c1ff';
   const diff = question.difficulty || 1; // 1–5
@@ -54,9 +55,44 @@ export default function QuestionCard({ question }) {
       </div>
 
       {/* Question text */}
-      <p className="font-body text-text-main text-base leading-relaxed whitespace-pre-wrap">
-        {question.question_text}
+      <p className="font-body text-text-main text-base leading-relaxed">
+        <LatexText>{question.question_text}</LatexText>
       </p>
+
+      {/* MCQ Options */}
+      {question.question_type === 'mcq' && question.options && (
+        <div className="mt-5 flex flex-col gap-2">
+          {['A', 'B', 'C', 'D'].filter((l) => question.options[l]).map((letter) => (
+            <button
+              key={letter}
+              onClick={() => onSelectOption && onSelectOption(letter)}
+              disabled={!!selectedOption}
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-left transition-all"
+              style={{
+                border: selectedOption === letter
+                  ? '1px solid #6366f1'
+                  : '1px solid rgba(255,255,255,0.07)',
+                background: selectedOption === letter
+                  ? 'rgba(99,102,241,0.1)'
+                  : 'rgba(255,255,255,0.02)',
+                color: selectedOption === letter ? '#c0c1ff' : 'rgba(160,174,192,0.8)',
+                cursor: selectedOption ? 'default' : 'pointer',
+              }}
+            >
+              <span
+                className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
+                style={{
+                  border: `1px solid ${selectedOption === letter ? '#6366f1' : 'rgba(255,255,255,0.15)'}`,
+                  color: selectedOption === letter ? '#6366f1' : 'inherit',
+                }}
+              >
+                {letter}
+              </span>
+              <LatexText>{question.options[letter]}</LatexText>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Hint */}
       {question.hint && (
@@ -66,7 +102,7 @@ export default function QuestionCard({ question }) {
             Show hint
           </summary>
           <p className="text-text-muted text-sm mt-2.5 pl-3 border-l border-primary/30 leading-relaxed">
-            {question.hint}
+            <LatexText>{question.hint}</LatexText>
           </p>
         </details>
       )}

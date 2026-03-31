@@ -18,4 +18,7 @@ export const uploadService = {
 
   remove: (id) =>
     api.delete(`/documents/${id}`).then((r) => r.data),
+
+  setSubject: (id, subject) =>
+    api.patch(`/documents/${id}/subject`, { subject }).then((r) => r.data),
 };

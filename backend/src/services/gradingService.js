@@ -20,7 +20,9 @@ async function grade(questionId, studentAnswer, userId) {
   const result = await aiService.gradeAnswer(
     question.question_text,
     question.answer,
-    studentAnswer
+    studentAnswer,
+    question.question_type || 'short_answer',
+    question.correct_option || null
   );
 
   // Save attempt to DB

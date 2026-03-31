@@ -6,4 +6,13 @@ export const aiService = {
 
   chat: (messages) =>
     api.post('/ai/chat', { messages }).then((r) => r.data),
+
+  studyPlan: (concepts) =>
+    api.post('/ai/study-plan', { concepts }).then((r) => r.data),
+
+  getModels: () =>
+    api.get('/ai/models').then((r) => r.data),
+
+  setModel: (model) =>
+    api.post('/ai/set-model', { model }).then((r) => r.data),
 };

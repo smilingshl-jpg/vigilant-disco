@@ -19,4 +19,26 @@ async function chat(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { explain, chat };
+async function studyPlan(req, res, next) {
+  try {
+    const { concepts } = req.body;
+    if (!concepts || !Array.isArray(concepts))
+      return res.status(400).json({ error: 'concepts array is required' });
+    const plan = await aiService.generateStudyPlan(concepts);
+    res.json({ plan });
+  } catch (err) { next(err); }
+}
+
+function getModels(req, res) {
+  res.json({ models: aiService.getAvailableModels(), active: aiService.getModel() });
+}
+
+function setModel(req, res) {
+  const { model } = req.body;
+  if (!model) return res.status(400).json({ error: 'model is required' });
+  const ok = aiService.setModel(model);
+  if (!ok) return res.status(400).json({ error: 'Unknown model id' });
+  res.json({ active: model });
+}
+
+module.exports = { explain, chat, studyPlan, getModels, setModel };

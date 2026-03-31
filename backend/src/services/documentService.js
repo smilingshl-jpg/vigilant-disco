@@ -176,4 +176,17 @@ async function remove(documentId, userId) {
   if (error) throw error;
 }
 
-module.exports = { processUpload, getAll, getStatus, remove };
+async function updateSubject(documentId, userId, subject) {
+  const { data, error } = await supabase
+    .from('documents')
+    .update({ subject })
+    .eq('id', documentId)
+    .eq('user_id', userId)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+module.exports = { processUpload, getAll, getStatus, remove, updateSubject };

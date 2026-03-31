@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import LatexText from '../ui/LatexText';
 
 function bannerClass(score) {
   if (score >= 70) return 'correct';
@@ -66,7 +67,7 @@ export default function FeedbackPanel({
           style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
         >
           <div className="text-[10px] text-text-muted/60 uppercase tracking-widest mb-1">Correct Answer</div>
-          <p className="text-text-main leading-relaxed whitespace-pre-wrap">{feedback.correct_answer}</p>
+          <p className="text-text-main leading-relaxed"><LatexText>{feedback.correct_answer}</LatexText></p>
         </div>
       )}
 
@@ -83,7 +84,7 @@ export default function FeedbackPanel({
             {steps.map((step, i) => (
               <div key={i} className="flex gap-3">
                 <div className="step-num mt-0.5">{i + 1}</div>
-                <p className="text-sm text-text-muted leading-relaxed flex-1">{step}</p>
+                <p className="text-sm text-text-muted leading-relaxed flex-1"><LatexText>{step}</LatexText></p>
               </div>
             ))}
           </div>
@@ -97,7 +98,7 @@ export default function FeedbackPanel({
             <span className="material-symbols-outlined text-base text-accent">search</span>
             <span className="font-semibold text-accent text-sm">Common Mistake Detected</span>
           </div>
-          <p className="text-sm text-text-muted leading-relaxed">{feedback.hint}</p>
+          <p className="text-sm text-text-muted leading-relaxed"><LatexText>{feedback.hint}</LatexText></p>
         </div>
       )}
 
@@ -143,7 +144,7 @@ export default function FeedbackPanel({
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
-            <p className="text-sm text-text-muted leading-relaxed whitespace-pre-wrap">{explanation}</p>
+            <p className="text-sm text-text-muted leading-relaxed whitespace-pre-wrap"><LatexText>{explanation}</LatexText></p>
           </div>
         </div>
       )}

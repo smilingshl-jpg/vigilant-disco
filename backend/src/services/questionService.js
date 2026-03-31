@@ -3,7 +3,7 @@ const aiService = require('./aiService');
 
 // ── GENERATE ONE QUESTION ─────────────────────────────────────────────────────
 // Looks up document context for the concept, calls AI, saves to DB
-async function generate(conceptName, difficulty, tacType, userId) {
+async function generate(conceptName, difficulty, tacType, userId, questionType = 'short_answer') {
   // Fetch any document context for this concept to ground the question
   const { data: conceptRow } = await supabase
     .from('concepts')
@@ -23,7 +23,7 @@ async function generate(conceptName, difficulty, tacType, userId) {
     context = doc?.text_content || '';
   }
 
-  const generated = await aiService.generateQuestion(conceptName, difficulty, tacType, context);
+  const generated = await aiService.generateQuestion(conceptName, difficulty, tacType, context, questionType);
 
   const { data: question, error } = await supabase
     .from('questions')
@@ -36,7 +36,10 @@ async function generate(conceptName, difficulty, tacType, userId) {
       explanation: generated.explanation,
       hint: generated.hint,
       difficulty,
-      tac_type: tacType,
+      tac_type: generated.tacType || tacType,
+      question_type: generated.questionType || questionType,
+      options: generated.options || null,
+      correct_option: generated.correct_option || null,
     })
     .select()
     .single();
@@ -60,7 +63,7 @@ async function getDiagnostic(conceptNames, userId) {
   for (let i = 0; i < Math.min(diagnosticPlan.length, conceptNames.length); i++) {
     const { difficulty, tacType } = diagnosticPlan[i];
     const concept = conceptNames[i % conceptNames.length];
-    const q = await generate(concept, difficulty, tacType, userId);
+    const q = await generate(concept, difficulty, tacType, userId, 'short_answer');
     questions.push(q);
   }
 

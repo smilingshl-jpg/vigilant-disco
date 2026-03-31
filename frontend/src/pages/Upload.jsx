@@ -7,31 +7,38 @@ const STATUS_COLOR = { pending: '#c7c4d7', processing: '#c0c1ff', done: '#34d399
 
 export default function Upload() {
   const [docs, setDocs]         = useState([]);
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress]   = useState(0);
-  const [drag, setDrag]           = useState(false);
-  const [error, setError]         = useState('');
+  const [queue, setQueue]       = useState([]); // [{name, status:'pending'|'uploading'|'done'|'error'}]
+  const [drag, setDrag]         = useState(false);
+  const [error, setError]       = useState('');
   const fileRef = useRef();
 
   useEffect(() => {
     uploadService.list().then((d) => setDocs(d.documents || [])).catch(console.error);
   }, []);
 
+  const isUploading = queue.some((q) => q.status === 'uploading' || q.status === 'pending');
+
   async function handleFiles(files) {
-    const file = files[0];
-    if (!file) return;
+    const fileList = Array.from(files);
+    if (!fileList.length) return;
     setError('');
-    setUploading(true);
-    setProgress(0);
-    try {
-      const { document: doc } = await uploadService.upload(file, setProgress);
-      setDocs((prev) => [doc, ...prev]);
-      pollStatus(doc.id);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Upload failed.');
-    } finally {
-      setUploading(false);
-      setProgress(0);
+
+    const initial = fileList.map((f) => ({ name: f.name, status: 'pending' }));
+    setQueue(initial);
+
+    for (let i = 0; i < fileList.length; i++) {
+      setQueue((prev) => prev.map((q, idx) => idx === i ? { ...q, status: 'uploading' } : q));
+      try {
+        const { document: doc } = await uploadService.upload(fileList[i], () => {});
+        setDocs((prev) => [doc, ...prev]);
+        pollStatus(doc.id);
+        setQueue((prev) => prev.map((q, idx) => idx === i ? { ...q, status: 'done' } : q));
+      } catch (err) {
+        setQueue((prev) => prev.map((q, idx) => idx === i ? { ...q, status: 'error' } : q));
+        setError(err.response?.data?.error || `Failed: ${fileList[i].name}`);
+      }
+      // 1.5s gap between uploads so backend isn't hammered
+      if (i < fileList.length - 1) await new Promise((r) => setTimeout(r, 1500));
     }
   }
 
@@ -65,40 +72,43 @@ export default function Upload() {
 
           {/* Drop zone */}
           <div
-            onClick={() => !uploading && fileRef.current.click()}
+            onClick={() => !isUploading && fileRef.current.click()}
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
             onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); handleFiles(e.dataTransfer.files); }}
             className="rounded-2xl p-12 text-center cursor-pointer transition-all duration-200"
             style={{
-              background: drag
-                ? 'rgba(192,193,255,0.07)'
-                : 'rgba(19,27,46,0.6)',
-              border: drag
-                ? '2px dashed rgba(192,193,255,0.5)'
-                : '2px dashed rgba(255,255,255,0.08)',
+              background: drag ? 'rgba(192,193,255,0.07)' : 'rgba(19,27,46,0.6)',
+              border: drag ? '2px dashed rgba(192,193,255,0.5)' : '2px dashed rgba(255,255,255,0.08)',
             }}
           >
             <input
-              ref={fileRef} type="file" className="hidden"
-              accept=".pdf,.png,.jpg,.jpeg,.webp,.txt"
+              ref={fileRef} type="file" multiple className="hidden"
+              accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.xlsx,.csv"
               onChange={(e) => handleFiles(e.target.files)}
             />
 
-            {uploading ? (
-              <div className="space-y-4">
+            {isUploading ? (
+              <div className="space-y-3">
                 <span
                   className="material-symbols-outlined text-primary block animate-spin"
                   style={{ fontSize: 40, fontVariationSettings: "'FILL' 0, 'wght' 200" }}
                 >
                   progress_activity
                 </span>
-                <p className="text-text-muted text-sm font-body">Processing… {progress}%</p>
-                <div className="h-0.5 bg-surface-top rounded-full overflow-hidden max-w-xs mx-auto">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{ width: `${progress}%`, background: 'linear-gradient(90deg,#8083ff,#c0c1ff)' }}
-                  />
+                <p className="text-text-muted text-sm font-body">
+                  Uploading {queue.filter((q) => q.status === 'done').length} of {queue.length}…
+                </p>
+                <div className="flex flex-col gap-1.5 text-left max-w-xs mx-auto mt-2">
+                  {queue.map((q, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs font-body">
+                      {q.status === 'done'    && <span className="material-symbols-outlined text-sm text-green-400">check_circle</span>}
+                      {q.status === 'uploading' && <span className="material-symbols-outlined text-sm text-primary animate-spin">progress_activity</span>}
+                      {q.status === 'pending' && <span className="material-symbols-outlined text-sm text-text-muted/30">schedule</span>}
+                      {q.status === 'error'   && <span className="material-symbols-outlined text-sm text-red-400">error</span>}
+                      <span className={`truncate ${q.status === 'done' ? 'text-text-muted/50' : 'text-text-main'}`}>{q.name}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             ) : (
@@ -114,9 +124,9 @@ export default function Upload() {
                   upload_file
                 </span>
                 <p className="text-text-main text-sm font-body font-medium mb-1">
-                  {drag ? 'Drop to upload' : 'Drop a file or click to browse'}
+                  {drag ? 'Drop files to upload' : 'Drop files or click to browse'}
                 </p>
-                <p className="text-text-muted/50 text-xs font-body">PDF · PNG · JPG · WEBP · TXT · Max 20MB</p>
+                <p className="text-text-muted/50 text-xs font-body">PDF · DOCX · XLSX · PNG · JPG · TXT · Max 20MB each</p>
               </>
             )}
           </div>
@@ -192,7 +202,7 @@ export default function Upload() {
           )}
 
           {/* Empty state */}
-          {docs.length === 0 && !uploading && (
+          {docs.length === 0 && !isUploading && (
             <div className="text-center py-4">
               <p className="text-text-muted/40 text-xs font-body">No documents yet</p>
             </div>

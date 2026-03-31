@@ -1,13 +1,20 @@
 import React, { useState } from 'react';
 
-export default function AnswerInput({ onSubmit, loading }) {
+export default function AnswerInput({ onSubmit, loading, questionType = 'short_answer' }) {
   const [answer, setAnswer] = useState('');
+
+  // MCQ answers are submitted via option click in QuestionCard — no input needed
+  if (questionType === 'mcq') return null;
 
   function handleSubmit(e) {
     e.preventDefault();
     if (!answer.trim() || loading) return;
     onSubmit(answer.trim());
   }
+
+  const placeholder = questionType === 'written'
+    ? 'Explain your reasoning clearly…'
+    : 'Write your complete answer here…';
 
   return (
     <form
@@ -25,7 +32,7 @@ export default function AnswerInput({ onSubmit, loading }) {
         className="w-full bg-transparent text-text-main placeholder-text-muted/40 outline-none resize-none
                    border-0 border-b border-border/60 focus:border-primary
                    py-2 font-body text-sm leading-relaxed transition-colors duration-150 h-28"
-        placeholder="Write your complete answer here…"
+        placeholder={placeholder}
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}
         disabled={loading}
