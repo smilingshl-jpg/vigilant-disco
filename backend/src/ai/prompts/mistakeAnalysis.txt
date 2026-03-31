@@ -1,0 +1,3 @@
+Analyse the student's repeated mistakes: {{mistakes}}
+Identify patterns and suggest targeted practice areas.
+Return: { weakAreas: string[], recommendedConcepts: string[], advice: string }

@@ -1,0 +1,60 @@
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const supabase = require('../config/supabase');
+
+function makeToken(user) {
+  return jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '7d' });
+}
+
+async function register(req, res, next) {
+  try {
+    const { name, email, password } = req.body;
+    if (!name || !email || !password)
+      return res.status(400).json({ error: 'name, email, and password are required' });
+
+    const { data: existing } = await supabase
+      .from('users').select('id').eq('email', email).maybeSingle();
+    if (existing) return res.status(400).json({ error: 'Email already registered' });
+
+    const password_hash = await bcrypt.hash(password, 12);
+    const { data: user, error } = await supabase
+      .from('users')
+      .insert({ name, email, password_hash })
+      .select('id, name, email, created_at')
+      .single();
+
+    if (error) throw error;
+    res.status(201).json({ token: makeToken(user), user });
+  } catch (err) { next(err); }
+}
+
+async function login(req, res, next) {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password)
+      return res.status(400).json({ error: 'email and password are required' });
+
+    const { data: user } = await supabase
+      .from('users').select('*').eq('email', email).maybeSingle();
+    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
+
+    const valid = await bcrypt.compare(password, user.password_hash);
+    if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
+
+    res.json({
+      token: makeToken(user),
+      user: { id: user.id, name: user.name, email: user.email },
+    });
+  } catch (err) { next(err); }
+}
+
+async function getProfile(req, res, next) {
+  try {
+    const { data: user, error } = await supabase
+      .from('users').select('id, name, email, created_at').eq('id', req.user.id).single();
+    if (error || !user) return res.status(404).json({ error: 'User not found' });
+    res.json(user);
+  } catch (err) { next(err); }
+}
+
+module.exports = { register, login, getProfile };

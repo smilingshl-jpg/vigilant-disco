@@ -1,0 +1,14 @@
+/* layout.css — Panel layout utility classes */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 20% 60% 20%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.panel {
+  height: 100%;
+  overflow-y: auto;
+  padding: 1.5rem;
+}

@@ -1,0 +1,3 @@
+Extract the key academic concepts from the following document text.
+Return as a JSON array of strings.
+Document: {{document_text}}

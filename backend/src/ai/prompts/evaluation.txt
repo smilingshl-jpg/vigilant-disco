@@ -1,0 +1,27 @@
+Evaluate this student answer.
+
+Question:
+{question}
+
+Correct answer:
+{answer}
+
+Student answer:
+{student_answer}
+
+Instructions:
+- Be strict on correctness but encouraging in tone
+- Identify specific mistakes (not just "wrong")
+- Explain why each mistake happened
+- Give a better approach the student can use next time
+
+Return as JSON:
+{
+  "score": 0-100,
+  "correct": true | false,
+  "feedback": "2-3 sentence personalised feedback",
+  "mistakes": ["specific mistake 1", "specific mistake 2"],
+  "hint": "what to think about next time",
+  "better_approach": "short description of the correct method",
+  "encouragement": "1 sentence positive closing message"
+}

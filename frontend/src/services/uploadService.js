@@ -1,0 +1,21 @@
+import api from './api';
+
+export const uploadService = {
+  upload: (file, onProgress) => {
+    const form = new FormData();
+    form.append('file', file);
+    return api.post('/documents/upload', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (e) => onProgress && onProgress(Math.round((e.loaded * 100) / e.total)),
+    }).then((r) => r.data);
+  },
+
+  list: () =>
+    api.get('/documents/list').then((r) => r.data),
+
+  status: (id) =>
+    api.get(`/documents/${id}/status`).then((r) => r.data),
+
+  remove: (id) =>
+    api.delete(`/documents/${id}`).then((r) => r.data),
+};

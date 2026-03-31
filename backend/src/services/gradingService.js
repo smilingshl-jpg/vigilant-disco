@@ -1,0 +1,48 @@
+const supabase = require('../config/supabase');
+const aiService = require('./aiService');
+
+// ── GRADE AN ANSWER ───────────────────────────────────────────────────────────
+// 1. Fetch question from DB
+// 2. Send question + correct answer + student answer to GPT-4o
+// 3. Save attempt record
+// 4. Return grading result
+async function grade(questionId, studentAnswer, userId) {
+  const { data: question, error } = await supabase
+    .from('questions')
+    .select('*')
+    .eq('id', questionId)
+    .single();
+
+  if (error || !question) {
+    throw Object.assign(new Error('Question not found'), { status: 404 });
+  }
+
+  const result = await aiService.gradeAnswer(
+    question.question_text,
+    question.answer,
+    studentAnswer
+  );
+
+  // Save attempt to DB
+  const { error: attemptErr } = await supabase.from('attempts').insert({
+    user_id: userId,
+    question_id: questionId,
+    student_answer: studentAnswer,
+    correct: result.correct,
+    score: result.score,
+    feedback: result.feedback,
+  });
+
+  if (attemptErr) console.error('Failed to save attempt:', attemptErr.message);
+
+  return {
+    score: result.score,
+    correct: result.correct,
+    feedback: result.feedback,
+    hint: result.hint,
+    correct_answer: question.answer,
+    explanation: question.explanation,
+  };
+}
+
+module.exports = { grade };

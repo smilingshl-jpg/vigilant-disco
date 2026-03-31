@@ -1,0 +1,4 @@
+Explain the following concept clearly and concisely for a student.
+Concept: {{concept}}
+Context: {{context}}
+Use examples where helpful.

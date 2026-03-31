@@ -1,0 +1,12 @@
+import api from './api';
+
+export const questionService = {
+  generate: (concept, difficulty, tac_type) =>
+    api.post('/questions/generate', { concept, difficulty, tac_type }).then((r) => r.data),
+
+  submit: (question_id, answer, time_taken, concept) =>
+    api.post('/questions/submit', { question_id, answer, time_taken, concept }).then((r) => r.data),
+
+  diagnostic: (concepts) =>
+    api.post('/questions/diagnostic', { concepts }).then((r) => r.data),
+};

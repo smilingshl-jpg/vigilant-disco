@@ -1,0 +1,3 @@
+Generate a diagnostic quiz of 5 questions covering the following concepts: {{concepts}}.
+Vary difficulty from 1 to 3. Include T, A, and C type questions.
+Return as JSON array with fields: question, answer, explanation, difficulty, tac_type, concept.

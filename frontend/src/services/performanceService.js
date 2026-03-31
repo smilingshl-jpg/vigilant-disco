@@ -1,0 +1,12 @@
+import api from './api';
+
+export const performanceService = {
+  getStats: () =>
+    api.get('/performance').then((r) => r.data),
+
+  getConcepts: () =>
+    api.get('/performance/concepts').then((r) => r.data),
+
+  updateAttempt: (question_id, score, time_taken) =>
+    api.post('/performance/update', { question_id, score, time_taken }).then((r) => r.data),
+};

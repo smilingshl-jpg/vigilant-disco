@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Don's Den | Scholarly Atelier</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;0,700;1,400;1,600&amp;family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "secondary-container": "#42447b",
+              "on-secondary-fixed-variant": "#404178",
+              "surface-container-highest": "#2d3449",
+              "surface-container-lowest": "#060e20",
+              "outline": "#908fa0",
+              "error": "#ffb4ab",
+              "on-primary": "#1000a9",
+              "surface-container": "#171f33",
+              "background": "#0b1326",
+              "on-error-container": "#ffdad6",
+              "on-tertiary-fixed-variant": "#703700",
+              "outline-variant": "#464554",
+              "secondary-fixed-dim": "#c0c1ff",
+              "on-tertiary-fixed": "#301400",
+              "tertiary-fixed-dim": "#ffb783",
+              "tertiary": "#ffb783",
+              "surface-container-low": "#131b2e",
+              "error-container": "#93000a",
+              "on-surface-variant": "#c7c4d7",
+              "primary-container": "#8083ff",
+              "surface-variant": "#2d3449",
+              "inverse-on-surface": "#283044",
+              "on-secondary-fixed": "#13144a",
+              "surface-container-high": "#222a3d",
+              "primary-fixed": "#e1e0ff",
+              "on-tertiary": "#4f2500",
+              "on-tertiary-container": "#452000",
+              "inverse-surface": "#dae2fd",
+              "on-error": "#690005",
+              "on-primary-fixed-variant": "#2f2ebe",
+              "tertiary-container": "#d97721",
+              "inverse-primary": "#494bd6",
+              "tertiary-fixed": "#ffdcc5",
+              "on-secondary": "#292a60",
+              "primary": "#c0c1ff",
+              "on-secondary-container": "#b2b3f2",
+              "on-primary-container": "#0d0096",
+              "primary-fixed-dim": "#c0c1ff",
+              "secondary-fixed": "#e1e0ff",
+              "surface-tint": "#c0c1ff",
+              "surface-bright": "#31394d",
+              "secondary": "#c0c1ff",
+              "surface": "#0b1326",
+              "on-primary-fixed": "#07006c",
+              "surface-dim": "#0b1326",
+              "on-background": "#dae2fd",
+              "on-surface": "#dae2fd"
+            },
+            fontFamily: {
+              "headline": ["Newsreader", "serif"],
+              "body": ["Inter", "sans-serif"],
+              "label": ["Inter", "sans-serif"]
+            },
+            borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #0b1326;
+            color: #dae2fd;
+            font-family: 'Inter', sans-serif;
+        }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="font-body selection:bg-primary selection:text-on-primary overflow-hidden">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 bg-[#0b1326] backdrop-blur-xl bg-opacity-70 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] flex justify-between items-center px-12 h-20">
+<div class="flex items-center gap-4">
+<span class="font-headline italic text-2xl font-semibold text-[#c0c1ff]">Don's Den</span>
+</div>
+<div class="flex items-center gap-8">
+<div class="hidden md:flex items-center gap-6">
+<span class="text-[#c0c1ff] font-bold cursor-pointer active:scale-95 font-headline text-lg tracking-tight">Learning Hub</span>
+<span class="text-[#dae2fd] opacity-70 hover:text-[#c0c1ff] hover:opacity-100 transition-all duration-300 cursor-pointer active:scale-95 font-headline text-lg tracking-tight">The Archive</span>
+<span class="text-[#dae2fd] opacity-70 hover:text-[#c0c1ff] hover:opacity-100 transition-all duration-300 cursor-pointer active:scale-95 font-headline text-lg tracking-tight">Analytics</span>
+</div>
+<div class="flex items-center gap-4 text-[#c0c1ff]">
+<span class="material-symbols-outlined cursor-pointer active:scale-95" data-icon="notifications">notifications</span>
+<span class="material-symbols-outlined cursor-pointer active:scale-95" data-icon="history_edu">history_edu</span>
+<div class="w-10 h-10 rounded-full overflow-hidden border border-outline-variant">
+<img alt="Curator Profile" class="w-full h-full object-cover" data-alt="Close-up portrait of a scholarly man with glasses in a dark library setting with soft dramatic lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA3eczKEzfUc6zVHW7RJxMHrtM7LgK8gi6AA62X1joMcw8joLA18ciB1v5sj5kmCFD6Oxe_W0pQ7g53bvjGMWDvoFXy-Pou5vL9hpOBmCkb8jWwlG9GlGZUyLQCTlqG5MoZ-bArCrlIeMalQmnaod9aZYR6z8CPWoNt8jixdH3QNa367AvuxPFWupM5otgza7FutvabU0-YK5Cv65hxCCO3FvwrDizliCGnHPA47lm_AVTbPkc4snQj_dsPdH-2aabLdtcVh4AUPw0"/>
+</div>
+</div>
+</div>
+</header>
+<main class="pt-20 h-screen flex">
+<!-- Left Column: 20% Learning Control Panel -->
+<aside class="w-1/5 min-w-[300px] bg-[#060e20] h-full flex flex-col py-6 px-6 gap-8 overflow-y-auto scrollbar-hide border-r border-outline-variant/10">
+<!-- User Session Section -->
+<div class="flex flex-col gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center font-bold text-base shadow-sm">JD</div>
+<div class="flex flex-col">
+<span class="text-sm font-bold text-on-surface">John Doe</span>
+<span class="text-[10px] text-primary opacity-70">Level 2.8/5.0</span>
+</div>
+</div>
+<div class="bg-surface-container-low p-4 rounded-xl shadow-sm border border-outline-variant/10">
+<div class="flex justify-between items-center mb-1.5">
+<span class="text-[9px] font-bold uppercase tracking-wider text-primary">Current Focus</span>
+<span class="text-[9px] px-2 py-0.5 rounded-full bg-primary/20 text-primary font-medium">Active</span>
+</div>
+<h3 class="text-xs font-semibold text-on-surface leading-tight">Math - Quadratics</h3>
+<div class="mt-2 w-full bg-surface-container h-1 rounded-full overflow-hidden">
+<div class="bg-primary w-[56%] h-full rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- Subjects & Folders Section -->
+<div>
+<h4 class="text-[10px] font-bold text-outline uppercase tracking-widest mb-4">Subjects</h4>
+<div class="flex flex-col gap-2">
+<!-- Mathematics -->
+<div class="flex flex-col">
+<button class="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg hover:bg-surface-container transition-colors group">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="expand_more">expand_more</span>
+<span class="material-symbols-outlined text-lg text-primary" data-icon="folder">folder</span>
+<span class="text-xs font-semibold text-on-surface">Mathematics</span>
+</button>
+<div class="ml-7 flex flex-col gap-1 border-l-2 border-outline-variant/20 py-1 mt-1">
+<button class="flex items-center px-3 py-1.5 text-xs text-primary font-medium bg-primary/10 border-l-2 border-primary -ml-[2px] text-left">Unit 1: Algebra</button>
+<button class="flex items-center px-3 py-1.5 text-xs text-on-surface-variant hover:text-primary transition-colors text-left">Unit 2: Calculus</button>
+<button class="flex items-center px-3 py-1.5 text-xs text-on-surface-variant hover:text-primary transition-colors text-left">Unit 3: Statistics</button>
+</div>
+</div>
+<!-- Physics -->
+<div class="flex flex-col">
+<button class="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg hover:bg-surface-container transition-colors group">
+<span class="material-symbols-outlined text-sm text-outline group-hover:text-primary" data-icon="chevron_right">chevron_right</span>
+<span class="material-symbols-outlined text-lg text-outline group-hover:text-primary" data-icon="folder">folder</span>
+<span class="text-xs font-medium text-on-surface-variant group-hover:text-on-surface">Physics</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Topics Navigation -->
+<div class="flex flex-col gap-8">
+<div>
+<h4 class="text-[10px] font-bold text-outline uppercase tracking-widest mb-3">Navigation</h4>
+<nav class="flex flex-col gap-1">
+<button class="flex items-center gap-3 px-3 py-2 text-xs text-primary font-bold border-r-2 border-primary bg-surface-container transition-all">
+<span class="material-symbols-outlined text-base" data-icon="dashboard">dashboard</span>
+                            Control Panel
+                        </button>
+<button class="flex items-center gap-3 px-3 py-2 text-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all">
+<span class="material-symbols-outlined text-base" data-icon="menu_book">menu_book</span>
+                            Topics
+                        </button>
+<button class="flex items-center gap-3 px-3 py-2 text-xs text-on-surface-variant hover:bg-surface-container transition-all">
+<span class="material-symbols-outlined text-base" data-icon="quiz">quiz</span>
+                            Questions
+                        </button>
+</nav>
+</div>
+<!-- Priority Review -->
+<div>
+<h4 class="text-[10px] font-bold text-outline uppercase tracking-widest mb-3">Priority Review</h4>
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between p-3 rounded-lg bg-error-container/20 border border-error/20">
+<span class="text-[10px] font-medium text-error">Complex Numbers</span>
+<span class="material-symbols-outlined text-xs text-error" data-icon="warning">warning</span>
+</div>
+<div class="flex items-center justify-between p-3 rounded-lg bg-tertiary-container/20 border border-tertiary/20">
+<span class="text-[10px] font-medium text-tertiary">Trig Identities</span>
+<span class="material-symbols-outlined text-xs text-tertiary" data-icon="trending_down">trending_down</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Generate Quiz Button -->
+<div class="mt-auto pb-4">
+<button class="w-full bg-gradient-to-br from-primary to-primary-container text-on-primary py-4 px-4 rounded-xl font-bold shadow-lg shadow-primary/10 hover:scale-[0.98] transition-transform flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-lg" data-icon="bolt">bolt</span>
+                    Generate Quiz
+                </button>
+</div>
+</aside>
+<!-- Center Column: 60% Main Canvas -->
+<section class="flex-1 bg-background h-full overflow-y-auto p-12 relative">
+<div class="max-w-4xl mx-auto h-full flex flex-col justify-center">
+<!-- Main Study Card -->
+<div class="bg-surface-container-low rounded-[2rem] p-16 border border-outline-variant/10 text-center relative overflow-hidden shadow-2xl">
+<div class="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-full -mr-40 -mt-40 blur-3xl"></div>
+<div class="absolute bottom-0 left-0 w-64 h-64 bg-tertiary/5 rounded-full -ml-32 -mb-32 blur-3xl"></div>
+<div class="relative z-10 flex flex-col items-center">
+<div class="w-24 h-24 bg-surface-container-high rounded-3xl flex items-center justify-center mb-10 border border-outline-variant/10">
+<span class="material-symbols-outlined text-5xl text-primary" data-icon="auto_stories">auto_stories</span>
+</div>
+<h1 class="font-headline text-5xl font-extrabold text-on-surface tracking-tight mb-6">Start Your Study Session</h1>
+<p class="font-body text-xl text-on-surface-variant leading-relaxed max-w-lg mx-auto mb-12">
+                            The AI has synthesized your latest uploads. Ready to master <span class="text-primary italic font-semibold">Quadratic Equations</span>?
+                        </p>
+<div class="flex flex-col sm:flex-row gap-6 w-full max-w-md">
+<button class="flex-1 bg-primary text-on-primary py-5 px-10 rounded-xl font-bold text-lg hover:opacity-90 transition-opacity flex items-center justify-center gap-3 active:scale-95">
+<span class="material-symbols-outlined" data-icon="play_circle">play_circle</span>
+                                Begin Now
+                            </button>
+<button class="flex-1 bg-surface-container-high text-on-surface py-5 px-10 rounded-xl font-bold text-lg hover:bg-surface-container-highest transition-colors flex items-center justify-center gap-3 border border-outline-variant/20 active:scale-95">
+<span class="material-symbols-outlined" data-icon="edit_note">edit_note</span>
+                                Edit Plan
+                            </button>
+</div>
+<div class="mt-16 flex flex-wrap justify-center items-center gap-10 text-[10px] text-outline uppercase tracking-[0.2em] font-bold">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="timer">timer</span>
+                                15-20 MINS
+                            </div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="equalizer">equalizer</span>
+                                LEVEL 3 DIFFICULTY
+                            </div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="schema">schema</span>
+                                12 CONCEPTS
+                            </div>
+</div>
+</div>
+</div>
+<!-- AI Recommendation -->
+<div class="mt-12 bg-surface-container-high/30 rounded-2xl p-8 border border-outline-variant/10 flex items-start gap-6 backdrop-blur-sm">
+<div class="p-3 bg-tertiary/10 rounded-xl">
+<span class="material-symbols-outlined text-tertiary text-2xl" data-icon="tips_and_updates">tips_and_updates</span>
+</div>
+<div>
+<h5 class="font-headline text-lg font-bold text-tertiary mb-2 italic">AI Recommendation</h5>
+<p class="font-body text-sm text-on-surface-variant leading-relaxed opacity-80">
+                            We've noticed you struggle with "Completing the Square" when the coefficient 'a' is not 1. This session will focus 20% more on these edge cases to maximize retention.
+                        </p>
+</div>
+</div>
+</div>
+</section>
+<!-- Right Column: 20% Resource Lab -->
+<aside class="w-1/5 min-w-[300px] bg-[#060e20] h-full flex flex-col py-6 px-6 gap-10 border-l border-outline-variant/10 overflow-y-auto scrollbar-hide">
+<!-- Upload Area -->
+<div>
+<h4 class="text-[10px] font-bold text-outline uppercase tracking-widest mb-4">Source Material</h4>
+<div class="group cursor-pointer border-2 border-dashed border-outline-variant/30 hover:border-primary/50 rounded-xl p-8 transition-all bg-surface-container-low/30 flex flex-col items-center justify-center text-center">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-primary" data-icon="cloud_upload">cloud_upload</span>
+</div>
+<span class="text-xs font-bold text-on-surface mb-1">Upload Notes</span>
+<span class="text-[10px] text-outline">PDF, JPG up to 10MB</span>
+</div>
+</div>
+<!-- Recently Added -->
+<div>
+<h4 class="text-[10px] font-bold text-outline uppercase tracking-widest mb-4">Recently Added</h4>
+<div class="flex flex-col gap-4">
+<div class="flex items-center gap-3 p-4 rounded-xl bg-surface-container-low border border-outline-variant/10 hover:border-primary/30 transition-colors cursor-pointer group">
+<div class="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-xl text-red-400" data-icon="picture_as_pdf">picture_as_pdf</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="text-xs font-semibold text-on-surface truncate">Wave Function.pdf</p>
+<p class="text-[10px] text-outline">2.4 MB • 2m ago</p>
+</div>
+<button class="material-symbols-outlined text-sm text-outline hover:text-error opacity-0 group-hover:opacity-100 transition-opacity" data-icon="delete">delete</button>
+</div>
+<div class="flex items-center gap-3 p-4 rounded-xl bg-surface-container-low border border-outline-variant/10 hover:border-primary/30 transition-colors cursor-pointer group">
+<div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-xl text-blue-400" data-icon="image">image</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="text-xs font-semibold text-on-surface truncate">Whiteboard_Graph.jpg</p>
+<p class="text-[10px] text-outline">1.1 MB • 2h ago</p>
+</div>
+<button class="material-symbols-outlined text-sm text-outline hover:text-error opacity-0 group-hover:opacity-100 transition-opacity" data-icon="delete">delete</button>
+</div>
+</div>
+</div>
+<!-- Deep Analysis Panel -->
+<div class="mt-auto">
+<div class="p-6 rounded-2xl bg-surface-container-high border border-outline-variant/10 shadow-xl">
+<div class="flex items-center gap-3 mb-6">
+<span class="material-symbols-outlined text-primary" data-icon="psychology">psychology</span>
+<h4 class="text-[10px] font-bold uppercase tracking-widest text-on-surface">Deep Analysis</h4>
+</div>
+<div class="space-y-6">
+<div>
+<p class="text-[10px] text-outline font-bold mb-3 tracking-wider">DETECTED CONCEPTS</p>
+<div class="flex flex-wrap gap-2">
+<span class="px-2.5 py-1 rounded bg-background text-[9px] font-bold border border-outline-variant/20 text-on-surface-variant">Parabola Vertices</span>
+<span class="px-2.5 py-1 rounded bg-background text-[9px] font-bold border border-outline-variant/20 text-on-surface-variant">Discriminant (Δ)</span>
+<span class="px-2.5 py-1 rounded bg-background text-[9px] font-bold border border-outline-variant/20 text-on-surface-variant">Factoring</span>
+<span class="px-2.5 py-1 rounded bg-background text-[9px] font-bold border border-outline-variant/20 text-on-surface-variant">Root Nature</span>
+</div>
+</div>
+<div class="pt-6 border-t border-outline-variant/10">
+<div class="flex justify-between items-center mb-3">
+<p class="text-[10px] text-outline font-bold tracking-wider">CONFIDENCE SCORE</p>
+<span class="text-[10px] font-bold text-primary">94%</span>
+</div>
+<div class="w-full h-1 bg-background rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[94%] rounded-full shadow-[0_0_8px_rgba(192,193,255,0.4)]"></div>
+</div>
+</div>
+<button class="w-full py-3 bg-primary/10 border border-primary/20 text-primary text-[10px] rounded-lg font-bold hover:bg-primary/20 transition-all uppercase tracking-widest">
+                            Synthesize Knowledge
+                        </button>
+</div>
+</div>
+</div>
+</aside>
+</main>
+<!-- FAB -->
+<button class="fixed bottom-8 right-8 w-16 h-16 bg-primary text-on-primary rounded-full shadow-2xl flex items-center justify-center hover:scale-110 transition-transform z-50 group">
+<span class="material-symbols-outlined text-3xl" data-icon="chat_bubble">chat_bubble</span>
+</button>
+</body></html>

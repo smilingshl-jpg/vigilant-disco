@@ -1,0 +1,12 @@
+Generate a TAC categorized math question.
+
+Concept: {{concept}}
+Difficulty: {{difficulty}}
+Type: {{tac_type}}
+
+Return:
+Question:
+Answer:
+Explanation:
+Difficulty:
+Concept:

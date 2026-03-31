@@ -1,0 +1,3 @@
+Based on this student's history: {{history}}
+Generate the next question. Adjust difficulty to target score improvement.
+Concept: {{concept}}

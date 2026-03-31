@@ -1,0 +1,86 @@
+-- ─────────────────────────────────────────────────────────────────────────────
+-- AI Study Coach — Supabase SQL Schema
+-- Run this entire file in: Supabase Dashboard → SQL Editor → New Query → Run
+-- ─────────────────────────────────────────────────────────────────────────────
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- ── USERS ────────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS users (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email         VARCHAR(255) UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  name          VARCHAR(100) NOT NULL,
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ── DOCUMENTS ────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS documents (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  file_name     VARCHAR(255) NOT NULL,
+  file_type     VARCHAR(20) NOT NULL,
+  text_content  TEXT,
+  status        VARCHAR(20) DEFAULT 'pending',
+  error_message TEXT,
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ── CONCEPTS ─────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS concepts (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_id   UUID NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name          VARCHAR(255) NOT NULL,
+  difficulty    SMALLINT DEFAULT 2 CHECK (difficulty BETWEEN 1 AND 5),
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ── QUESTIONS ────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS questions (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  concept_id    UUID REFERENCES concepts(id) ON DELETE SET NULL,
+  user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  concept_name  VARCHAR(255) NOT NULL,
+  question_text TEXT NOT NULL,
+  answer        TEXT NOT NULL,
+  explanation   TEXT NOT NULL,
+  hint          TEXT,
+  difficulty    SMALLINT NOT NULL CHECK (difficulty BETWEEN 1 AND 5),
+  tac_type      CHAR(1) NOT NULL CHECK (tac_type IN ('K','A','T','C')),
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ── ATTEMPTS ─────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS attempts (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question_id    UUID NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+  student_answer TEXT NOT NULL,
+  correct        BOOLEAN NOT NULL,
+  score          SMALLINT NOT NULL CHECK (score BETWEEN 0 AND 100),
+  time_taken     INTEGER,
+  feedback       TEXT,
+  created_at     TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ── SKILL PROFILE ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS skill_profile (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  concept          VARCHAR(255) NOT NULL,
+  tac_type         CHAR(1) NOT NULL CHECK (tac_type IN ('K','A','T','C')),
+  accuracy         NUMERIC(5,2) DEFAULT 0,
+  difficulty_level SMALLINT DEFAULT 2,
+  attempt_count    INTEGER DEFAULT 0,
+  last_updated     TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (user_id, concept, tac_type)
+);
+
+-- ── INDEXES ──────────────────────────────────────────────────────────────────
+CREATE INDEX IF NOT EXISTS idx_documents_user   ON documents(user_id);
+CREATE INDEX IF NOT EXISTS idx_concepts_doc     ON concepts(document_id);
+CREATE INDEX IF NOT EXISTS idx_concepts_user    ON concepts(user_id);
+CREATE INDEX IF NOT EXISTS idx_questions_user   ON questions(user_id);
+CREATE INDEX IF NOT EXISTS idx_attempts_user    ON attempts(user_id);
+CREATE INDEX IF NOT EXISTS idx_skill_user       ON skill_profile(user_id);

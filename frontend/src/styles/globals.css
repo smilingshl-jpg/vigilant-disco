@@ -1,0 +1,208 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { -webkit-font-smoothing: antialiased; }
+
+  body {
+    margin: 0;
+    background-color: #0b1326;
+    color: #dae2fd;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  /* Material Symbols baseline */
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    user-select: none;
+    line-height: 1;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2d3449; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #464554; }
+
+  /* Selection */
+  ::selection { background: rgba(192, 193, 255, 0.15); }
+}
+
+@layer components {
+  /* ── Cards ─────────────────────────────────────────────────── */
+  .card {
+    @apply bg-surface-hi rounded-2xl p-5;
+  }
+  .card-hi {
+    background: rgba(19,27,46,0.8);
+    border: 1px solid rgba(255,255,255,0.05);
+    @apply rounded-2xl p-5;
+  }
+  .glass-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    @apply rounded-2xl p-6;
+  }
+
+  /* ── Buttons ────────────────────────────────────────────────── */
+  .btn-primary {
+    @apply font-body font-medium text-sm px-5 py-2.5 rounded-xl
+           transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed
+           active:scale-[0.97];
+    background: linear-gradient(135deg, #8083ff 0%, #c0c1ff 100%);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .btn-ghost {
+    @apply text-primary text-sm font-medium font-body hover:underline
+           transition-all duration-150 cursor-pointer;
+  }
+  .btn-outline {
+    @apply text-text-muted text-sm font-body px-4 py-2 rounded-xl
+           border border-[#2a3050] hover:border-primary/40 hover:text-text-main
+           transition-all duration-150 cursor-pointer;
+  }
+
+  /* ── Inputs ─────────────────────────────────────────────────── */
+  /* Underline-only style (reference design) */
+  .input-underline {
+    @apply w-full bg-transparent text-text-main placeholder-text-muted/50
+           border-0 border-b border-border outline-none
+           py-2.5 font-body text-sm
+           transition-colors duration-150;
+  }
+  .input-underline:focus {
+    border-bottom-color: #c0c1ff;
+  }
+
+  /* Filled style (sidebars, chat) */
+  .input-field {
+    @apply w-full bg-surface-top text-text-main placeholder-text-muted/60
+           rounded-xl px-4 py-3 border-0 outline-none
+           focus:ring-1 focus:ring-primary/30
+           transition-all duration-150 font-body text-sm;
+  }
+
+  /* ── Badges ─────────────────────────────────────────────────── */
+  .tac-badge {
+    @apply text-xs font-semibold px-2.5 py-0.5 rounded-full font-body tracking-wide;
+  }
+
+  /* ── Skeleton ───────────────────────────────────────────────── */
+  .skeleton {
+    @apply bg-surface-hi animate-pulse-soft rounded-xl;
+  }
+
+  /* ── Sidebar section label ──────────────────────────────────── */
+  .sidebar-label {
+    @apply text-[10px] font-semibold uppercase tracking-widest text-text-muted/60 font-body;
+  }
+
+  /* ── Panel label (Don's Den style) ─────────────────────────── */
+  .panel-label {
+    @apply text-[10px] font-bold uppercase tracking-widest text-text-muted/60 px-3 mb-1 mt-4 block;
+  }
+
+  /* ── Ambient glow behind center session card ────────────────── */
+  .session-glow {
+    box-shadow: 0 0 140px 60px rgba(99,102,241,0.10),
+                0 0 60px 20px rgba(99,102,241,0.06);
+  }
+
+  /* ── Subject folder rows ────────────────────────────────────── */
+  .folder-item {
+    @apply flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer
+           text-sm text-text-muted hover:text-text-main hover:bg-white/5 transition-all;
+  }
+  .folder-item.active {
+    @apply bg-primary/10 text-primary;
+  }
+
+  /* Sub-unit indent */
+  .unit-item {
+    @apply flex items-center gap-2 pl-8 pr-3 py-1 rounded-lg cursor-pointer
+           text-xs text-text-muted hover:text-text-main hover:bg-white/5 transition-all;
+  }
+  .unit-item.active {
+    @apply text-primary;
+  }
+
+  /* ── Priority review pill ───────────────────────────────────── */
+  .priority-pill {
+    @apply flex items-center justify-between px-3 py-2 rounded-lg text-sm mb-1 mx-3;
+  }
+  .priority-pill.high  { background: rgba(239,68,68,0.12);  color: #f87171; }
+  .priority-pill.medium { background: rgba(251,191,36,0.12); color: #fbbf24; }
+
+  /* ── Confidence bar ─────────────────────────────────────────── */
+  .conf-bar { @apply h-1.5 rounded-full bg-white/10 overflow-hidden; }
+  .conf-bar-fill {
+    background: linear-gradient(90deg, #6366f1, #c0c1ff);
+    border-radius: 9999px;
+    height: 100%;
+  }
+
+  /* ── Concept pill (Deep Analysis) ───────────────────────────── */
+  .concept-pill {
+    @apply text-xs px-2.5 py-1 rounded-full font-medium;
+    border: 1px solid rgba(192,193,255,0.2);
+    color: rgba(192,193,255,0.8);
+    background: rgba(192,193,255,0.06);
+  }
+
+  /* ── Action hub button ──────────────────────────────────────── */
+  .action-btn {
+    @apply w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-text-muted
+           border border-white/5 hover:border-primary/25 hover:text-text-main
+           transition-all duration-150 text-left;
+  }
+  .action-btn:hover { background: rgba(255,255,255,0.03); }
+
+  /* ── Quick refresher pill ───────────────────────────────────── */
+  .refresher-pill {
+    @apply flex items-center justify-between px-4 py-3 rounded-xl text-sm;
+    border: 1px solid rgba(192,193,255,0.2);
+    background: rgba(192,193,255,0.04);
+  }
+
+  /* ── Feedback banners ───────────────────────────────────────── */
+  .feedback-banner {
+    @apply flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold;
+  }
+  .feedback-banner.incorrect {
+    background: rgba(239,68,68,0.12);
+    color: #f87171;
+    border-left: 3px solid #f87171;
+  }
+  .feedback-banner.correct {
+    background: rgba(34,197,94,0.12);
+    color: #4ade80;
+    border-left: 3px solid #4ade80;
+  }
+  .feedback-banner.partial {
+    background: rgba(251,191,36,0.12);
+    color: #fbbf24;
+    border-left: 3px solid #fbbf24;
+  }
+
+  /* ── Step number circle ─────────────────────────────────────── */
+  .step-num {
+    @apply w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0;
+    background: rgba(192,193,255,0.15);
+    color: #c0c1ff;
+  }
+
+  /* ── Mistake analysis panel ─────────────────────────────────── */
+  .mistake-panel {
+    @apply p-4 rounded-xl text-sm;
+    background: rgba(251,146,60,0.08);
+    border-left: 3px solid rgba(251,146,60,0.5);
+  }
+}
