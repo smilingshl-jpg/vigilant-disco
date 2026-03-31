@@ -42,11 +42,11 @@ async function processUpload(buffer, originalName, mimeType, userId) {
     let text = '';
 
     if (mimeType === 'application/pdf') {
-      const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist/legacy/build/pdf.mjs');
-      GlobalWorkerOptions.workerSrc = '';
+      const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
       const loadingTask = getDocument({
         data: new Uint8Array(buffer),
         useSystemFonts: true,
+        disableWorker: true,
       });
       const pdf = await loadingTask.promise;
       const pageTexts = [];
