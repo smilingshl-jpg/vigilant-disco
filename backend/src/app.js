@@ -12,7 +12,7 @@ const errorMiddleware = require('./middleware/errorMiddleware');
 const app = express();
 
 app.use(cors({
-  origin: (process.env.CORS_ORIGIN || 'http://localhost:3000').split(',').map((s) => s.trim()),
+  origin: true,
   credentials: true,
 }));
 
