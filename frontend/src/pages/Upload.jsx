@@ -78,13 +78,13 @@ export default function Upload() {
             onDrop={(e) => { e.preventDefault(); setDrag(false); handleFiles(e.dataTransfer.files); }}
             className="rounded-2xl p-12 text-center cursor-pointer transition-all duration-200"
             style={{
-              background: drag ? 'rgba(192,193,255,0.07)' : 'rgba(19,27,46,0.6)',
-              border: drag ? '2px dashed rgba(192,193,255,0.5)' : '2px dashed rgba(255,255,255,0.08)',
+              background: drag ? 'rgba(99,102,241,0.07)' : 'var(--card-bg)',
+              border: drag ? '2px dashed rgba(99,102,241,0.5)' : '2px dashed var(--card-border)',
             }}
           >
             <input
               ref={fileRef} type="file" multiple className="hidden"
-              accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.xlsx,.csv"
+              accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.xlsx,.csv,.pptx"
               onChange={(e) => handleFiles(e.target.files)}
             />
 
@@ -117,7 +117,7 @@ export default function Upload() {
                   className="material-symbols-outlined block mb-4 transition-colors"
                   style={{
                     fontSize: 44,
-                    color: drag ? '#c0c1ff' : 'rgba(255,255,255,0.2)',
+                    color: drag ? 'var(--primary)' : 'var(--text-muted)',
                     fontVariationSettings: "'FILL' 0, 'wght' 200",
                   }}
                 >
@@ -126,7 +126,7 @@ export default function Upload() {
                 <p className="text-text-main text-sm font-body font-medium mb-1">
                   {drag ? 'Drop files to upload' : 'Drop files or click to browse'}
                 </p>
-                <p className="text-text-muted/50 text-xs font-body">PDF · DOCX · XLSX · PNG · JPG · TXT · Max 20MB each</p>
+                <p className="text-text-muted/50 text-xs font-body">PDF · DOCX · XLSX · PPTX · PNG · JPG · TXT · Max 50MB each</p>
               </>
             )}
           </div>
@@ -152,8 +152,8 @@ export default function Upload() {
                       key={doc.id}
                       className="rounded-2xl px-5 py-4 flex items-center justify-between gap-4"
                       style={{
-                        background: 'rgba(19,27,46,0.7)',
-                        border: '1px solid rgba(255,255,255,0.05)',
+                        background: 'var(--card-hi-bg)',
+                        border: '1px solid var(--card-border)',
                       }}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -179,7 +179,7 @@ export default function Upload() {
                                : 'Failed'}
                             </span>
                             {doc.concepts?.length > 0 && (
-                              <span className="text-text-muted/50 text-xs">· {doc.concepts.length} concepts</span>
+                              <span className="text-text-muted/50 text-xs">· {doc.concepts?.length} concepts</span>
                             )}
                           </div>
                           {doc.error_message && (

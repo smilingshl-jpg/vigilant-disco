@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 export default function Register() {
   const { login } = useAuth();
+  const { theme, toggle } = useTheme();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
@@ -27,12 +29,24 @@ export default function Register() {
   }
 
   return (
-    <div style={{ background: '#020617', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ background: 'var(--bg)', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
 
-      {/* TopBar — transparent */}
-      <header className="fixed top-0 w-full z-50 flex items-center justify-between px-8 h-16">
+      {/* TopBar */}
+      <header
+        className="fixed top-0 w-full z-50 flex items-center justify-between px-8 h-16"
+        style={{ background: 'var(--topbar-bg)', backdropFilter: 'blur(20px)', borderBottom: '1px solid var(--card-border)' }}
+      >
         <span className="font-display font-bold text-xl text-text-main tracking-tight">Don's Den</span>
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-3 text-sm">
+          <button
+            onClick={toggle}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:text-text-main transition-all"
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          >
+            <span className="material-symbols-outlined text-base">
+              {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+            </span>
+          </button>
           <span className="text-text-muted">Already have an account?</span>
           <Link to="/login" className="text-primary font-semibold hover:underline transition-colors">
             Sign in
@@ -51,7 +65,7 @@ export default function Register() {
               {/* Icon */}
               <div
                 className="w-12 h-12 rounded-xl flex items-center justify-center mb-6"
-                style={{ background: '#6366f1' }}
+                style={{ background: 'linear-gradient(135deg, #6366f1, #818cf8)' }}
               >
                 <span className="material-symbols-outlined text-white text-2xl">school</span>
               </div>
@@ -141,17 +155,17 @@ export default function Register() {
           </div>
         </div>
 
-        {/* Right: dark illustration panel — desktop only */}
+        {/* Right: illustration panel — desktop only */}
         <div className="hidden lg:block w-1/2 relative overflow-hidden">
           <div
             className="absolute inset-0 flex items-center justify-center"
-            style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #0f172a 100%)' }}
+            style={{ background: 'linear-gradient(135deg, var(--surface) 0%, var(--surface-hi) 60%, var(--surface) 100%)' }}
           >
             <span
               className="material-symbols-outlined select-none pointer-events-none"
               style={{
                 fontSize: '220px',
-                color: 'rgba(192,193,255,0.06)',
+                color: 'rgba(99,102,241,0.08)',
                 fontVariationSettings: "'FILL' 1, 'wght' 200",
               }}
             >
@@ -161,13 +175,13 @@ export default function Register() {
               className="absolute"
               style={{
                 width: 300, height: 300, borderRadius: '50%',
-                background: 'radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%)',
+                background: 'radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)',
                 top: '20%', left: '30%',
               }}
             />
             <div
               className="absolute inset-y-0 left-0 w-32 pointer-events-none"
-              style={{ background: 'linear-gradient(to right, #020617, transparent)' }}
+              style={{ background: 'linear-gradient(to right, var(--bg), transparent)' }}
             />
           </div>
         </div>

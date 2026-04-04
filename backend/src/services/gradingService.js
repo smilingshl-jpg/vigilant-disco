@@ -44,6 +44,7 @@ async function grade(questionId, studentAnswer, userId) {
     hint: result.hint,
     correct_answer: question.answer,
     explanation: question.explanation,
+    tac_type: question.tac_type,
   };
 }
 

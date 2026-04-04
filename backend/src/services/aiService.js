@@ -3,9 +3,17 @@ const { createWorker } = require('tesseract.js');
 
 // ── Model selection (can be changed at runtime via /ai/set-model) ─────────────
 const AVAILABLE_MODELS = [
-  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
-  { id: 'gemini-2.5-flash',      label: 'Gemini 2.5 Flash'      },
-  { id: 'gemini-2.0-flash',      label: 'Gemini 2.0 Flash'      },
+  // Gemini 3 series
+  { id: 'gemini-3.1-pro-preview',        label: 'Gemini 3.1 Pro (Preview)'        },
+  { id: 'gemini-3-flash-preview',        label: 'Gemini 3 Flash (Preview)'        },
+  { id: 'gemini-3.1-flash-lite-preview', label: 'Gemini 3.1 Flash Lite (Preview)' },
+  // Gemini 2.5 series
+  { id: 'gemini-2.5-pro',                label: 'Gemini 2.5 Pro'                  },
+  { id: 'gemini-2.5-flash',              label: 'Gemini 2.5 Flash'                },
+  { id: 'gemini-2.5-flash-lite',         label: 'Gemini 2.5 Flash Lite'           },
+  // Gemini 2.0 series
+  { id: 'gemini-2.0-flash',              label: 'Gemini 2.0 Flash'                },
+  { id: 'gemini-2.0-flash-lite',         label: 'Gemini 2.0 Flash Lite'           },
 ];
 let activeModel = 'gemini-2.5-flash-lite';
 function setModel(id) {
@@ -74,15 +82,23 @@ async function extractConcepts(text) {
     const truncated = text.slice(0, 12000);
 
     const model = jsonModel(
-      `You are an educational content analyser. Extract the key concepts from study material.
+      `You are an educational content analyser. Extract ALL distinct concepts, topics, and themes from the study material provided.
 Return ONLY valid JSON in this exact shape: {"concepts": [{"name": "string", "difficulty": 1}]}
-Difficulty: 1=introductory, 3=intermediate, 5=advanced.
-Extract 4–12 concepts maximum. Focus on testable knowledge, not headings or metadata.`
+Rules:
+- Extract every specific, learnable topic the material covers (aim for 5-20 concepts)
+- Each concept name must be specific and meaningful (e.g. "Newton's Second Law", not "Physics")
+- Difficulty: 1=introductory, 3=intermediate, 5=advanced
+- If the material genuinely contains no learnable content, return {"concepts": []}`
     );
 
     const result = await model.generateContent(`Study material:\n\n${truncated}`);
     const parsed = parseJSON(result.response.text());
-    return parsed.concepts || [];
+
+    if (!parsed?.concepts || !Array.isArray(parsed.concepts)) {
+      throw new Error('Concept extraction returned invalid format');
+    }
+
+    return parsed.concepts;
   });
 }
 
@@ -113,10 +129,10 @@ async function generateQuestion(concept, difficulty, tacType, context = '', ques
       : (questionType || defaultByTac[resolvedTac] || 'short_answer');
 
     const tacInstructions = {
-      K: 'a definition/recall question that tests whether the student knows the concept',
-      A: 'a step-by-step application question where the student must use the concept to solve a concrete problem',
-      T: 'a multi-step thinking question that requires higher-order reasoning or novel problem-solving',
-      C: 'a communication question asking the student to explain the concept clearly in their own words',
+      K: 'a Knowledge & Understanding question — routine and procedural, exactly like worked examples from class notes. Test recall of facts, terminology, definitions, or standard step-by-step procedures (e.g. solve a linear inequality, perform long division, list properties of a concept). No tricks, no novel context — the student should recognise the procedure immediately.',
+      T: 'a Thinking question — non-routine and multi-step. The student must devise a plan, combine multiple concepts, and reason creatively. Examples: form a conjecture from a pattern, translate a complex word problem into an equation and solve it, identify restrictions on a domain, work backwards from a result. The problem should NOT look like a textbook example.',
+      A: 'an Application question — take a concept the student knows and apply it to a new real-world scenario they have not seen before. The scenario should be concrete and grounded (e.g. use a rational function to model a physical situation, apply a geometric proportion to a design problem, use a profit/cost function in an economics context). The student must recognise which concept applies and transfer it.',
+      C: 'a Communication question — assess how clearly and precisely the student can explain mathematical reasoning, use correct notation, and compare or justify ideas. Examples: explain what a result means in plain language, compare two graphs using specific mathematical terminology, justify a step in a solution, represent a solution using a required format such as an interval chart or number line with all notation clearly shown.',
     };
 
     const typeInstructions = {

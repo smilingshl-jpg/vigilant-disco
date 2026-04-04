@@ -14,8 +14,8 @@ export default function QuestionCard({ question, onSelectOption, selectedOption 
     <div
       className="rounded-2xl p-6 animate-slide-up"
       style={{
-        background: 'rgba(30, 39, 64, 0.7)',
-        border: '1px solid rgba(255,255,255,0.07)',
+        background: 'var(--card-bg)',
+        border: '1px solid var(--card-border)',
       }}
     >
       {/* Meta row */}
@@ -43,7 +43,7 @@ export default function QuestionCard({ question, onSelectOption, selectedOption 
               style={{
                 background: i < diff
                   ? (diff <= 2 ? '#34d399' : diff <= 3 ? '#fbbf24' : '#f87171')
-                  : 'rgba(255,255,255,0.12)',
+                  : 'var(--surface-top)',
               }}
             />
           ))}
@@ -70,19 +70,19 @@ export default function QuestionCard({ question, onSelectOption, selectedOption 
               className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-left transition-all"
               style={{
                 border: selectedOption === letter
-                  ? '1px solid #6366f1'
-                  : '1px solid rgba(255,255,255,0.07)',
+                  ? '1px solid var(--primary-dim)'
+                  : '1px solid var(--card-border)',
                 background: selectedOption === letter
                   ? 'rgba(99,102,241,0.1)'
-                  : 'rgba(255,255,255,0.02)',
-                color: selectedOption === letter ? '#c0c1ff' : 'rgba(160,174,192,0.8)',
+                  : 'var(--surface-hi)',
+                color: selectedOption === letter ? 'var(--primary)' : 'var(--text-muted)',
                 cursor: selectedOption ? 'default' : 'pointer',
               }}
             >
               <span
                 className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
                 style={{
-                  border: `1px solid ${selectedOption === letter ? '#6366f1' : 'rgba(255,255,255,0.15)'}`,
+                  border: `1px solid ${selectedOption === letter ? 'var(--primary-dim)' : 'var(--card-border)'}`,
                   color: selectedOption === letter ? '#6366f1' : 'inherit',
                 }}
               >
@@ -101,7 +101,7 @@ export default function QuestionCard({ question, onSelectOption, selectedOption 
             <span className="material-symbols-outlined text-sm leading-none">lightbulb</span>
             Show hint
           </summary>
-          <p className="text-text-muted text-sm mt-2.5 pl-3 border-l border-primary/30 leading-relaxed">
+          <p className="text-text-muted text-sm mt-2.5 pl-3 border-l leading-relaxed" style={{ borderLeftColor: 'rgba(99,102,241,0.3)' }}>
             <LatexText>{question.hint}</LatexText>
           </p>
         </details>

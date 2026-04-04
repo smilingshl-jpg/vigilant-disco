@@ -21,6 +21,24 @@ async function generate(conceptName, difficulty, tacType, userId, questionType =
       .eq('id', conceptRow.document_id)
       .single();
     context = doc?.text_content || '';
+  } else {
+    // Custom topic — keyword-search across all user docs for relevant content
+    const { data: docs } = await supabase
+      .from('documents')
+      .select('text_content')
+      .eq('user_id', userId)
+      .eq('status', 'done')
+      .not('text_content', 'is', null);
+
+    if (docs && docs.length > 0) {
+      const keywords = conceptName.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+      const relevant = docs
+        .flatMap((d) => (d.text_content || '').split('\n'))
+        .filter((line) => line.trim().length > 20 && keywords.some((kw) => line.toLowerCase().includes(kw)))
+        .slice(0, 30)
+        .join('\n');
+      context = relevant.slice(0, 2000);
+    }
   }
 
   const generated = await aiService.generateQuestion(conceptName, difficulty, tacType, context, questionType);

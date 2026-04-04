@@ -21,21 +21,25 @@ function formatDate(iso) {
   return d.toLocaleDateString();
 }
 
-function docIcon(mimeType) {
-  if (!mimeType) return 'description';
-  if (mimeType.includes('pdf')) return 'picture_as_pdf';
-  if (mimeType.startsWith('image/')) return 'image';
-  if (mimeType.includes('word')) return 'article';
-  if (mimeType.includes('sheet') || mimeType.includes('csv')) return 'table_chart';
+function docIcon(type) {
+  if (!type) return 'description';
+  const t = type.toLowerCase();
+  if (t === 'pdf') return 'picture_as_pdf';
+  if (['png', 'jpeg', 'jpg', 'webp', 'gif', 'bmp'].includes(t)) return 'image';
+  if (t === 'docx') return 'article';
+  if (['xlsx', 'xls', 'csv', 'tsv'].includes(t)) return 'table_chart';
+  if (t === 'pptx') return 'slideshow';
   return 'description';
 }
 
-function docColor(mimeType) {
-  if (!mimeType) return '#6b7a99';
-  if (mimeType.includes('pdf')) return '#f87171';
-  if (mimeType.startsWith('image/')) return '#60a5fa';
-  if (mimeType.includes('word')) return '#818cf8';
-  if (mimeType.includes('sheet') || mimeType.includes('csv')) return '#34d399';
+function docColor(type) {
+  if (!type) return '#6b7a99';
+  const t = type.toLowerCase();
+  if (t === 'pdf') return '#f87171';
+  if (['png', 'jpeg', 'jpg', 'webp', 'gif', 'bmp'].includes(t)) return '#60a5fa';
+  if (t === 'docx') return '#818cf8';
+  if (['xlsx', 'xls', 'csv', 'tsv'].includes(t)) return '#34d399';
+  if (t === 'pptx') return '#f97316'; // Orange-ish for PPTX
   return '#6b7a99';
 }
 
@@ -104,8 +108,8 @@ function ResourceMode() {
       <div
         className="mx-3 mb-2 rounded-xl p-4 text-center cursor-pointer transition-colors"
         style={{
-          border: `2px dashed ${dragOver ? 'rgba(99,102,241,0.5)' : 'rgba(255,255,255,0.08)'}`,
-          background: dragOver ? 'rgba(99,102,241,0.05)' : 'transparent',
+          border: `2px dashed ${dragOver ? 'rgba(99,102,241,0.5)' : 'var(--card-border)'}`,
+          background: dragOver ? 'rgba(99,102,241,0.05)' : 'var(--surface-hi)',
         }}
         onClick={() => fileInputRef.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -131,7 +135,7 @@ function ResourceMode() {
           type="file"
           multiple
           hidden
-          accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.xlsx,.csv"
+          accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.xlsx,.csv,.pptx"
           onChange={(e) => handleFiles(e.target.files)}
         />
       </div>
@@ -147,7 +151,7 @@ function ResourceMode() {
               style={{
                 background: selectedDoc?.id === doc.id ? 'rgba(99,102,241,0.08)' : 'transparent',
               }}
-              onMouseEnter={(e) => { if (selectedDoc?.id !== doc.id) e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; }}
+              onMouseEnter={(e) => { if (selectedDoc?.id !== doc.id) e.currentTarget.style.background = 'var(--surface-hi)'; }}
               onMouseLeave={(e) => { if (selectedDoc?.id !== doc.id) e.currentTarget.style.background = 'transparent'; }}
               onClick={() => setSelectedDoc(doc)}
             >
@@ -185,11 +189,27 @@ function ResourceMode() {
 }
 
 // ── Session Mode (StudySession) ───────────────────────────────────────────────
-function SessionMode({ answered = 0, total = 0, currentConcept = '', onSimilarQuestion, onExplainMistake, onSaveToReview }) {
+function SessionMode({ 
+  answered = 0, 
+  total = 0, 
+  currentConcept = '', 
+  onSimilarQuestion, 
+  onExplainMistake, 
+  onSaveToReview,
+  onPrevious,
+  onNext,
+  canGoPrev,
+  canGoNext,
+  historyPosition
+}) {
   const [tipIndex] = useState(() => Math.floor(Math.random() * PRO_TIPS.length));
+  const [savedFlash, setSavedFlash] = useState(false);
 
   function saveToReview() {
-    onSaveToReview && onSaveToReview();
+    if (!onSaveToReview) return;
+    onSaveToReview();
+    setSavedFlash(true);
+    setTimeout(() => setSavedFlash(false), 2000);
   }
 
   return (
@@ -198,25 +218,43 @@ function SessionMode({ answered = 0, total = 0, currentConcept = '', onSimilarQu
       {/* Question counter */}
       <div
         className="mx-3 mb-2 flex items-center justify-between px-4 py-3 rounded-xl"
-        style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}
+        style={{ background: 'var(--surface-hi)', border: '1px solid var(--card-border)' }}
       >
         <div>
-          <div className="text-[10px] text-text-muted/60 uppercase tracking-widest mb-1">Session Progress</div>
+          <div className="text-[10px] text-text-muted/60 uppercase tracking-widest mb-1">
+            {historyPosition ? 'Reviewing' : 'Session Progress'}
+          </div>
           <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-bold text-text-main font-display">{answered}</span>
-            <span className="text-text-muted/40 text-lg">/ {total || '—'}</span>
+            <span className="text-3xl font-bold text-text-main font-display">
+              {historyPosition ? historyPosition.split(' / ')[0] : answered}
+            </span>
+            <span className="text-text-muted/40 text-lg">
+              / {historyPosition ? historyPosition.split(' / ')[1] : (total || '—')}
+            </span>
           </div>
         </div>
-        <span className="material-symbols-outlined text-2xl text-text-muted/20">quiz</span>
+        <span className="material-symbols-outlined text-2xl text-text-muted/20">
+          {historyPosition ? 'history' : 'quiz'}
+        </span>
       </div>
 
       {/* Previous / Next */}
       <div className="flex gap-2 px-3 mb-2">
-        <button className="flex-1 btn-outline text-xs py-2 flex items-center justify-center gap-1">
+        <button 
+          className="flex-1 btn-outline text-xs py-2 flex items-center justify-center gap-1"
+          onClick={onPrevious}
+          disabled={!canGoPrev}
+          style={{ opacity: canGoPrev ? 1 : 0.4 }}
+        >
           <span className="material-symbols-outlined text-sm">chevron_left</span>
           Previous
         </button>
-        <button className="flex-1 btn-outline text-xs py-2 flex items-center justify-center gap-1">
+        <button 
+          className="flex-1 btn-outline text-xs py-2 flex items-center justify-center gap-1"
+          onClick={onNext}
+          disabled={!canGoNext}
+          style={{ opacity: canGoNext ? 1 : 0.4 }}
+        >
           Next
           <span className="material-symbols-outlined text-sm">chevron_right</span>
         </button>
@@ -235,9 +273,11 @@ function SessionMode({ answered = 0, total = 0, currentConcept = '', onSimilarQu
           What did I do wrong?
           <span className="material-symbols-outlined text-sm ml-auto" style={{ color: 'rgba(107,122,153,0.3)' }}>chevron_right</span>
         </button>
-        <button className="action-btn" onClick={saveToReview}>
-          <span className="material-symbols-outlined text-base" style={{ color: 'rgba(52,211,153,0.6)' }}>bookmark_add</span>
-          Save to Review Deck
+        <button className="action-btn" onClick={saveToReview} style={savedFlash ? { borderColor: 'rgba(52,211,153,0.4)', background: 'rgba(52,211,153,0.06)' } : {}}>
+          <span className="material-symbols-outlined text-base" style={{ color: savedFlash ? '#34d399' : 'rgba(52,211,153,0.6)' }}>
+            {savedFlash ? 'bookmark' : 'bookmark_add'}
+          </span>
+          {savedFlash ? 'Saved!' : 'Save to Review Deck'}
           <span className="material-symbols-outlined text-sm ml-auto" style={{ color: 'rgba(107,122,153,0.3)' }}>chevron_right</span>
         </button>
       </div>
@@ -246,7 +286,7 @@ function SessionMode({ answered = 0, total = 0, currentConcept = '', onSimilarQu
       <div className="panel-label">Pro Tip</div>
       <div
         className="mx-3 p-4 rounded-xl"
-        style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}
+        style={{ background: 'var(--surface-hi)', border: '1px solid var(--card-border)' }}
       >
         <p className="text-xs text-text-muted leading-relaxed">{PRO_TIPS[tipIndex]}</p>
       </div>
@@ -258,7 +298,7 @@ function SessionMode({ answered = 0, total = 0, currentConcept = '', onSimilarQu
       {/* AI Core status */}
       <div
         className="mx-3 mt-3 flex items-center gap-2 px-3 py-2 rounded-xl"
-        style={{ background: 'rgba(255,255,255,0.03)' }}
+        style={{ background: 'var(--surface-hi)' }}
       >
         <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse flex-shrink-0" />
         <span className="text-xs text-text-muted font-semibold">AI CORE</span>

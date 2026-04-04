@@ -1,11 +1,9 @@
--- ─────────────────────────────────────────────────────────────────────────────
--- AI Study Coach — Supabase SQL Schema
--- Run this entire file in: Supabase Dashboard → SQL Editor → New Query → Run
--- ─────────────────────────────────────────────────────────────────────────────
+-- AI Study Coach - Supabase SQL Schema
+-- Run this entire file in: Supabase Dashboard -> SQL Editor -> New Query -> Run
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- ── USERS ────────────────────────────────────────────────────────────────────
+-- USERS
 CREATE TABLE IF NOT EXISTS users (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email         VARCHAR(255) UNIQUE NOT NULL,
@@ -14,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ── DOCUMENTS ────────────────────────────────────────────────────────────────
+-- DOCUMENTS
 CREATE TABLE IF NOT EXISTS documents (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -23,10 +21,11 @@ CREATE TABLE IF NOT EXISTS documents (
   text_content  TEXT,
   status        VARCHAR(20) DEFAULT 'pending',
   error_message TEXT,
+  subject       VARCHAR(100),
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ── CONCEPTS ─────────────────────────────────────────────────────────────────
+-- CONCEPTS
 CREATE TABLE IF NOT EXISTS concepts (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   document_id   UUID NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
@@ -36,7 +35,7 @@ CREATE TABLE IF NOT EXISTS concepts (
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ── QUESTIONS ────────────────────────────────────────────────────────────────
+-- QUESTIONS
 CREATE TABLE IF NOT EXISTS questions (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   concept_id    UUID REFERENCES concepts(id) ON DELETE SET NULL,
@@ -48,10 +47,13 @@ CREATE TABLE IF NOT EXISTS questions (
   hint          TEXT,
   difficulty    SMALLINT NOT NULL CHECK (difficulty BETWEEN 1 AND 5),
   tac_type      CHAR(1) NOT NULL CHECK (tac_type IN ('K','A','T','C')),
+  question_type VARCHAR(20) NOT NULL DEFAULT 'short_answer',
+  options       JSONB,
+  correct_option CHAR(1),
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ── ATTEMPTS ─────────────────────────────────────────────────────────────────
+-- ATTEMPTS
 CREATE TABLE IF NOT EXISTS attempts (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id        UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -64,7 +66,7 @@ CREATE TABLE IF NOT EXISTS attempts (
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ── SKILL PROFILE ─────────────────────────────────────────────────────────────
+-- SKILL PROFILE
 CREATE TABLE IF NOT EXISTS skill_profile (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -77,7 +79,23 @@ CREATE TABLE IF NOT EXISTS skill_profile (
   UNIQUE (user_id, concept, tac_type)
 );
 
--- ── INDEXES ──────────────────────────────────────────────────────────────────
+-- TICKETS
+CREATE TABLE IF NOT EXISTS tickets (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     UUID REFERENCES users(id) ON DELETE SET NULL,
+  user_name   VARCHAR(100),
+  user_email  VARCHAR(255),
+  type        VARCHAR(20) NOT NULL DEFAULT 'feedback' CHECK (type IN ('feedback','complaint','bug','feature')),
+  subject     VARCHAR(255) NOT NULL,
+  message     TEXT NOT NULL,
+  status      VARCHAR(20) NOT NULL DEFAULT 'open' CHECK (status IN ('open','in_progress','resolved','closed')),
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_tickets_user   ON tickets(user_id);
+CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
+
+-- INDEXES
 CREATE INDEX IF NOT EXISTS idx_documents_user   ON documents(user_id);
 CREATE INDEX IF NOT EXISTS idx_concepts_doc     ON concepts(document_id);
 CREATE INDEX IF NOT EXISTS idx_concepts_user    ON concepts(user_id);

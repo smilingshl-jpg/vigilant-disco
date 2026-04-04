@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import DashboardLayout from '../layouts/DashboardLayout';
 import LeftSidebar from '../components/layout/LeftSidebar';
 import RightSidebar from '../components/layout/RightSidebar';
@@ -9,48 +10,236 @@ import AnswerInput from '../components/learning/AnswerInput';
 import FeedbackPanel from '../components/learning/FeedbackPanel';
 import StudyPlanScreen from '../components/learning/StudyPlanScreen';
 
+// ── Weighted random pick ──────────────────────────────────────────────────────
+function weightedPick(pool) {
+  // pool: [{name, weight}]
+  const total = pool.reduce((s, c) => s + c.weight, 0);
+  let r = Math.random() * total;
+  for (const c of pool) {
+    r -= c.weight;
+    if (r <= 0) return c.name;
+  }
+  return pool[pool.length - 1].name;
+}
+
+// ── Session persistence ───────────────────────────────────────────────────────
+const SESSION_KEY = 'study_sessions';
+
+function loadSessions() {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || '[]'); } catch { return []; }
+}
+
+function saveSession(session) {
+  const sessions = loadSessions().filter((s) => s.id !== session.id);
+  localStorage.setItem(SESSION_KEY, JSON.stringify([session, ...sessions].slice(0, 20)));
+  window.dispatchEvent(new CustomEvent('sessionSaved'));
+}
+
 export default function StudySession() {
-  const [showPlan, setShowPlan]         = useState(true);
+  const [showPlan, setShowPlan]               = useState(true);
   const [selectedConcept, setSelectedConcept] = useState('');
-  const [selectedTac, setSelectedTac]   = useState('K');
-  const [difficulty, setDifficulty]     = useState(2);
-  const [questionType, setQuestionType] = useState('short_answer');
-  const [selectedOption, setSelectedOption] = useState(null);
-  const [question, setQuestion]         = useState(null);
-  const [feedback, setFeedback]         = useState(null);
-  const [loadingQ, setLoadingQ]         = useState(false);
-  const [loadingGrade, setLoadingGrade] = useState(false);
-  const [sessionLog, setSessionLog]     = useState([]);
-  const [explanation, setExplanation]   = useState('');
+  const [selectedTac, setSelectedTac]         = useState('K');
+  const [difficulty, setDifficulty]           = useState(2);
+  const [questionType, setQuestionType]       = useState('short_answer');
+  const [selectedOption, setSelectedOption]   = useState(null);
+  const [question, setQuestion]               = useState(null);
+  const [feedback, setFeedback]               = useState(null);
+  const [loadingQ, setLoadingQ]               = useState(false);
+  const [loadingGrade, setLoadingGrade]       = useState(false);
+  const [sessionLog, setSessionLog]           = useState([]);
+  const [history, setHistory]                 = useState([]);      // [{question, feedback, selectedOption}]
+  const [viewIndex, setViewIndex]             = useState(null);    // null = live view, 0..N-1 = history
+  const [explanation, setExplanation]         = useState('');
   const [showExplainModal, setShowExplainModal] = useState(false);
+  const [genError, setGenError]               = useState(null);
+
+  // Mixed bag / multi-concept
+  const [conceptPool, setConceptPool]         = useState([]); // [{name, weight}]
+  const [isMixed, setIsMixed]                 = useState(false);
+
+  // Master difficulty vs adaptive
+  const manualDifficulty = useRef(2);
+  const [isAdaptive, setIsAdaptive]           = useState(false);
+
+  // Session persistence
+  const sessionId = useRef(`session_${Date.now()}`);
+  const sessionStarted = useRef(false);
+
   const startTime = useRef(null);
 
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const pendingNav = useRef(null);
+
+  function guardedNavigate(to) {
+    if (sessionLog.length > 0 && !showPlan) {
+      pendingNav.current = () => navigate(to);
+      setShowLeaveModal(true);
+    } else {
+      navigate(to);
+    }
+  }
+
+  // Handle navigation state — resume session or open review item
+  useEffect(() => {
+    const { resumeSession, reviewItem } = location.state || {};
+    if (resumeSession) {
+      handleResumeSession(resumeSession);
+      navigate(location.pathname, { replace: true, state: {} });
+    } else if (reviewItem) {
+      // Show the saved question directly as a synthetic question object
+      const synthetic = {
+        id: `review_${Date.now()}`,
+        question_text: reviewItem.question,
+        concept_name: reviewItem.concept,
+        tac_type: 'K',
+        difficulty: 2,
+        question_type: 'short_answer',
+        options: null,
+        hint: null,
+      };
+      setSelectedConcept(reviewItem.concept);
+      setShowPlan(false);
+      setQuestion(synthetic);
+      // Show the saved answer as feedback
+      setFeedback({
+        verdict: 'saved',
+        score: reviewItem.score ?? null,
+        correct_answer: reviewItem.answer,
+        explanation: '',
+      });
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, []);
+
+  // Browser tab close warning
+  useEffect(() => {
+    if (sessionLog.length === 0) return;
+    const handler = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [sessionLog.length]);
+
+  // Auto-save on every log update
+  useEffect(() => {
+    if (!sessionStarted.current || sessionLog.length === 0) return;
+    const session = {
+      id: sessionId.current,
+      concept: selectedConcept,
+      tac: selectedTac,
+      difficulty: manualDifficulty.current,
+      startedAt: new Date().toISOString(),
+      log: sessionLog,
+      completed: false,
+    };
+    saveSession(session);
+  }, [sessionLog]);
+
+  // ── Helpers ─────────────────────────────────────────────────────────────────
+  function pickNextConcept() {
+    if (!isMixed || conceptPool.length === 0) return selectedConcept;
+    // Re-weight based on session performance so far
+    const scoreByConcept = {};
+    sessionLog.forEach((l) => {
+      if (!scoreByConcept[l.concept]) scoreByConcept[l.concept] = [];
+      scoreByConcept[l.concept].push(l.score);
+    });
+    const reweighted = conceptPool.map((c) => {
+      const scores = scoreByConcept[c.name];
+      const avg = scores ? scores.reduce((s, v) => s + v, 0) / scores.length : null;
+      return { ...c, weight: Math.max(1, 100 - (avg ?? 50)) };
+    });
+    return weightedPick(reweighted);
+  }
+
   async function generateQuestion(concept, tac, diff) {
-    const c = concept || selectedConcept || 'General knowledge';
+    const c = concept || pickNextConcept() || selectedConcept || 'General knowledge';
     const t = tac || selectedTac;
-    const d = diff || difficulty;
+    const d = diff ?? difficulty;
     setLoadingQ(true);
     setFeedback(null);
     setExplanation('');
     setQuestion(null);
     setSelectedOption(null);
+    setViewIndex(null); // Reset to live view on new question
     startTime.current = Date.now();
     try {
       const { question: q } = await questionService.generate(c, d, t, questionType);
       setQuestion(q);
+      setGenError(null);
     } catch (err) {
       console.error(err);
+      setGenError(err.response?.data?.error || err.message || 'Failed to generate question');
     } finally {
       setLoadingQ(false);
     }
   }
 
-  function handlePlanStart(concept, tac, diff) {
-    setSelectedConcept(concept);
+  // onStart receives concepts[] (array), tac, diff
+  function handlePlanStart(concepts, tac, diff) {
+    const conceptList = Array.isArray(concepts) ? concepts : [concepts];
+    const firstConcept = conceptList[0];
+    const clampedDiff = Math.max(1, Math.min(5, diff));
+
+    setSelectedConcept(firstConcept);
     setSelectedTac(tac);
-    setDifficulty(diff);
+    setDifficulty(clampedDiff);
+    manualDifficulty.current = clampedDiff;
+    setIsAdaptive(false);
     setShowPlan(false);
-    generateQuestion(concept, tac, diff);
+
+    // Set up pool for mixed/multi
+    if (conceptList.length > 1) {
+      setIsMixed(true);
+      setConceptPool(conceptList.map((name, i) => ({ name, weight: 100 - i * 5 })));
+    } else {
+      setIsMixed(false);
+      setConceptPool([]);
+    }
+
+    // New session id
+    sessionId.current = `session_${Date.now()}`;
+    sessionStarted.current = true;
+    setSessionLog([]);
+    setHistory([]);
+    setViewIndex(null);
+
+    generateQuestion(firstConcept, tac, clampedDiff);
+  }
+
+  function handleResumeSession(session) {
+    setSelectedConcept(session.concept);
+    setSelectedTac(session.tac);
+    const d = Math.max(1, Math.min(5, session.difficulty));
+    setDifficulty(d);
+    manualDifficulty.current = d;
+    setSessionLog(session.log || []);
+    setHistory([]); // History not currently persisted in basic save
+    setViewIndex(null);
+    sessionId.current = session.id;
+    sessionStarted.current = true;
+    setShowPlan(false);
+    generateQuestion(session.concept, session.tac, d);
+  }
+
+  // Difficulty: master slider controls manualDifficulty; adaptive updates difficulty only
+  function handleDifficultyChange(val) {
+    const v = Math.max(1, Math.min(5, val));
+    setDifficulty(v);
+    manualDifficulty.current = v;
+    setIsAdaptive(false);
+  }
+
+  function handleResetDifficulty() {
+    setDifficulty(manualDifficulty.current);
+    setIsAdaptive(false);
+  }
+
+  function applyAdaptiveDifficulty(newDiff) {
+    const clamped = Math.max(1, Math.min(5, newDiff));
+    setDifficulty(clamped);
+    setIsAdaptive(clamped !== manualDifficulty.current);
   }
 
   async function handleSelectOption(letter) {
@@ -61,16 +250,14 @@ export default function StudySession() {
     try {
       const result = await questionService.submit(question.id, letter, timeTaken, question.concept_name);
       setFeedback(result);
-      setDifficulty(result.new_difficulty || difficulty);
+      if (result.new_difficulty) applyAdaptiveDifficulty(result.new_difficulty);
       setSessionLog((prev) => [
-        { question: question.question_text, score: result.score, concept: question.concept_name, tac: question.tac_type },
         ...prev,
+        { question: question.question_text, score: result.score, concept: question.concept_name, tac: question.tac_type },
       ]);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingGrade(false);
-    }
+      setHistory((prev) => [...prev, { question, feedback: result, selectedOption: letter }]);
+    } catch (err) { console.error(err); }
+    finally { setLoadingGrade(false); }
   }
 
   async function handleSubmit(answer) {
@@ -80,16 +267,14 @@ export default function StudySession() {
     try {
       const result = await questionService.submit(question.id, answer, timeTaken, question.concept_name);
       setFeedback(result);
-      setDifficulty(result.new_difficulty || difficulty);
+      if (result.new_difficulty) applyAdaptiveDifficulty(result.new_difficulty);
       setSessionLog((prev) => [
-        { question: question.question_text, score: result.score, concept: question.concept_name, tac: question.tac_type },
         ...prev,
+        { question: question.question_text, score: result.score, concept: question.concept_name, tac: question.tac_type },
       ]);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingGrade(false);
-    }
+      setHistory((prev) => [...prev, { question, feedback: result, selectedOption: answer }]);
+    } catch (err) { console.error(err); }
+    finally { setLoadingGrade(false); }
   }
 
   async function handleExplainMistake() {
@@ -101,94 +286,186 @@ export default function StudySession() {
     } catch (err) { console.error(err); }
   }
 
+  function handlePrevious() {
+    if (viewIndex === null && history.length > 0) setViewIndex(history.length - 1);
+    else if (viewIndex > 0) setViewIndex(v => v - 1);
+  }
+
+  function handleNext() {
+    if (viewIndex === null) return; // already at live
+    if (viewIndex === history.length - 1) setViewIndex(null); // back to live
+    else setViewIndex(v => v + 1);
+  }
+
+  const isViewingHistory = viewIndex !== null;
+  const displayQuestion = isViewingHistory ? history[viewIndex].question : question;
+  const displayFeedback = isViewingHistory ? history[viewIndex].feedback : feedback;
+  const displayOption   = isViewingHistory ? history[viewIndex].selectedOption : selectedOption;
+
   function handleSaveToReview() {
-    if (!question || !feedback) return;
+    if (!question) return;
     const deck = JSON.parse(localStorage.getItem('review_deck') || '[]');
-    deck.push({
+    deck.unshift({
       concept: question.concept_name,
       question: question.question_text,
-      answer: feedback.correct_answer,
-      score: feedback.score,
+      answer: feedback?.correct_answer ?? '',
+      score: feedback?.score ?? null,
       savedAt: new Date().toISOString(),
     });
     localStorage.setItem('review_deck', JSON.stringify(deck));
+    window.dispatchEvent(new CustomEvent('reviewDeckUpdated'));
+  }
+
+  // ── Leave modal actions ─────────────────────────────────────────────────────
+  function handleSaveAndLeave() {
+    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed: false });
+    setShowLeaveModal(false);
+    if (pendingNav.current) { pendingNav.current(); pendingNav.current = null; }
+  }
+
+  function handleDiscardAndLeave() {
+    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed: true });
+    setShowLeaveModal(false);
+    if (pendingNav.current) { pendingNav.current(); pendingNav.current = null; }
   }
 
   return (
-    <DashboardLayout
-      showSearch
-      left={
-        <LeftSidebar
-          mode="session"
-          tacType={selectedTac}
-          onTacChange={setSelectedTac}
-          questionType={questionType}
-          onQuestionTypeChange={setQuestionType}
-          difficulty={difficulty}
-          onDifficultyChange={setDifficulty}
-          onGenerateQuiz={() => { setShowPlan(true); setQuestion(null); setFeedback(null); }}
-        />
-      }
-      right={
-        <RightSidebar
-          mode="session"
-          answered={sessionLog.length}
-          total={sessionLog.length + (question ? 1 : 0)}
-          currentConcept={question?.concept_name || selectedConcept}
-          onSimilarQuestion={() => generateQuestion()}
-          onExplainMistake={handleExplainMistake}
-          onSaveToReview={handleSaveToReview}
-        />
-      }
-      center={
-        <div className="max-w-2xl mx-auto px-6 py-6 space-y-4 animate-fade-in">
+    <>
+      <DashboardLayout
+        showSearch
+        onNavigate={guardedNavigate}
+        left={
+          <LeftSidebar
+            mode="session"
+            tacType={selectedTac}
+            onTacChange={setSelectedTac}
+            questionType={questionType}
+            onQuestionTypeChange={setQuestionType}
+            difficulty={difficulty}
+            onDifficultyChange={handleDifficultyChange}
+            isAdaptive={isAdaptive}
+            onResetDifficulty={handleResetDifficulty}
+            onNavigate={guardedNavigate}
+            onGenerateQuiz={() => { setShowPlan(true); setQuestion(null); setFeedback(null); setSessionLog([]); sessionStarted.current = false; setIsMixed(false); setIsAdaptive(false); }}
+          />
+        }
+        right={
+          <RightSidebar
+            mode="session"
+            answered={sessionLog.length}
+            total={sessionLog.length + (question ? 1 : 0)}
+            currentConcept={displayQuestion?.concept_name || selectedConcept}
+            onSimilarQuestion={() => generateQuestion()}
+            onExplainMistake={handleExplainMistake}
+            onSaveToReview={handleSaveToReview}
+            onPrevious={handlePrevious}
+            onNext={handleNext}
+            canGoPrev={viewIndex === null ? history.length > 0 : viewIndex > 0}
+            canGoNext={viewIndex !== null}
+            historyPosition={viewIndex !== null ? `${viewIndex + 1} / ${history.length}` : null}
+          />
+        }
+        center={
+          <div className="max-w-2xl mx-auto px-6 py-6 space-y-4 animate-fade-in">
 
-          {/* Study Plan Screen */}
-          {showPlan && !loadingQ && (
-            <StudyPlanScreen onStart={handlePlanStart} />
-          )}
+            {showPlan && !loadingQ && (
+              <StudyPlanScreen onStart={handlePlanStart} onResume={handleResumeSession} />
+            )}
 
-          {/* Loading skeleton */}
-          {loadingQ && (
-            <div className="rounded-2xl p-6 space-y-4" style={{ background: 'rgba(19,27,46,0.6)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <div className="skeleton h-3 w-24 rounded-full" />
-              <div className="skeleton h-4 w-full rounded-full" />
-              <div className="skeleton h-4 w-4/5 rounded-full" />
-              <div className="skeleton h-24 w-full rounded-xl mt-4" />
+            {loadingQ && (
+              <div className="rounded-2xl p-6 space-y-4" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+                <div className="skeleton h-3 w-24 rounded-full" />
+                <div className="skeleton h-4 w-full rounded-full" />
+                <div className="skeleton h-4 w-4/5 rounded-full" />
+                <div className="skeleton h-24 w-full rounded-xl mt-4" />
+              </div>
+            )}
+
+            {genError && !loadingQ && !question && !showPlan && (
+              <div className="rounded-2xl p-5" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
+                <div className="flex items-start gap-3">
+                  <span className="material-symbols-outlined text-red-400 text-xl flex-shrink-0">error</span>
+                  <div>
+                    <div className="text-sm font-semibold text-red-400 mb-1">Failed to generate question</div>
+                    <div className="text-xs text-text-muted/70">{genError}</div>
+                  </div>
+                </div>
+                <button className="mt-4 btn-outline text-xs py-1.5 px-4" onClick={() => generateQuestion()}>Try again</button>
+              </div>
+            )}
+
+            {displayQuestion && !loadingQ && (
+              <>
+                {isViewingHistory && (
+                  <div className="flex items-center gap-3 px-5 py-3 rounded-xl mb-4 border border-primary/20 bg-primary/5 animate-slide-in">
+                    <span className="material-symbols-outlined text-primary text-xl">history</span>
+                    <div className="flex-1">
+                      <div className="text-xs font-semibold text-primary">Viewing Past Question</div>
+                      <div className="text-[10px] text-primary/60">This question has already been answered.</div>
+                    </div>
+                    <button 
+                      className="btn-primary py-1 px-3 text-[10px] h-auto rounded-full"
+                      onClick={() => setViewIndex(null)}
+                    >
+                      Back to Live
+                    </button>
+                  </div>
+                )}
+                
+                <QuestionCard 
+                  question={displayQuestion} 
+                  questionNumber={isViewingHistory ? viewIndex + 1 : sessionLog.length + 1} 
+                  onSelectOption={handleSelectOption} 
+                  selectedOption={displayOption} 
+                  disabled={isViewingHistory}
+                />
+                
+                {!displayFeedback && !isViewingHistory && (
+                  <AnswerInput onSubmit={handleSubmit} loading={loadingGrade} questionType={displayQuestion.question_type} />
+                )}
+                
+                {displayFeedback && (
+                  <FeedbackPanel
+                    feedback={displayFeedback}
+                    concept={displayQuestion.concept_name}
+                    onNext={isViewingHistory ? () => setViewIndex(null) : () => generateQuestion()}
+                    onExplain={handleExplainMistake}
+                    explanation={explanation}
+                    showExplainModal={showExplainModal}
+                    onCloseModal={() => setShowExplainModal(false)}
+                    nextLabel={isViewingHistory ? "Return to Current" : "Next Question"}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        }
+      />
+
+      {/* ── Leave modal ─────────────────────────────────────────── */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'var(--overlay)' }}>
+          <div className="rounded-2xl p-8 max-w-sm w-full mx-4" style={{ background: 'var(--modal-bg)', border: '1px solid var(--card-border)' }}>
+            <div className="flex items-center gap-3 mb-4">
+              <span className="material-symbols-outlined text-2xl text-amber-400">warning</span>
+              <h2 className="text-base font-bold text-text-main">Active Session</h2>
             </div>
-          )}
-
-          {/* Question + Answer + Feedback */}
-          {question && !loadingQ && (
-            <>
-              <QuestionCard
-                question={question}
-                questionNumber={sessionLog.length + 1}
-                onSelectOption={handleSelectOption}
-                selectedOption={selectedOption}
-              />
-              {!feedback && (
-                <AnswerInput
-                  onSubmit={handleSubmit}
-                  loading={loadingGrade}
-                  questionType={question.question_type}
-                />
-              )}
-              {feedback && (
-                <FeedbackPanel
-                  feedback={feedback}
-                  concept={question.concept_name}
-                  onNext={() => generateQuestion()}
-                  onExplain={handleExplainMistake}
-                  explanation={explanation}
-                  showExplainModal={showExplainModal}
-                  onCloseModal={() => setShowExplainModal(false)}
-                />
-              )}
-            </>
-          )}
+            <p className="text-sm text-text-muted mb-6">
+              You have <strong className="text-text-main">{sessionLog.length} question{sessionLog.length !== 1 ? 's' : ''}</strong> answered in this session. Save it so you can resume later?
+            </p>
+            <div className="flex flex-col gap-2">
+              <button className="btn-primary py-2.5 text-sm flex items-center justify-center gap-2" onClick={handleSaveAndLeave}>
+                <span className="material-symbols-outlined text-base">save</span>
+                Save & Leave
+              </button>
+              <button className="btn-outline py-2.5 text-sm" onClick={handleDiscardAndLeave}>Discard & Leave</button>
+              <button className="text-xs text-text-muted/50 hover:text-text-muted py-1 transition-colors" onClick={() => { setShowLeaveModal(false); pendingNav.current = null; }}>
+                Cancel — stay in session
+              </button>
+            </div>
+          </div>
         </div>
-      }
-    />
+      )}
+    </>
   );
 }

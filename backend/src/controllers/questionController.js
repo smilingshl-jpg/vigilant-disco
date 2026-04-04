@@ -30,8 +30,9 @@ async function submit(req, res, next) {
     const result = await gradingService.grade(question_id, answer, req.user.id);
 
     // Update adaptive skill profile
+    let adaptive = {};
     if (concept) {
-      await adaptiveService.updateSkillProfile(
+      adaptive = await adaptiveService.updateSkillProfile(
         req.user.id,
         concept,
         result.tac_type || 'A',
@@ -40,7 +41,7 @@ async function submit(req, res, next) {
       );
     }
 
-    res.json(result);
+    res.json({ ...result, ...adaptive });
   } catch (err) { next(err); }
 }
 

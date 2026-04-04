@@ -25,12 +25,13 @@ export default function FeedbackPanel({
   explanation,
   showExplainModal,
   onCloseModal,
+  nextLabel = "Next Question",
 }) {
-  const [showAnswer, setShowAnswer] = useState(false);
-
-  const cls    = bannerClass(feedback.score);
-  const icon   = bannerIcon(feedback.score);
-  const label  = bannerLabel(feedback.score);
+  const isSaved = feedback.verdict === 'saved';
+  const [showAnswer, setShowAnswer] = useState(isSaved);
+  const cls    = isSaved ? 'partial' : bannerClass(feedback.score);
+  const icon   = isSaved ? 'bookmark' : bannerIcon(feedback.score);
+  const label  = isSaved ? 'Saved Question' : bannerLabel(feedback.score);
 
   // Split explanation into numbered steps
   const steps = (feedback.explanation || '')
@@ -50,7 +51,9 @@ export default function FeedbackPanel({
             {icon}
           </span>
           <span>{label}</span>
-          <span className="font-normal opacity-70 text-xs ml-1">({feedback.score}%)</span>
+          {!isSaved && feedback.score != null && (
+            <span className="font-normal opacity-70 text-xs ml-1">({feedback.score}%)</span>
+          )}
         </div>
         <button
           className="text-xs opacity-50 hover:opacity-90 transition-opacity"
@@ -61,13 +64,16 @@ export default function FeedbackPanel({
       </div>
 
       {/* Correct answer reveal */}
-      {showAnswer && feedback.correct_answer && (
+      {showAnswer && (
         <div
           className="px-4 py-3 rounded-xl text-sm"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+          style={{ background: 'var(--surface-hi)', border: '1px solid var(--card-border)' }}
         >
           <div className="text-[10px] text-text-muted/60 uppercase tracking-widest mb-1">Correct Answer</div>
-          <p className="text-text-main leading-relaxed"><LatexText>{feedback.correct_answer}</LatexText></p>
+          {feedback.correct_answer
+            ? <p className="text-text-main leading-relaxed"><LatexText>{feedback.correct_answer}</LatexText></p>
+            : <p className="text-text-muted/50 italic">No answer recorded — submit the question to see the answer.</p>
+          }
         </div>
       )}
 
@@ -75,7 +81,7 @@ export default function FeedbackPanel({
       {steps.length > 0 && (
         <div
           className="rounded-2xl p-5"
-          style={{ background: 'rgba(19,27,46,0.7)', border: '1px solid rgba(255,255,255,0.05)' }}
+          style={{ background: 'var(--card-hi-bg)', border: '1px solid var(--card-border)' }}
         >
           <div className="text-[10px] font-bold uppercase tracking-widest text-text-muted/60 mb-4 text-center">
             · Step-by-Step Explanation ·
@@ -92,7 +98,7 @@ export default function FeedbackPanel({
       )}
 
       {/* ── 3. Mistake Analysis (only if incorrect/partial) ──────── */}
-      {feedback.score < 70 && feedback.hint && (
+      {feedback.score != null && feedback.score < 70 && feedback.hint && (
         <div className="mistake-panel">
           <div className="flex items-center gap-2 mb-2">
             <span className="material-symbols-outlined text-base text-accent">search</span>
@@ -124,7 +130,7 @@ export default function FeedbackPanel({
       {showExplainModal && explanation && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center px-4"
-          style={{ background: 'rgba(2,6,23,0.8)', backdropFilter: 'blur(8px)' }}
+          style={{ background: 'var(--overlay)', backdropFilter: 'blur(8px)' }}
           onClick={onCloseModal}
         >
           <div
@@ -155,7 +161,7 @@ export default function FeedbackPanel({
           className="btn-primary flex-1 flex items-center justify-center gap-2"
           onClick={onNext}
         >
-          Next Question
+          {nextLabel}
           <span className="material-symbols-outlined text-base">arrow_forward</span>
         </button>
       </div>

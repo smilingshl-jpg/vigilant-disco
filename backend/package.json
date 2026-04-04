@@ -10,6 +10,7 @@
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
     "@supabase/supabase-js": "^2.39.0",
+    "adm-zip": "^0.5.17",
     "bcryptjs": "^2.4.3",
     "canvas": "^3.2.2",
     "cors": "^2.8.5",
@@ -18,9 +19,12 @@
     "jsonwebtoken": "^9.0.2",
     "mammoth": "^1.7.2",
     "multer": "^1.4.5-lts.1",
+    "officeparser": "^6.0.7",
     "pdfjs-dist": "^5.6.205",
     "tesseract.js": "^5.1.1",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "xmldom": "^0.6.0",
+    "xpath": "^0.0.34"
   },
   "devDependencies": {
     "nodemon": "^3.1.0"

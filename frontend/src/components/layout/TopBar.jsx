@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import ModelSelector from '../ui/ModelSelector';
 
 const NAV_LINKS = [
@@ -9,8 +10,9 @@ const NAV_LINKS = [
   { to: '/upload', label: 'My Files'      },
 ];
 
-export default function TopBar({ showSearch = false }) {
+export default function TopBar({ showSearch = false, onNavigate }) {
   const { user, logout } = useAuth();
+  const { theme, toggle } = useTheme();
   const navigate = useNavigate();
 
   function handleLogout() {
@@ -24,10 +26,10 @@ export default function TopBar({ showSearch = false }) {
     <header
       className="h-16 shrink-0 flex items-center px-6 gap-4 z-50 sticky top-0"
       style={{
-        background: 'rgba(9,14,38,0.85)',
+        background: 'var(--topbar-bg)',
         backdropFilter: 'blur(20px)',
         WebkitBackdropFilter: 'blur(20px)',
-        borderBottom: '1px solid rgba(255,255,255,0.05)',
+        borderBottom: '1px solid var(--card-border)',
       }}
     >
       {/* Logo / wordmark */}
@@ -45,6 +47,7 @@ export default function TopBar({ showSearch = false }) {
               key={to}
               to={to}
               end={to === '/'}
+              onClick={onNavigate ? (e) => { e.preventDefault(); onNavigate(to); } : undefined}
               className={({ isActive }) =>
                 `px-4 py-1.5 text-sm font-body transition-colors duration-150 ${
                   isActive ? 'text-text-main font-medium' : 'text-text-muted hover:text-text-main'
@@ -62,7 +65,7 @@ export default function TopBar({ showSearch = false }) {
         <div className="flex-1 flex justify-center">
           <div
             className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl w-64"
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.07)' }}
+            style={{ background: 'var(--surface-hi)', border: '1px solid var(--card-border)' }}
           >
             <span className="material-symbols-outlined text-text-muted/50 text-base">search</span>
             <input
@@ -76,22 +79,29 @@ export default function TopBar({ showSearch = false }) {
 
       {/* Right icons */}
       {user && (
-        <div className="flex items-center gap-3 ml-auto">
+        <div className="flex items-center gap-2 ml-auto">
+          {/* Theme toggle */}
+          <button
+            onClick={toggle}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:text-text-main transition-all"
+            style={{ background: 'transparent' }}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            <span className="material-symbols-outlined text-base">
+              {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+            </span>
+          </button>
+
           {/* Bell */}
           <button className="text-text-muted/60 hover:text-text-main transition-colors">
             <span className="material-symbols-outlined text-xl">notifications</span>
-          </button>
-
-          {/* Message */}
-          <button className="text-text-muted/60 hover:text-text-main transition-colors">
-            <span className="material-symbols-outlined text-xl">chat_bubble_outline</span>
           </button>
 
           {/* Avatar */}
           <button
             onClick={() => navigate('/profile')}
             className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white transition-opacity hover:opacity-80"
-            style={{ background: 'linear-gradient(135deg, #6366f1, #c0c1ff)' }}
+            style={{ background: 'linear-gradient(135deg, #6366f1, #818cf8)' }}
           >
             {initials}
           </button>

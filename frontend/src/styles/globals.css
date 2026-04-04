@@ -2,6 +2,64 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Theme tokens ───────────────────────────────────────────────────────────── */
+/* :root = DARK (default) */
+:root {
+  --bg:           #0b1326;
+  --surface:      #0f172a;
+  --surface-hi:   #1e293b;
+  --surface-top:  #2d3449;
+  --surface-lo:   #060e20;
+  --text:         #dae2fd;
+  --text-muted:   #6b7a99;
+  --border:       #1e293b;
+  --primary:      #c0c1ff;
+  --primary-dim:  #6366f1;
+  --accent:       #ffb783;
+  /* rgba tokens — used in inline styles and component classes */
+  --card-bg:      rgba(19, 27, 46, 0.6);
+  --card-border:  rgba(255, 255, 255, 0.05);
+  --card-hi-bg:   rgba(19, 27, 46, 0.8);
+  --input-bg:     rgba(19, 27, 46, 0.7);
+  --topbar-bg:    rgba(9, 14, 38, 0.85);
+  --modal-bg:     #0f172a;
+  --overlay:      rgba(0, 0, 0, 0.7);
+  --overlay-mid:  rgba(0, 0, 0, 0.6);
+  --glow-color:   rgba(99, 102, 241, 0.10);
+  --glow-color-2: rgba(99, 102, 241, 0.06);
+  --selection-bg: rgba(192, 193, 255, 0.15);
+  --scrollbar-thumb: #2d3449;
+  --scrollbar-thumb-hover: #464554;
+}
+
+/* html.light = LIGHT overrides */
+html.light {
+  --bg:           #f8fafc;
+  --surface:      #ffffff;
+  --surface-hi:   #f1f5f9;
+  --surface-top:  #e2e8f0;
+  --surface-lo:   #f0f4f8;
+  --text:         #0f172a;
+  --text-muted:   #64748b;
+  --border:       #e2e8f0;
+  --primary:      #6366f1;
+  --primary-dim:  #4f46e5;
+  --accent:       #d97706;
+  --card-bg:      rgba(255, 255, 255, 0.9);
+  --card-border:  rgba(0, 0, 0, 0.07);
+  --card-hi-bg:   rgba(248, 250, 252, 0.95);
+  --input-bg:     rgba(255, 255, 255, 0.85);
+  --topbar-bg:    rgba(255, 255, 255, 0.88);
+  --modal-bg:     #ffffff;
+  --overlay:      rgba(0, 0, 0, 0.45);
+  --overlay-mid:  rgba(0, 0, 0, 0.35);
+  --glow-color:   rgba(99, 102, 241, 0.07);
+  --glow-color-2: rgba(99, 102, 241, 0.04);
+  --selection-bg: rgba(99, 102, 241, 0.12);
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+}
+
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -9,9 +67,10 @@
 
   body {
     margin: 0;
-    background-color: #0b1326;
-    color: #dae2fd;
+    background-color: var(--bg);
+    color: var(--text);
     font-family: 'Inter', system-ui, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   /* Material Symbols baseline */
@@ -24,11 +83,11 @@
   /* Custom scrollbar */
   ::-webkit-scrollbar { width: 4px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #2d3449; border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: #464554; }
+  ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
 
   /* Selection */
-  ::selection { background: rgba(192, 193, 255, 0.15); }
+  ::selection { background: var(--selection-bg); }
 }
 
 @layer components {
@@ -37,13 +96,13 @@
     @apply bg-surface-hi rounded-2xl p-5;
   }
   .card-hi {
-    background: rgba(19,27,46,0.8);
-    border: 1px solid rgba(255,255,255,0.05);
+    background: var(--card-hi-bg);
+    border: 1px solid var(--card-border);
     @apply rounded-2xl p-5;
   }
   .glass-card {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     @apply rounded-2xl p-6;
@@ -60,35 +119,59 @@
   .btn-primary:hover:not(:disabled) {
     filter: brightness(1.08);
   }
+  html.light .btn-primary {
+    background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+  }
+
   .btn-ghost {
     @apply text-primary text-sm font-medium font-body hover:underline
            transition-all duration-150 cursor-pointer;
   }
   .btn-outline {
     @apply text-text-muted text-sm font-body px-4 py-2 rounded-xl
-           border border-[#2a3050] hover:border-primary/40 hover:text-text-main
+           hover:text-text-main
            transition-all duration-150 cursor-pointer;
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover {
+    border-color: rgba(99, 102, 241, 0.4);
   }
 
   /* ── Inputs ─────────────────────────────────────────────────── */
-  /* Underline-only style (reference design) */
   .input-underline {
-    @apply w-full bg-transparent text-text-main placeholder-text-muted/50
-           border-0 border-b border-border outline-none
-           py-2.5 font-body text-sm
-           transition-colors duration-150;
+    @apply w-full bg-transparent border-0 border-b outline-none
+           py-2.5 font-body text-sm transition-colors duration-150;
+    color: var(--text);
+    border-bottom-color: var(--border);
   }
-  .input-underline:focus {
-    border-bottom-color: #c0c1ff;
-  }
+  .input-underline::placeholder { color: var(--text-muted); opacity: 0.55; }
+  .input-underline:focus { border-bottom-color: var(--primary); }
 
-  /* Filled style (sidebars, chat) */
   .input-field {
-    @apply w-full bg-surface-top text-text-main placeholder-text-muted/60
-           rounded-xl px-4 py-3 border-0 outline-none
-           focus:ring-1 focus:ring-primary/30
+    @apply w-full rounded-xl px-4 py-3 border-0 outline-none
            transition-all duration-150 font-body text-sm;
+    color: var(--text);
+    background: var(--surface-top);
   }
+  .input-field::placeholder { color: var(--text-muted); opacity: 0.6; }
+  .input-field:focus { box-shadow: 0 0 0 1px rgba(99,102,241,0.3); }
+
+  /* ── Answer textarea ────────────────────────────────────────── */
+  .answer-textarea {
+    border-bottom-color: var(--border);
+    color: var(--text);
+  }
+  .answer-textarea::placeholder { color: var(--text-muted); opacity: 0.45; }
+  .answer-textarea:focus { border-bottom-color: var(--primary); }
+
+  /* ── TutorMe input ──────────────────────────────────────────── */
+  .tutor-input { border-bottom-color: var(--border); color: var(--text); }
+  .tutor-input::placeholder { color: var(--text-muted); opacity: 0.45; }
+  .tutor-input:focus { border-bottom-color: var(--primary); }
+
+  /* ── Chat input ─────────────────────────────────────────────── */
+  .chat-input { color: var(--text); }
+  .chat-input::placeholder { color: var(--text-muted); opacity: 0.45; }
 
   /* ── Badges ─────────────────────────────────────────────────── */
   .tac-badge {
@@ -102,74 +185,85 @@
 
   /* ── Sidebar section label ──────────────────────────────────── */
   .sidebar-label {
-    @apply text-[10px] font-semibold uppercase tracking-widest text-text-muted/60 font-body;
+    @apply text-[10px] font-semibold uppercase tracking-widest font-body;
+    color: var(--text-muted);
+    opacity: 0.7;
   }
 
-  /* ── Panel label (Don's Den style) ─────────────────────────── */
+  /* ── Panel label ────────────────────────────────────────────── */
   .panel-label {
-    @apply text-[10px] font-bold uppercase tracking-widest text-text-muted/60 px-3 mb-1 mt-4 block;
+    @apply text-[10px] font-bold uppercase tracking-widest px-3 mb-1 mt-4 block;
+    color: var(--text-muted);
+    opacity: 0.7;
   }
 
-  /* ── Ambient glow behind center session card ────────────────── */
+  /* ── Ambient glow ───────────────────────────────────────────── */
   .session-glow {
-    box-shadow: 0 0 140px 60px rgba(99,102,241,0.10),
-                0 0 60px 20px rgba(99,102,241,0.06);
+    box-shadow: 0 0 140px 60px var(--glow-color),
+                0 0 60px 20px var(--glow-color-2);
   }
 
   /* ── Subject folder rows ────────────────────────────────────── */
   .folder-item {
     @apply flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer
-           text-sm text-text-muted hover:text-text-main hover:bg-white/5 transition-all;
+           text-sm text-text-muted hover:text-text-main transition-all;
   }
+  .folder-item:hover { background: rgba(99, 102, 241, 0.06); }
   .folder-item.active {
-    @apply bg-primary/10 text-primary;
+    @apply text-primary;
+    background: rgba(99, 102, 241, 0.1);
   }
 
-  /* Sub-unit indent */
   .unit-item {
     @apply flex items-center gap-2 pl-8 pr-3 py-1 rounded-lg cursor-pointer
-           text-xs text-text-muted hover:text-text-main hover:bg-white/5 transition-all;
+           text-xs text-text-muted hover:text-text-main transition-all;
   }
-  .unit-item.active {
-    @apply text-primary;
-  }
+  .unit-item:hover { background: rgba(99, 102, 241, 0.06); }
+  .unit-item.active { @apply text-primary; }
 
   /* ── Priority review pill ───────────────────────────────────── */
   .priority-pill {
     @apply flex items-center justify-between px-3 py-2 rounded-lg text-sm mb-1 mx-3;
   }
-  .priority-pill.high  { background: rgba(239,68,68,0.12);  color: #f87171; }
+  .priority-pill.high   { background: rgba(239,68,68,0.12);  color: #f87171; }
   .priority-pill.medium { background: rgba(251,191,36,0.12); color: #fbbf24; }
 
   /* ── Confidence bar ─────────────────────────────────────────── */
-  .conf-bar { @apply h-1.5 rounded-full bg-white/10 overflow-hidden; }
+  .conf-bar { @apply h-1.5 rounded-full overflow-hidden; background: rgba(99,102,241,0.12); }
   .conf-bar-fill {
     background: linear-gradient(90deg, #6366f1, #c0c1ff);
     border-radius: 9999px;
     height: 100%;
   }
+  html.light .conf-bar-fill {
+    background: linear-gradient(90deg, #6366f1, #818cf8);
+  }
 
-  /* ── Concept pill (Deep Analysis) ───────────────────────────── */
+  /* ── Concept pill ───────────────────────────────────────────── */
   .concept-pill {
     @apply text-xs px-2.5 py-1 rounded-full font-medium;
-    border: 1px solid rgba(192,193,255,0.2);
-    color: rgba(192,193,255,0.8);
-    background: rgba(192,193,255,0.06);
+    border: 1px solid rgba(99, 102, 241, 0.25);
+    color: var(--primary);
+    background: rgba(99, 102, 241, 0.07);
   }
 
   /* ── Action hub button ──────────────────────────────────────── */
   .action-btn {
     @apply w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-text-muted
-           border border-white/5 hover:border-primary/25 hover:text-text-main
+           hover:text-text-main
            transition-all duration-150 text-left;
+    border: 1px solid var(--card-border);
   }
-  .action-btn:hover { background: rgba(255,255,255,0.03); }
+  .action-btn:hover {
+    background: rgba(99, 102, 241, 0.05);
+    border-color: rgba(99, 102, 241, 0.2);
+  }
 
   /* ── Quick refresher pill ───────────────────────────────────── */
   .refresher-pill {
     @apply flex items-center justify-between px-4 py-3 rounded-xl text-sm;
-    border: 1px solid rgba(192,193,255,0.2);
-    background: rgba(192,193,255,0.04);
+    border: 1px solid var(--card-border);
+    background: rgba(99, 102, 241, 0.04);
   }
 
   /* ── Feedback banners ───────────────────────────────────────── */
@@ -177,26 +271,28 @@
     @apply flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold;
   }
   .feedback-banner.incorrect {
-    background: rgba(239,68,68,0.12);
+    background: rgba(239,68,68,0.10);
     color: #f87171;
     border-left: 3px solid #f87171;
   }
   .feedback-banner.correct {
-    background: rgba(34,197,94,0.12);
+    background: rgba(34,197,94,0.10);
     color: #4ade80;
     border-left: 3px solid #4ade80;
   }
+  html.light .feedback-banner.correct { color: #16a34a; border-left-color: #16a34a; }
   .feedback-banner.partial {
-    background: rgba(251,191,36,0.12);
+    background: rgba(251,191,36,0.10);
     color: #fbbf24;
     border-left: 3px solid #fbbf24;
   }
+  html.light .feedback-banner.partial { color: #b45309; border-left-color: #d97706; }
 
   /* ── Step number circle ─────────────────────────────────────── */
   .step-num {
     @apply w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0;
-    background: rgba(192,193,255,0.15);
-    color: #c0c1ff;
+    background: rgba(99, 102, 241, 0.15);
+    color: var(--primary);
   }
 
   /* ── Mistake analysis panel ─────────────────────────────────── */

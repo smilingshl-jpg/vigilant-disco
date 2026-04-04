@@ -4,24 +4,24 @@ export default {
   theme: {
     extend: {
       colors: {
-        // ── Don's Den Design System ───────────────────────────────
-        canvas:        '#020617',   // login / deepest bg
-        base:          '#0b1326',   // dashboard canvas
-        surface:       '#0f172a',   // sidebars
-        'surface-hi':  '#1e293b',   // elevated cards
-        'surface-top': '#2d3449',   // inputs, tooltips
-        'surface-lo':  '#060e20',   // deepest panels
-        'card':        '#1e293b',   // card bg
-        'card-hi':     '#1a2236',   // subtle card variant
-        primary:       '#c0c1ff',   // indigo light
-        'primary-dim': '#6366f1',   // indigo mid — buttons
-        'primary-bg':  '#8083ff',   // gradient mid
-        'on-primary':  '#ffffff',   // text on filled primary
-        'text-main':   '#dae2fd',   // body text
-        'text-muted':  '#6b7a99',   // metadata / placeholders
-        accent:        '#ffb783',   // warm tertiary — AI rec
-        border:        '#1e293b',   // subtle dividers
-        // TAC badge colours
+        // ── CSS-variable-backed tokens (switch with html.light / html.dark) ──
+        canvas:        'var(--bg)',
+        base:          'var(--bg)',
+        surface:       'var(--surface)',
+        'surface-hi':  'var(--surface-hi)',
+        'surface-top': 'var(--surface-top)',
+        'surface-lo':  'var(--surface-lo)',
+        'card':        'var(--surface-hi)',
+        'card-hi':     'var(--surface-hi)',
+        primary:       'var(--primary)',
+        'primary-dim': 'var(--primary-dim)',
+        'primary-bg':  'var(--primary-dim)',
+        'on-primary':  '#ffffff',
+        'text-main':   'var(--text)',
+        'text-muted':  'var(--text-muted)',
+        accent:        'var(--accent)',
+        border:        'var(--border)',
+        // TAC badge colours — same in both themes
         tac_K: '#60a5fa',
         tac_A: '#34d399',
         tac_T: '#f472b6',
@@ -45,7 +45,7 @@ export default {
         'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
       },
       keyframes: {
-        fadeIn:       { from: { opacity: 0 },                           to: { opacity: 1 } },
+        fadeIn:       { from: { opacity: 0 },                                to: { opacity: 1 } },
         slideUp:      { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
         slideInRight: { from: { opacity: 0, transform: 'translateX(10px)' }, to: { opacity: 1, transform: 'translateX(0)' } },
         pulseSoft:    { '0%,100%': { opacity: 1 }, '50%': { opacity: 0.4 } },

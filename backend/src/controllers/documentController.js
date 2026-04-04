@@ -6,16 +6,17 @@ const ALLOWED_TYPES = [
   'image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp',
   'text/plain', 'text/markdown', 'text/csv', 'text/tab-separated-values',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // DOCX
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',       // XLSX
-  'application/vnd.ms-excel',                                                  // XLS
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',         // XLSX
+  'application/vnd.ms-excel',                                                    // XLS
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation', // PPTX
 ];
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50 MB
   fileFilter: (_req, file, cb) => {
     if (ALLOWED_TYPES.includes(file.mimetype)) cb(null, true);
-    else cb(new Error('Supported: PDF, DOCX, XLSX, PNG, JPG, WEBP, GIF, BMP, TXT, CSV'));
+    else cb(new Error('Supported: PDF, DOCX, XLSX, PPTX, PNG, JPG, WEBP, GIF, BMP, TXT, CSV'));
   },
 }).single('file');
 

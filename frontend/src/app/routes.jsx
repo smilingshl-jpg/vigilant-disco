@@ -7,6 +7,8 @@ import Dashboard from '../pages/Dashboard';
 import StudySession from '../pages/StudySession';
 import Upload from '../pages/Upload';
 import Profile from '../pages/Profile';
+import Chat from '../pages/Chat';
+import Feedback from '../pages/Feedback';
 
 function PrivateRoute({ children }) {
   const { token } = useAuth();
@@ -22,6 +24,8 @@ export default function AppRoutes() {
       <Route path="/study" element={<PrivateRoute><StudySession /></PrivateRoute>} />
       <Route path="/upload" element={<PrivateRoute><Upload /></PrivateRoute>} />
       <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
+      <Route path="/chat" element={<PrivateRoute><Chat /></PrivateRoute>} />
+      <Route path="/feedback" element={<PrivateRoute><Feedback /></PrivateRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

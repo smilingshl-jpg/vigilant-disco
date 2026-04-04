@@ -1,23 +1,2 @@
-/* theme.css — CSS custom properties for design tokens */
-
-:root {
-  /* Colours */
-  --color-base: #0B0F14;
-  --color-surface: #11161D;
-  --color-surface-elevated: #1c2025;
-  --color-border: #1F2937;
-  --color-primary: #3B82F6;
-  --color-secondary: #8B5CF6;
-  --color-accent: #14B8A6;
-  --color-text: #c2c6d6;
-
-  /* Typography */
-  --font-display: 'Manrope', sans-serif;
-  --font-body: 'Inter', sans-serif;
-
-  /* Spacing */
-  --space-sm: 0.5rem;
-  --space-md: 1rem;
-  --space-lg: 1.5rem;
-  --space-xl: 2rem;
-}
+/* theme.css — tokens are now defined in globals.css via CSS custom properties */
+/* This file is kept for compatibility but all :root vars live in globals.css */

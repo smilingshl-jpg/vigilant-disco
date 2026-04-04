@@ -21,17 +21,17 @@ export default function AnswerInput({ onSubmit, loading, questionType = 'short_a
       onSubmit={handleSubmit}
       className="rounded-2xl p-6 animate-slide-up space-y-4"
       style={{
-        background: 'rgba(19, 27, 46, 0.6)',
-        border: '1px solid rgba(255,255,255,0.05)',
+        background: 'var(--card-bg)',
+        border: '1px solid var(--card-border)',
       }}
     >
       <label className="sidebar-label">Your answer</label>
 
       {/* Bottom-border-only textarea */}
       <textarea
-        className="w-full bg-transparent text-text-main placeholder-text-muted/40 outline-none resize-none
-                   border-0 border-b border-border/60 focus:border-primary
-                   py-2 font-body text-sm leading-relaxed transition-colors duration-150 h-28"
+        className="w-full bg-transparent text-text-main outline-none resize-none
+                   border-0 border-b
+                   py-2 font-body text-sm leading-relaxed transition-colors duration-150 h-28 answer-textarea"
         placeholder={placeholder}
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}

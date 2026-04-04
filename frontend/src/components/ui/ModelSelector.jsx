@@ -55,10 +55,10 @@ export default function ModelSelector() {
 
       {open && (
         <div
-          className="absolute right-0 bottom-full mb-2 w-52 rounded-xl overflow-hidden z-50"
-          style={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }}
+          className="absolute right-0 top-full mt-2 w-52 rounded-xl overflow-hidden z-50"
+          style={{ background: 'var(--surface)', border: '1px solid var(--card-border)', boxShadow: '0 8px 32px var(--overlay)' }}
         >
-          <div className="px-3 py-2 text-[10px] text-text-muted/50 uppercase tracking-widest" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+          <div className="px-3 py-2 text-[10px] text-text-muted/50 uppercase tracking-widest" style={{ borderBottom: '1px solid var(--card-border)' }}>
             AI Model
           </div>
           {models.map((m) => (
@@ -66,7 +66,7 @@ export default function ModelSelector() {
               key={m.id}
               onClick={() => handleSelect(m.id)}
               className="w-full text-left flex items-center gap-2.5 px-3 py-2.5 text-xs transition-colors hover:bg-white/5"
-              style={{ color: m.id === active ? '#c0c1ff' : 'rgba(160,174,192,0.7)' }}
+              style={{ color: m.id === active ? 'var(--primary)' : 'var(--text-muted)' }}
             >
               {m.id === active
                 ? <span className="material-symbols-outlined text-sm text-primary">radio_button_checked</span>

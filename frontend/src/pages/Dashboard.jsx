@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../layouts/DashboardLayout';
 import LeftSidebar from '../components/layout/LeftSidebar';
 import RightSidebar from '../components/layout/RightSidebar';
+import LessonPlanEditor from '../components/learning/LessonPlanEditor';
 import { performanceService } from '../services/performanceService';
 import { uploadService } from '../services/uploadService';
 import { useAuth } from '../context/AuthContext';
@@ -13,6 +14,7 @@ export default function Dashboard() {
   const [stats, setStats]       = useState(null);
   const [loading, setLoading]   = useState(true);
   const [conceptCount, setConceptCount] = useState(0);
+  const [showPlanEditor, setShowPlanEditor] = useState(false);
 
   useEffect(() => {
     performanceService.getStats()
@@ -39,6 +41,7 @@ export default function Dashboard() {
   const focusPercent = topWeak ? Math.round(100 - topWeak.avg_score) : 20;
 
   return (
+    <>
     <DashboardLayout
       left={<LeftSidebar mode="dashboard" />}
       right={<RightSidebar mode="resource" />}
@@ -84,7 +87,7 @@ export default function Dashboard() {
                 <span className="material-symbols-outlined text-base">play_circle</span>
                 Begin Now
               </button>
-              <button className="btn-outline flex items-center gap-2 px-6 py-3 text-sm">
+              <button className="btn-outline flex items-center gap-2 px-6 py-3 text-sm" onClick={() => setShowPlanEditor(true)}>
                 <span className="material-symbols-outlined text-base">edit_note</span>
                 Edit Plan
               </button>
@@ -93,7 +96,7 @@ export default function Dashboard() {
             {/* Stats row */}
             <div
               className="flex items-center justify-center gap-5 text-xs text-text-muted/70 pt-6"
-              style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
+              style={{ borderTop: '1px solid var(--card-border)' }}
             >
               <div className="flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-sm">schedule</span>
@@ -117,8 +120,8 @@ export default function Dashboard() {
             <div
               className="max-w-lg w-full mt-6 p-5 rounded-2xl relative z-10"
               style={{
-                background: 'rgba(255,183,131,0.04)',
-                border: '1px solid rgba(255,183,131,0.15)',
+                background: 'rgba(217,119,6,0.05)',
+                border: '1px solid rgba(217,119,6,0.15)',
               }}
             >
               <div className="flex items-start gap-3">
@@ -155,5 +158,7 @@ export default function Dashboard() {
         </div>
       }
     />
+    {showPlanEditor && <LessonPlanEditor onClose={() => setShowPlanEditor(false)} />}
+    </>
   );
 }

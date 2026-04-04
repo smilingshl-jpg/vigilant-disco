@@ -30,14 +30,14 @@ export default function Profile() {
           <div
             className="rounded-2xl p-6 flex items-center justify-between gap-4"
             style={{
-              background: 'linear-gradient(135deg, rgba(128,131,255,0.1) 0%, rgba(19,27,46,0.8) 100%)',
-              border: '1px solid rgba(192,193,255,0.12)',
+              background: 'linear-gradient(135deg, rgba(99,102,241,0.08) 0%, var(--card-hi-bg) 100%)',
+              border: '1px solid rgba(99,102,241,0.15)',
             }}
           >
             <div className="flex items-center gap-4">
               <div
                 className="w-12 h-12 rounded-2xl flex items-center justify-center text-lg font-semibold font-body"
-                style={{ background: 'linear-gradient(135deg,#8083ff,#c0c1ff)', color: '#fff' }}
+                style={{ background: 'linear-gradient(135deg,#6366f1,#818cf8)', color: '#fff' }}
               >
                 {user?.name?.[0]?.toUpperCase() ?? 'U'}
               </div>
@@ -66,7 +66,7 @@ export default function Profile() {
                 <div
                   key={label}
                   className="rounded-2xl p-5 flex flex-col gap-2 text-center"
-                  style={{ background: 'rgba(19,27,46,0.8)', border: '1px solid rgba(255,255,255,0.05)' }}
+                  style={{ background: 'var(--card-hi-bg)', border: '1px solid var(--card-border)' }}
                 >
                   <span
                     className="material-symbols-outlined text-lg mx-auto"
@@ -86,7 +86,7 @@ export default function Profile() {
             <div className="grid md:grid-cols-2 gap-4">
               <div
                 className="rounded-2xl p-6"
-                style={{ background: 'rgba(19,27,46,0.8)', border: '1px solid rgba(255,255,255,0.05)' }}
+                style={{ background: 'var(--card-hi-bg)', border: '1px solid var(--card-border)' }}
               >
                 <div className="flex items-center gap-2 mb-4">
                   <span className="material-symbols-outlined text-primary/70 text-base"
@@ -97,7 +97,7 @@ export default function Profile() {
               </div>
               <div
                 className="rounded-2xl p-6"
-                style={{ background: 'rgba(19,27,46,0.8)', border: '1px solid rgba(255,255,255,0.05)' }}
+                style={{ background: 'var(--card-hi-bg)', border: '1px solid var(--card-border)' }}
               >
                 <div className="flex items-center gap-2 mb-4">
                   <span className="material-symbols-outlined text-accent/70 text-base"
@@ -113,7 +113,7 @@ export default function Profile() {
           {stats?.by_concept?.length > 0 && (
             <div
               className="rounded-2xl p-6"
-              style={{ background: 'rgba(19,27,46,0.8)', border: '1px solid rgba(255,255,255,0.05)' }}
+              style={{ background: 'var(--card-hi-bg)', border: '1px solid var(--card-border)' }}
             >
               <div className="flex items-center gap-2 mb-4">
                 <span className="material-symbols-outlined text-text-muted/60 text-base"
@@ -158,7 +158,7 @@ export default function Profile() {
           {!stats?.overall?.total_attempts && (
             <div
               className="rounded-2xl p-10 text-center"
-              style={{ background: 'rgba(19,27,46,0.6)', border: '1px solid rgba(255,255,255,0.05)' }}
+              style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
             >
               <p className="font-display text-xl text-text-muted italic mb-2">No sessions yet.</p>
               <p className="text-text-muted text-sm font-body">Complete study sessions to see your performance here.</p>

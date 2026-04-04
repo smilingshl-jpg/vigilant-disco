@@ -10,13 +10,43 @@ async function getStats(req, res, next) {
 
 async function getConcepts(req, res, next) {
   try {
-    const { data: concepts, error } = await supabase
-      .from('concepts')
-      .select('id, name, difficulty, document_id, created_at')
-      .eq('user_id', req.user.id)
-      .order('name');
+    const [{ data: concepts, error }, { data: profile }] = await Promise.all([
+      supabase
+        .from('concepts')
+        .select('id, name, difficulty, document_id, created_at')
+        .eq('user_id', req.user.id)
+        .order('name'),
+      supabase
+        .from('skill_profile')
+        .select('concept, accuracy, difficulty_level, attempt_count')
+        .eq('user_id', req.user.id),
+    ]);
     if (error) throw error;
-    res.json({ concepts });
+
+    // Aggregate skill_profile rows by concept name (one row per tac_type)
+    const profileMap = {};
+    for (const p of (profile || [])) {
+      if (!profileMap[p.concept]) {
+        profileMap[p.concept] = { total_accuracy: 0, count: 0, difficulty_level: 2, attempt_count: 0 };
+      }
+      profileMap[p.concept].total_accuracy += p.accuracy;
+      profileMap[p.concept].count += 1;
+      profileMap[p.concept].attempt_count += p.attempt_count;
+      profileMap[p.concept].difficulty_level = Math.max(profileMap[p.concept].difficulty_level, p.difficulty_level);
+    }
+
+    const enriched = (concepts || []).map((c) => {
+      const perf = profileMap[c.name];
+      return {
+        ...c,
+        concept_id: c.id,
+        avg_score: perf ? Math.round(perf.total_accuracy / perf.count) : null,
+        difficulty_level: perf?.difficulty_level ?? c.difficulty ?? 2,
+        attempt_count: perf?.attempt_count ?? 0,
+      };
+    });
+
+    res.json({ concepts: enriched });
   } catch (err) { next(err); }
 }
 
