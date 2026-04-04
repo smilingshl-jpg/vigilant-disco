@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { performanceService } from '../../services/performanceService';
-
-const PLAN_KEY = 'lesson_plan';
+import { useAuth } from '../../context/AuthContext';
 
 function scoreColor(s) {
   if (s == null) return '#6b7a99';
@@ -13,6 +12,8 @@ function scoreColor(s) {
 
 export default function LessonPlanEditor({ onClose }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const PLAN_KEY = `lesson_plan_${user?.id ?? 'guest'}`;
   const [allConcepts, setAllConcepts] = useState([]);
   const [plan, setPlan]               = useState([]); // ordered list of concept names
   const [loading, setLoading]         = useState(true);

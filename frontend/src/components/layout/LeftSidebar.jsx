@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { uploadService } from '../../services/uploadService';
 import { performanceService } from '../../services/performanceService';
 
@@ -237,7 +238,11 @@ export default function LeftSidebar({
   onNavigate,
 }) {
   const { user } = useAuth();
+  const { theme, toggle } = useTheme();
   const navigate = useNavigate();
+  const userId = user?.id ?? 'guest';
+  const SESSION_KEY = `study_sessions_${userId}`;
+  const DECK_KEY = `review_deck_${userId}`;
   const [documents, setDocuments] = useState([]);
   const [weakConcepts, setWeakConcepts] = useState([]);
   const [openFolders, setOpenFolders] = useState({});
@@ -268,23 +273,23 @@ export default function LeftSidebar({
     }).catch(() => {});
 
     try {
-      const sessions = JSON.parse(localStorage.getItem('study_sessions') || '[]');
+      const sessions = JSON.parse(localStorage.getItem(SESSION_KEY) || '[]');
       setSavedSessions(sessions.filter((s) => !s.completed && s.log?.length > 0).slice(0, 5));
     } catch {}
     try {
-      const deck = JSON.parse(localStorage.getItem('review_deck') || '[]');
+      const deck = JSON.parse(localStorage.getItem(DECK_KEY) || '[]');
       setReviewDeck(deck.slice(0, 5));
     } catch {}
 
     function refreshDeck() {
       try {
-        const deck = JSON.parse(localStorage.getItem('review_deck') || '[]');
+        const deck = JSON.parse(localStorage.getItem(DECK_KEY) || '[]');
         setReviewDeck(deck.slice(0, 5));
       } catch {}
     }
     function refreshSessions() {
       try {
-        const sessions = JSON.parse(localStorage.getItem('study_sessions') || '[]');
+        const sessions = JSON.parse(localStorage.getItem(SESSION_KEY) || '[]');
         setSavedSessions(sessions.filter((s) => !s.completed && s.log?.length > 0).slice(0, 5));
       } catch {}
     }
@@ -609,12 +614,22 @@ export default function LeftSidebar({
         </div>
       )}
 
-      {/* ── Generate Quiz ─────────────────────────────────────────── */}
-      <div className="absolute bottom-0 left-0 right-0 p-4" style={{ borderTop: '1px solid var(--card-border)', background: 'var(--surface)' }}>
+      {/* ── Generate Quiz + Theme toggle ─────────────────────────── */}
+      <div className="absolute bottom-0 left-0 right-0 p-4 space-y-2" style={{ borderTop: '1px solid var(--card-border)', background: 'var(--surface)' }}>
         <button className="btn-primary w-full flex items-center justify-center gap-2 text-sm py-2.5"
           onClick={onGenerateQuiz ?? (() => navigate('/study'))}>
           <span className="material-symbols-outlined text-base">auto_awesome</span>
           Generate Quiz
+        </button>
+        <button
+          onClick={toggle}
+          className="w-full flex items-center justify-center gap-2 text-xs py-2 rounded-xl transition-all"
+          style={{ background: 'var(--surface-hi)', color: 'var(--text-muted)', border: '1px solid var(--card-border)' }}
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: 15 }}>
+            {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+          </span>
+          {theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         </button>
       </div>
     </div>

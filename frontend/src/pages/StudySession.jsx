@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import DashboardLayout from '../layouts/DashboardLayout';
 import LeftSidebar from '../components/layout/LeftSidebar';
 import RightSidebar from '../components/layout/RightSidebar';
@@ -22,16 +23,17 @@ function weightedPick(pool) {
   return pool[pool.length - 1].name;
 }
 
-// ── Session persistence ───────────────────────────────────────────────────────
-const SESSION_KEY = 'study_sessions';
+// ── Session persistence (keyed by user ID to prevent cross-account bleed) ────
+function sessionKey(userId) { return `study_sessions_${userId}`; }
+function deckKey(userId)    { return `review_deck_${userId}`; }
 
-function loadSessions() {
-  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || '[]'); } catch { return []; }
+function loadSessions(userId) {
+  try { return JSON.parse(localStorage.getItem(sessionKey(userId)) || '[]'); } catch { return []; }
 }
 
-function saveSession(session) {
-  const sessions = loadSessions().filter((s) => s.id !== session.id);
-  localStorage.setItem(SESSION_KEY, JSON.stringify([session, ...sessions].slice(0, 20)));
+function saveSession(session, userId) {
+  const sessions = loadSessions(userId).filter((s) => s.id !== session.id);
+  localStorage.setItem(sessionKey(userId), JSON.stringify([session, ...sessions].slice(0, 20)));
   window.dispatchEvent(new CustomEvent('sessionSaved'));
 }
 
@@ -66,6 +68,9 @@ export default function StudySession() {
   const sessionStarted = useRef(false);
 
   const startTime = useRef(null);
+
+  const { user } = useAuth();
+  const userId = user?.id ?? 'guest';
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -133,7 +138,7 @@ export default function StudySession() {
       log: sessionLog,
       completed: false,
     };
-    saveSession(session);
+    saveSession(session, userId);
   }, [sessionLog]);
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -304,7 +309,8 @@ export default function StudySession() {
 
   function handleSaveToReview() {
     if (!question) return;
-    const deck = JSON.parse(localStorage.getItem('review_deck') || '[]');
+    const key = deckKey(userId);
+    const deck = JSON.parse(localStorage.getItem(key) || '[]');
     deck.unshift({
       concept: question.concept_name,
       question: question.question_text,
@@ -312,19 +318,19 @@ export default function StudySession() {
       score: feedback?.score ?? null,
       savedAt: new Date().toISOString(),
     });
-    localStorage.setItem('review_deck', JSON.stringify(deck));
+    localStorage.setItem(key, JSON.stringify(deck));
     window.dispatchEvent(new CustomEvent('reviewDeckUpdated'));
   }
 
   // ── Leave modal actions ─────────────────────────────────────────────────────
   function handleSaveAndLeave() {
-    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed: false });
+    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed: false }, userId);
     setShowLeaveModal(false);
     if (pendingNav.current) { pendingNav.current(); pendingNav.current = null; }
   }
 
   function handleDiscardAndLeave() {
-    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed: true });
+    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed: true }, userId);
     setShowLeaveModal(false);
     if (pendingNav.current) { pendingNav.current(); pendingNav.current = null; }
   }

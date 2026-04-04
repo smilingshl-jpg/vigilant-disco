@@ -3,9 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { performanceService } from '../../services/performanceService';
 import { uploadService } from '../../services/uploadService';
 import { aiService } from '../../services/aiService';
-
-const SESSION_KEY = 'study_sessions';
-const PLAN_KEY = 'lesson_plan';
+import { useAuth } from '../../context/AuthContext';
 
 function scoreColor(s) {
   if (s == null) return '#6b7a99';
@@ -32,6 +30,14 @@ function formatDate(iso) {
 
 export default function StudyPlanScreen({ onStart, onResume }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const userId = user?.id ?? 'guest';
+  const SESSION_KEY = `study_sessions_${userId}`;
+  const PLAN_KEY = `lesson_plan_${userId}`;
+  const [allConcepts, setAllConcepts]   = useState([]); // all concepts from DB
+  const [docSubjectMap, setDocSubjectMap] = useState({}); // document_id → subject
+  const [subjects, setSubjects]         = useState([]); // unique top-level subjects
+  const [selectedSubject, setSelectedSubject] = useState(null); // null = all
   const [concepts, setConcepts]         = useState([]);
   const [plan, setPlan]                 = useState([]);
   const [selected, setSelected]         = useState(new Set()); // multi-select
@@ -62,9 +68,26 @@ export default function StudyPlanScreen({ onStart, onResume }) {
       if (lp && lp.length > 0) setCustomPlan(lp);
     } catch {}
 
-    // Load available folders from docs
+    // Load docs → build subject map and folder list
     uploadService.list().then((r) => {
-      const docs = r.documents || [];
+      const docs = (r.documents || []).filter((d) => d.status === 'done');
+
+      // document_id → subject
+      const subjectMap = {};
+      docs.forEach((d) => { subjectMap[d.id] = d.subject || null; });
+      setDocSubjectMap(subjectMap);
+
+      // Unique top-level subjects (first segment of "Math/Calculus" → "Math")
+      const subjectSet = new Set();
+      docs.forEach((d) => {
+        if (d.subject) {
+          const top = d.subject.split('/')[0].trim();
+          if (top) subjectSet.add(top);
+        }
+      });
+      setSubjects([...subjectSet].sort());
+
+      // Folder list for Mixed Bag filter
       const folderSet = new Set();
       docs.forEach((d) => {
         if (d.subject) {
@@ -84,19 +107,17 @@ export default function StudyPlanScreen({ onStart, onResume }) {
         const list = r.concepts || [];
         if (list.length === 0) { setNoDocs(true); setLoadingConcepts(false); return; }
 
-        // Use custom plan order if available
         let sorted;
         if (customPlan) {
           const nameSet = new Map(list.map((c) => [c.name, c]));
           sorted = customPlan.map((name) => nameSet.get(name)).filter(Boolean);
-          // Add any not in plan at the end
           list.forEach((c) => { if (!customPlan.includes(c.name)) sorted.push(c); });
         } else {
           sorted = [...list].sort((a, b) => (a.avg_score ?? 100) - (b.avg_score ?? 100));
         }
 
+        setAllConcepts(sorted);
         setConcepts(sorted);
-        // Default select weakest concept
         if (sorted.length > 0) setSelected(new Set([sorted[0].name]));
         setLoadingConcepts(false);
 
@@ -107,6 +128,30 @@ export default function StudyPlanScreen({ onStart, onResume }) {
       })
       .catch(() => { setNoDocs(true); setLoadingConcepts(false); });
   }, []);
+
+  // Filter concepts by selected subject whenever subject or docSubjectMap changes
+  useEffect(() => {
+    if (!selectedSubject) {
+      setConcepts(allConcepts);
+      if (allConcepts.length > 0) setSelected(new Set([allConcepts[0].name]));
+      return;
+    }
+    const filtered = allConcepts.filter((c) => {
+      const subj = docSubjectMap[c.document_id] || '';
+      return subj.split('/')[0].trim() === selectedSubject;
+    });
+    setConcepts(filtered.length > 0 ? filtered : allConcepts);
+    const first = filtered[0] || allConcepts[0];
+    if (first) setSelected(new Set([first.name]));
+
+    // Re-generate AI plan for this subject's concepts
+    const pool = filtered.length > 0 ? filtered : allConcepts;
+    setLoadingPlan(true);
+    setPlan([]);
+    aiService.studyPlan(pool.slice(0, 10).map((c) => ({
+      name: c.name, avg_score: c.avg_score, difficulty_level: c.difficulty_level, attempt_count: c.attempt_count,
+    }))).then((r) => setPlan(r.plan || [])).catch(() => {}).finally(() => setLoadingPlan(false));
+  }, [selectedSubject, docSubjectMap, allConcepts]);
 
   function toggleConcept(name) {
     setSelected((prev) => {
@@ -208,6 +253,51 @@ export default function StudyPlanScreen({ onStart, onResume }) {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* ── Subject picker ─────────────────────────────────────────── */}
+      {subjects.length > 0 && (
+        <div className="mb-5">
+          <p className="text-[10px] text-text-muted/50 uppercase tracking-widest mb-2">
+            <span className="material-symbols-outlined align-middle mr-1" style={{ fontSize: 12 }}>folder</span>
+            Subject
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              onClick={() => setSelectedSubject(null)}
+              className="text-xs px-3 py-1.5 rounded-full transition-colors font-medium"
+              style={{
+                background: !selectedSubject ? 'rgba(99,102,241,0.18)' : 'var(--surface-hi)',
+                color: !selectedSubject ? 'var(--primary)' : 'var(--text-muted)',
+                border: `1px solid ${!selectedSubject ? 'rgba(99,102,241,0.4)' : 'var(--card-border)'}`,
+              }}
+            >
+              All subjects
+            </button>
+            {subjects.map((s) => (
+              <button
+                key={s}
+                onClick={() => setSelectedSubject(s === selectedSubject ? null : s)}
+                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full transition-colors font-medium"
+                style={{
+                  background: selectedSubject === s ? 'rgba(99,102,241,0.18)' : 'var(--surface-hi)',
+                  color: selectedSubject === s ? 'var(--primary)' : 'var(--text-muted)',
+                  border: `1px solid ${selectedSubject === s ? 'rgba(99,102,241,0.4)' : 'var(--card-border)'}`,
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: 12, fontVariationSettings: "'FILL' 1" }}>
+                  {selectedSubject === s ? 'folder_open' : 'folder'}
+                </span>
+                {s}
+              </button>
+            ))}
+          </div>
+          {selectedSubject && (
+            <p className="text-[10px] text-text-muted/40 mt-1.5">
+              Showing concepts from <span className="text-primary/60">{selectedSubject}</span> documents
+            </p>
+          )}
         </div>
       )}
 
