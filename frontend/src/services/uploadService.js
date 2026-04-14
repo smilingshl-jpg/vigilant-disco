@@ -21,4 +21,10 @@ export const uploadService = {
 
   setSubject: (id, subject) =>
     api.patch(`/documents/${id}/subject`, { subject }).then((r) => r.data),
+
+  getContent: (id) =>
+    api.get(`/documents/${id}/content`).then((r) => r.data.document),
+
+  getSignedUrl: (id) =>
+    api.get(`/documents/${id}/signed-url`).then((r) => r.data.url),
 };

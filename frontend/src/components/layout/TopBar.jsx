@@ -27,14 +27,15 @@ export default function TopBar({ showSearch = false, onNavigate }) {
       className="h-16 shrink-0 flex items-center px-6 gap-4 z-50 sticky top-0"
       style={{
         background: 'var(--topbar-bg)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
-        borderBottom: '1px solid var(--card-border)',
+        backdropFilter: 'blur(24px)',
+        WebkitBackdropFilter: 'blur(24px)',
+        willChange: 'transform',
+        boxShadow: '0 1px 0 var(--card-border)',
       }}
     >
       {/* Logo / wordmark */}
       <NavLink to="/" className="flex items-center shrink-0 mr-4">
-        <span className="font-display font-bold text-lg text-text-main tracking-tight">
+        <span className="font-display font-bold text-lg tracking-tighter" style={{ color: 'var(--primary)', fontWeight: 700, letterSpacing: '-0.02em' }}>
           Don's Den
         </span>
       </NavLink>
@@ -48,11 +49,13 @@ export default function TopBar({ showSearch = false, onNavigate }) {
               to={to}
               end={to === '/'}
               onClick={onNavigate ? (e) => { e.preventDefault(); onNavigate(to); } : undefined}
-              className={({ isActive }) =>
-                `px-4 py-1.5 text-sm font-body transition-colors duration-150 ${
-                  isActive ? 'text-text-main font-medium' : 'text-text-muted hover:text-text-main'
-                }`
-              }
+              className="relative px-4 py-1.5 text-sm font-body transition-colors duration-150"
+              style={({ isActive }) => ({
+                color: isActive ? 'var(--text)' : 'var(--text-muted)',
+                fontWeight: isActive ? 500 : 400,
+                background: isActive ? 'var(--surface-hi)' : 'transparent',
+                borderRadius: 8,
+              })}
             >
               {label}
             </NavLink>
@@ -83,8 +86,8 @@ export default function TopBar({ showSearch = false, onNavigate }) {
           {/* Theme toggle */}
           <button
             onClick={toggle}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:text-text-main transition-all"
-            style={{ background: 'transparent' }}
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-main hover:bg-white/5 cursor-pointer"
+            style={{ transition: 'all 160ms cubic-bezier(0.16,1,0.3,1)' }}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             <span className="material-symbols-outlined text-base">
@@ -93,15 +96,18 @@ export default function TopBar({ showSearch = false, onNavigate }) {
           </button>
 
           {/* Bell */}
-          <button className="text-text-muted/60 hover:text-text-main transition-colors">
-            <span className="material-symbols-outlined text-xl">notifications</span>
+          <button className="w-9 h-9 rounded-lg flex items-center justify-center text-text-muted/60 hover:text-text-main hover:bg-white/5 cursor-pointer" style={{ transition: 'all 160ms cubic-bezier(0.16,1,0.3,1)' }}>
+            <span className="material-symbols-outlined text-lg">notifications</span>
           </button>
 
           {/* Avatar */}
           <button
             onClick={() => navigate('/profile')}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white transition-opacity hover:opacity-80"
-            style={{ background: 'linear-gradient(135deg, #6366f1, #818cf8)' }}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white transition-all duration-150 hover:ring-2 hover:ring-offset-1"
+            style={{
+              background: 'linear-gradient(135deg, var(--primary-dim), var(--primary))',
+              ringOffsetColor: 'var(--bg)',
+            }}
           >
             {initials}
           </button>

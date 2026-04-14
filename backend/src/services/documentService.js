@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const { supabaseAdmin } = require('../config/supabase');
 const aiService = require('./aiService');
 
 // Steps:
@@ -116,7 +117,59 @@ async function processUpload(buffer, originalName, mimeType, userId) {
       difficulty: Math.max(1, Math.min(5, c.difficulty || 2)),
     }));
 
-    await supabase.from('concepts').insert(conceptRows);
+    const { data: savedConcepts } = await supabase
+      .from('concepts')
+      .insert(conceptRows)
+      .select('id, name');
+
+    // 6. Extract questions explicitly written in the material
+    const conceptNameList = (savedConcepts || conceptRows).map((c) => c.name);
+    let extractedCount = 0;
+    try {
+      const extractedQs = await aiService.extractQuestions(text, conceptNameList);
+      if (extractedQs.length > 0) {
+        // Build concept name → id map for foreign key
+        const conceptIdMap = {};
+        (savedConcepts || []).forEach((c) => { conceptIdMap[c.name] = c.id; });
+
+        const qRows = extractedQs.map((q) => ({
+          user_id: userId,
+          concept_id: conceptIdMap[q.concept] || null,
+          concept_name: q.concept,
+          question_text: q.text,
+          answer: q.answer || '',
+          explanation: q.explanation || '',
+          hint: q.hint || '',
+          difficulty: Math.max(1, Math.min(5, q.difficulty || 2)),
+          tac_type: ['K','A','T','C'].includes(q.tac_type) ? q.tac_type : 'K',
+          question_type: ['short_answer','mcq','written','multi_step'].includes(q.question_type) ? q.question_type : 'short_answer',
+          source: 'extracted',
+        }));
+
+        await supabase.from('questions').insert(qRows);
+        extractedCount = qRows.length;
+        console.log(`[DocumentService] Extracted ${extractedCount} questions from notes.`);
+      }
+    } catch (err) {
+      // Non-fatal — extraction failure shouldn't block the upload
+      console.warn('[DocumentService] Question extraction failed (non-fatal):', err.message);
+    }
+
+    // Upload original file to Supabase Storage (non-fatal if it fails)
+    try {
+      const storagePath = `${userId}/${doc.id}/${originalName}`;
+      const { error: storageErr } = await supabaseAdmin.storage
+        .from('documents')
+        .upload(storagePath, buffer, { contentType: mimeType, upsert: false });
+      if (!storageErr) {
+        await supabase.from('documents').update({ storage_path: storagePath }).eq('id', doc.id);
+        console.log(`[DocumentService] File uploaded to storage: ${storagePath}`);
+      } else {
+        console.warn('[DocumentService] Storage upload failed (non-fatal):', storageErr.message);
+      }
+    } catch (storageEx) {
+      console.warn('[DocumentService] Storage upload error (non-fatal):', storageEx.message);
+    }
 
     // Mark done
     await supabase
@@ -124,7 +177,7 @@ async function processUpload(buffer, originalName, mimeType, userId) {
       .update({ status: 'done' })
       .eq('id', doc.id);
 
-    return { ...doc, status: 'done', concepts };
+    return { ...doc, status: 'done', concepts, extractedQuestions: extractedCount };
   } catch (err) {
     await supabase
       .from('documents')

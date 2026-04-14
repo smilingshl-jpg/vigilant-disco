@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Study Coach — Kanban Board</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222636;
+    --surface3: #272b3d;
+    --border: #2e3347;
+    --border2: #3a3f57;
+    --accent: #6c63ff;
+    --accent3: #a78bfa;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --blue: #4fc3f7;
+    --orange: #fb923c;
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --muted2: #5c6478;
+    --v1: #34d399;
+    --v2: #6c63ff;
+    --v3: #4fc3f7;
+    --v4: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; flex: 1; }
+  .header h1 { font-size: 1.1rem; font-weight: 700; }
+  .header h1 span { color: var(--accent3); }
+  .header-link {
+    font-size: 0.78rem;
+    color: var(--accent3);
+    text-decoration: none;
+    border: 1px solid rgba(167,139,250,0.3);
+    padding: 4px 10px;
+    border-radius: 6px;
+    transition: all 0.15s;
+  }
+  .header-link:hover { background: rgba(167,139,250,0.1); }
+  .header-stats { display: flex; gap: 16px; align-items: center; }
+  .hstat { font-size: 0.78rem; color: var(--muted); }
+  .hstat span { color: var(--text); font-weight: 700; }
+  .filter-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .fbtn {
+    font-size: 0.74rem;
+    padding: 4px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.12s;
+    font-weight: 500;
+  }
+  .fbtn:hover { color: var(--text); border-color: var(--accent); }
+  .fbtn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filter-sep { width: 1px; height: 20px; background: var(--border); }
+  .add-btn {
+    font-size: 0.78rem;
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    font-weight: 600;
+    transition: opacity 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .add-btn:hover { opacity: 0.85; }
+
+  /* BOARD */
+  .board {
+    display: flex;
+    gap: 16px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    flex: 1;
+    align-items: flex-start;
+  }
+
+  /* COLUMN */
+  .col {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 280px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+  }
+  .col-header {
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .col-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .col-title { font-size: 0.85rem; font-weight: 700; flex: 1; }
+  .col-count {
+    font-size: 0.72rem;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 2px 8px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .col-cards {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .col-cards::-webkit-scrollbar { width: 4px; }
+  .col-cards::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    position: relative;
+    user-select: none;
+  }
+  .card:hover {
+    border-color: var(--border2);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  .card.dragging {
+    opacity: 0.5;
+    transform: rotate(2deg);
+  }
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+  .tag {
+    font-size: 0.65rem;
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .tag.v1 { background: rgba(52,211,153,0.12); color: var(--v1); }
+  .tag.v2 { background: rgba(108,99,255,0.12); color: var(--v2); }
+  .tag.v3 { background: rgba(79,195,247,0.12); color: var(--v3); }
+  .tag.v4 { background: rgba(245,158,11,0.12); color: var(--v4); }
+  .tag.hard { background: rgba(248,113,113,0.1); color: var(--red); }
+  .tag.medium { background: rgba(251,191,36,0.1); color: var(--yellow); }
+  .tag.easy { background: rgba(52,211,153,0.1); color: var(--green); }
+  .tag.infra { background: rgba(167,139,250,0.1); color: var(--accent3); }
+  .tag.ai { background: rgba(79,195,247,0.1); color: var(--blue); }
+  .tag.ui { background: rgba(251,146,60,0.1); color: var(--orange); }
+  .card-menu-btn {
+    background: none;
+    border: none;
+    color: var(--muted2);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0 2px;
+    line-height: 1;
+    border-radius: 4px;
+    transition: color 0.12s, background 0.12s;
+    flex-shrink: 0;
+  }
+  .card-menu-btn:hover { color: var(--text); background: var(--surface2); }
+  .card-title {
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.45;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .card-desc {
+    font-size: 0.76rem;
+    color: var(--muted);
+    line-height: 1.55;
+    margin-bottom: 10px;
+  }
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-subtasks {
+    font-size: 0.71rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .card-subtasks .mini-bar {
+    width: 40px; height: 3px;
+    background: var(--surface3);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .card-subtasks .mini-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 99px;
+    transition: width 0.3s;
+  }
+  .card-version-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+  }
+
+  /* PROGRESS BAR on card */
+  .card-progress {
+    margin-top: 10px;
+    height: 3px;
+    background: var(--surface3);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .card-progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.3s;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modalIn 0.18s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes modalIn { from { opacity:0; transform: scale(0.95) translateY(8px); } to { opacity:1; transform: none; } }
+  .modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .modal-header-info { flex: 1; }
+  .modal-tags { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .modal-title { font-size: 1.05rem; font-weight: 700; }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1.2rem;
+    padding: 2px;
+    border-radius: 6px;
+    transition: color 0.12s;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 20px 24px; overflow-y: auto; flex: 1; }
+  .modal-desc { font-size: 0.84rem; color: var(--muted); line-height: 1.65; margin-bottom: 20px; }
+  .modal-section-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted2); margin-bottom: 10px; }
+  .modal-subtasks { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .modal-subtask {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s;
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .modal-subtask:hover { background: var(--surface2); color: var(--text); }
+  .modal-subtask .mcheck {
+    width: 16px; height: 16px;
+    border: 1.5px solid var(--border2);
+    border-radius: 5px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+  }
+  .modal-subtask.done .mcheck { background: var(--green); border-color: var(--green); }
+  .modal-subtask.done .mcheck::after { content: '✓'; font-size: 10px; color: #0f1117; font-weight: 800; }
+  .modal-subtask.done > span { text-decoration: line-through; opacity: 0.45; }
+  .modal-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .modal-action-btn {
+    font-size: 0.8rem;
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.12s;
+  }
+  .modal-action-btn:hover { border-color: var(--accent); }
+  .modal-action-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .modal-action-btn.primary:hover { opacity: 0.85; }
+
+  /* ADD CARD MODAL */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 0.75rem; font-weight: 600; color: var(--muted); letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 0.84rem;
+    font-family: inherit;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .form-textarea { resize: vertical; min-height: 70px; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* DRAG OVER */
+  .col.drag-over .col-cards { outline: 2px dashed var(--accent); border-radius: 8px; }
+
+  /* EMPTY STATE */
+  .empty-col {
+    text-align: center;
+    padding: 24px 12px;
+    color: var(--muted2);
+    font-size: 0.78rem;
+  }
+
+  /* SCROLLBAR */
+  .board::-webkit-scrollbar { height: 6px; }
+  .board::-webkit-scrollbar-track { background: var(--bg); }
+  .board::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>AI Study Coach <span>— Kanban</span></h1>
+    <a class="header-link" href="ROADMAP.html">↗ Roadmap</a>
+  </div>
+  <div class="header-stats">
+    <div class="hstat">Total: <span id="total-count">0</span></div>
+    <div class="hstat">Done: <span id="done-count" style="color:var(--green)">0</span></div>
+    <div class="hstat">In Progress: <span id="progress-count" style="color:var(--yellow)">0</span></div>
+  </div>
+  <div class="filter-bar">
+    <button class="fbtn active" onclick="applyFilter('all',this)">All</button>
+    <div class="filter-sep"></div>
+    <button class="fbtn" onclick="applyFilter('v1',this)">V1</button>
+    <button class="fbtn" onclick="applyFilter('v2',this)">V2</button>
+    <button class="fbtn" onclick="applyFilter('v3',this)">V3</button>
+    <button class="fbtn" onclick="applyFilter('v4',this)">V4</button>
+    <div class="filter-sep"></div>
+    <button class="fbtn" onclick="applyFilter('hard',this)">Hard</button>
+    <button class="fbtn" onclick="applyFilter('medium',this)">Medium</button>
+    <button class="fbtn" onclick="applyFilter('easy',this)">Easy</button>
+    <div class="filter-sep"></div>
+    <button class="fbtn" onclick="applyFilter('ai',this)">AI</button>
+    <button class="fbtn" onclick="applyFilter('ui',this)">UI</button>
+    <button class="fbtn" onclick="applyFilter('infra',this)">Infra</button>
+  </div>
+  <button class="add-btn" onclick="openAddModal()">+ Add Task</button>
+</div>
+
+<!-- BOARD -->
+<div class="board" id="board">
+  <div class="col" id="col-backlog" ondragover="onDragOver(event,'backlog')" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'backlog')">
+    <div class="col-header">
+      <div class="col-dot" style="background:#5c6478"></div>
+      <div class="col-title">Backlog</div>
+      <div class="col-count" id="count-backlog">0</div>
+    </div>
+    <div class="col-cards" id="cards-backlog"></div>
+  </div>
+  <div class="col" id="col-todo" ondragover="onDragOver(event,'todo')" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'todo')">
+    <div class="col-header">
+      <div class="col-dot" style="background:var(--accent3)"></div>
+      <div class="col-title">To Do</div>
+      <div class="col-count" id="count-todo">0</div>
+    </div>
+    <div class="col-cards" id="cards-todo"></div>
+  </div>
+  <div class="col" id="col-inprogress" ondragover="onDragOver(event,'inprogress')" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'inprogress')">
+    <div class="col-header">
+      <div class="col-dot" style="background:var(--yellow)"></div>
+      <div class="col-title">In Progress</div>
+      <div class="col-count" id="count-inprogress">0</div>
+    </div>
+    <div class="col-cards" id="cards-inprogress"></div>
+  </div>
+  <div class="col" id="col-review" ondragover="onDragOver(event,'review')" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'review')">
+    <div class="col-header">
+      <div class="col-dot" style="background:var(--blue)"></div>
+      <div class="col-title">Review / Testing</div>
+      <div class="col-count" id="count-review">0</div>
+    </div>
+    <div class="col-cards" id="cards-review"></div>
+  </div>
+  <div class="col" id="col-done" ondragover="onDragOver(event,'done')" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'done')">
+    <div class="col-header">
+      <div class="col-dot" style="background:var(--green)"></div>
+      <div class="col-title">Done</div>
+      <div class="col-count" id="count-done">0</div>
+    </div>
+    <div class="col-cards" id="cards-done"></div>
+  </div>
+</div>
+
+<!-- CARD DETAIL MODAL -->
+<div class="modal-overlay" id="detail-modal" onclick="closeDetailModal(event)">
+  <div class="modal" id="detail-modal-inner">
+    <div class="modal-header">
+      <div class="modal-header-info">
+        <div class="modal-tags" id="modal-tags"></div>
+        <div class="modal-title" id="modal-title"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('detail-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-desc" id="modal-desc"></div>
+      <div id="modal-subtasks-section" style="display:none">
+        <div class="modal-section-title">Subtasks</div>
+        <ul class="modal-subtasks" id="modal-subtasks"></ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <select class="modal-action-btn" id="modal-status-select" onchange="changeCardStatus()" style="cursor:pointer">
+        <option value="backlog">Backlog</option>
+        <option value="todo">To Do</option>
+        <option value="inprogress">In Progress</option>
+        <option value="review">Review</option>
+        <option value="done">Done</option>
+      </select>
+      <button class="modal-action-btn" onclick="deleteCard()">Delete</button>
+      <button class="modal-action-btn primary" onclick="closeModal('detail-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD CARD MODAL -->
+<div class="modal-overlay" id="add-modal" onclick="closeDetailModal(event)">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <div class="modal-header-info">
+        <div class="modal-title">Add New Task</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Task Title *</label>
+        <input class="form-input" id="new-title" placeholder="e.g. Build TestBuilderPage component" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-textarea" id="new-desc" placeholder="What needs to be done?"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Version</label>
+          <select class="form-select" id="new-version">
+            <option value="v1">V1</option>
+            <option value="v2" selected>V2</option>
+            <option value="v3">V3</option>
+            <option value="v4">V4</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Difficulty</label>
+          <select class="form-select" id="new-diff">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-select" id="new-cat">
+            <option value="ai">AI</option>
+            <option value="ui">UI</option>
+            <option value="infra">Infra</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="new-status">
+            <option value="backlog">Backlog</option>
+            <option value="todo" selected>To Do</option>
+            <option value="inprogress">In Progress</option>
+            <option value="review">Review</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-action-btn" onclick="closeModal('add-modal')">Cancel</button>
+      <button class="modal-action-btn primary" onclick="addCard()">Add Task</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ──────────────────────────────────────────────────────────────────
+const INITIAL_CARDS = [
+  // V1 — In Progress
+  {
+    id:'c1', title:'Complete Adaptive Difficulty Engine (Phase 7)',
+    desc:'Wire up difficultyEngine and tacEngine. Integrate AdaptiveEngine on the frontend so questions scale with user performance.',
+    tags:['v1','hard','ai'], status:'inprogress',
+    subtasks:[
+      {text:'Implement difficultyEngine.js logic', done:false},
+      {text:'Implement tacEngine.js logic', done:false},
+      {text:'Connect AdaptiveEngine to frontend StudySession', done:false},
+      {text:'Test difficulty scaling across 20+ sessions', done:false}
+    ]
+  },
+  {
+    id:'c2', title:'Complete Performance Tracking (Phase 8)',
+    desc:'Build PerformanceChart and SkillRadar components. Hook up performance API endpoints to real user data.',
+    tags:['v1','medium','ui'], status:'inprogress',
+    subtasks:[
+      {text:'Build PerformanceChart component', done:false},
+      {text:'Build SkillRadar component', done:false},
+      {text:'Connect to performance API endpoints', done:false}
+    ]
+  },
+  {
+    id:'c3', title:'Gemini API Migration',
+    desc:'Swap OpenAI SDK for @google/generative-ai across all backend AI calls. Follow GEMINI_MIGRATION_PLAN.md.',
+    tags:['v1','hard','infra'], status:'inprogress',
+    subtasks:[
+      {text:'Uninstall openai, install @google/generative-ai', done:false},
+      {text:'Rewrite backend/src/config/openai.js → gemini.js', done:false},
+      {text:'Rewrite all 5 functions in aiService.js', done:false},
+      {text:'Update server.js env alias', done:false},
+      {text:'Update .env.example', done:false},
+      {text:'Test all AI endpoints', done:false}
+    ]
+  },
+
+  // V2 — To Do
+  {
+    id:'c4', title:'Custom Test Builder (Feature #2)',
+    desc:'Test Mode where user picks exactly how many of each question type, sets time limit, and gets full score breakdown.',
+    tags:['v2','medium','ui'], status:'todo',
+    subtasks:[
+      {text:'Build TestBuilderPage with format selector UI', done:false},
+      {text:'Create TestConfigSchema', done:false},
+      {text:'Build TestGenerationService (batch generate)', done:false},
+      {text:'Build TestSession component (timer, lock answers)', done:false},
+      {text:'Build TestResultsPage (per-type scores, retry missed)', done:false},
+      {text:'Store test_attempts in DB', done:false},
+      {text:'Link to skill profile', done:false}
+    ]
+  },
+  {
+    id:'c5', title:'Model Routing Control (Feature #3)',
+    desc:'Lock specific AI models to specific tasks. ModelRegistry + ModelRouter service. Settings panel with lock toggles.',
+    tags:['v2','hard','infra'], status:'todo',
+    subtasks:[
+      {text:'Define ModelRegistry config', done:false},
+      {text:'Build ModelRouter service', done:false},
+      {text:'Add task-level logging', done:false},
+      {text:'Build ModelControlPanel in settings UI', done:false},
+      {text:'Persist config in DB', done:false},
+      {text:'Write unit tests for routing', done:false}
+    ]
+  },
+  {
+    id:'c6', title:'Per-Model Context Injection (Feature #4)',
+    desc:'Custom system prompts per agent role. ContextInjector appends skill level, recent mistakes, and curriculum at runtime.',
+    tags:['v2','hard','ai'], status:'todo',
+    subtasks:[
+      {text:'Define SystemPromptLibrary (generator, grader, explainer, tutor)', done:false},
+      {text:'Build ContextInjector', done:false},
+      {text:'Create PromptBuilder utility', done:false},
+      {text:'Version-control prompts in DB', done:false},
+      {text:'Build PromptTestingPanel', done:false},
+      {text:'Document in PROMPT_LIBRARY.md', done:false}
+    ]
+  },
+  {
+    id:'c7', title:'Question Saver from Notes (Feature #7)',
+    desc:'AI detects questions already in uploaded notes and saves them. Student reviews before approving.',
+    tags:['v2','medium','ai'], status:'todo',
+    subtasks:[
+      {text:'Build QuestionDetectorAI prompt', done:false},
+      {text:'Run detector on all document chunks post-upload', done:false},
+      {text:'Build QuestionExtractionPipeline', done:false},
+      {text:'Build ExtractedQuestionsReviewUI', done:false},
+      {text:'Save to saved_questions with source: "notes" flag', done:false},
+      {text:'Show "Found X questions" on Upload page', done:false},
+      {text:'Bulk approve / discard actions', done:false}
+    ]
+  },
+  {
+    id:'c8', title:'Direct Note-Question Testing (Feature #8)',
+    desc:'Study session mode that tests you only on questions found in your own notes. Supports mix mode.',
+    tags:['v2','easy','ui'], status:'todo',
+    subtasks:[
+      {text:'Add "Test from my notes" toggle to session start', done:false},
+      {text:'Filter question pool to source: "notes"', done:false},
+      {text:'Show fallback message if no note questions exist', done:false},
+      {text:'Add Mix mode (notes + AI blended)', done:false},
+      {text:'Track note-question performance separately', done:false},
+      {text:'Dashboard widget: "X notes questions ready"', done:false}
+    ]
+  },
+  {
+    id:'c9', title:'Skill Profile & TAC Breakdown',
+    desc:'Track per-concept accuracy broken down by TAC category (Knowledge, Thinking, Application, Communication). Feeds the adaptive engine.',
+    tags:['v2','medium','ai'], status:'todo',
+    subtasks:[
+      {text:'Create skill_profiles DB table', done:false},
+      {text:'Update profile on every answered question', done:false},
+      {text:'Build SkillProfileService', done:false},
+      {text:'Expose via API endpoint', done:false},
+      {text:'Display on Profile page', done:false}
+    ]
+  },
+  {
+    id:'c10', title:'Hint Ladder (3-Level System)',
+    desc:'Three progressive hints per question: small clue → bigger clue → method reveal. User unlocks each one at a time.',
+    tags:['v2','medium','ui'], status:'todo',
+    subtasks:[
+      {text:'Add hint_1, hint_2, hint_3 fields to question schema', done:false},
+      {text:'Generate hints in AI question prompt', done:false},
+      {text:'Build HintLadder component (unlock one at a time)', done:false},
+      {text:'Track hint usage in results', done:false}
+    ]
+  },
+  {
+    id:'c11', title:'Skill Heatmap',
+    desc:'Visual grid showing concept mastery across all topics. Color intensity = accuracy level.',
+    tags:['v2','medium','ui'], status:'todo',
+    subtasks:[
+      {text:'Design heatmap grid layout', done:false},
+      {text:'Pull skill profile data from API', done:false},
+      {text:'Render color-coded concept grid', done:false},
+      {text:'Click concept to start targeted session', done:false}
+    ]
+  },
+  {
+    id:'c12', title:'Confidence Tracking',
+    desc:'After answering, user selects their confidence level (1–5). Detects guessing vs actual knowledge.',
+    tags:['v2','easy','ui'], status:'backlog',
+    subtasks:[
+      {text:'Add confidence selector to answer submission', done:false},
+      {text:'Store confidence in attempt record', done:false},
+      {text:'Factor confidence into adaptive engine scoring', done:false}
+    ]
+  },
+
+  // V3 — Backlog
+  {
+    id:'c13', title:'Graphing Calculator (Feature #5)',
+    desc:'Embed Desmos API (recommended) as a collapsible panel in StudySession. AI questions can auto-load function expressions.',
+    tags:['v3','medium','ui'], status:'backlog',
+    subtasks:[
+      {text:'Evaluate: Desmos API vs Function Plot vs Mathbox', done:false},
+      {text:'Build GraphingCalculator React component', done:false},
+      {text:'Add collapsible side panel in StudySession', done:false},
+      {text:'Allow AI questions to pre-load function expressions', done:false},
+      {text:'Add "snap to question" button', done:false},
+      {text:'Mobile full-screen mode', done:false}
+    ]
+  },
+  {
+    id:'c14', title:'Quadratic Solver + Simplifier (Feature #6)',
+    desc:'Quadratic formula calculator with full KaTeX step-by-step. math.js algebraic simplifier. Both independent of the AI system.',
+    tags:['v3','medium','ui'], status:'backlog',
+    subtasks:[
+      {text:'Build QuadraticSolverComponent (a/b/c inputs)', done:false},
+      {text:'Show KaTeX step-by-step working', done:false},
+      {text:'Handle all discriminant cases', done:false},
+      {text:'Integrate math.js SimplifierComponent', done:false},
+      {text:'Support expand, factor, combine terms', done:false}
+    ]
+  },
+  {
+    id:'c15', title:'RAG-Locked Explanations (Feature #6 — full)',
+    desc:'Explanation AI pulls only from the student\'s notes via vector search. "Sourced from notes" badge. Strict JSON output schema.',
+    tags:['v3','hard','ai'], status:'backlog',
+    subtasks:[
+      {text:'Add sourceOnly flag to explanation prompt', done:false},
+      {text:'Run vector search before every explanation call', done:false},
+      {text:'Inject retrieved chunks as [SOURCE CONTEXT]', done:false},
+      {text:'Add "Sourced from your notes" badge in UI', done:false},
+      {text:'Lock to JSON schema: summary, steps, source_quote, confidence', done:false},
+      {text:'"Not in your notes" fallback message', done:false}
+    ]
+  },
+  {
+    id:'c16', title:'External Question Sourcing (Feature #1)',
+    desc:'Search web for extra practice questions based on note topics. Filters for questions only, shows source attribution.',
+    tags:['v3','medium','ai'], status:'backlog',
+    subtasks:[
+      {text:'Build TopicExtractor from uploaded notes', done:false},
+      {text:'Create WebQuestionSearchService', done:false},
+      {text:'Build scraper/parser for question extraction', done:false},
+      {text:'AI classification pass (question vs not)', done:false},
+      {text:'Dedup against existing question bank', done:false},
+      {text:'Store with source URL + topic tag', done:false},
+      {text:'Add "Include web questions" toggle in session', done:false},
+      {text:'Source attribution badge on external questions', done:false}
+    ]
+  },
+  {
+    id:'c17', title:'Full RAG Vector System',
+    desc:'Store document chunks as vector embeddings. Enables semantic search over student notes for context retrieval.',
+    tags:['v3','hard','infra'], status:'backlog',
+    subtasks:[
+      {text:'Choose vector DB (Pinecone / pgvector / Qdrant)', done:false},
+      {text:'Build document chunking pipeline', done:false},
+      {text:'Generate + store embeddings on upload', done:false},
+      {text:'Build similarity search service', done:false},
+      {text:'Integrate with explanation + question generation', done:false}
+    ]
+  },
+  {
+    id:'c18', title:'Learning Path Generator',
+    desc:'AI builds an ordered concept learning path. Example: Limits → Derivatives → Integration. Based on prerequisites and current skill gaps.',
+    tags:['v3','hard','ai'], status:'backlog',
+    subtasks:[
+      {text:'Build concept prerequisite graph', done:false},
+      {text:'Create LearningPathService', done:false},
+      {text:'Render path visually in UI', done:false},
+      {text:'Link path nodes to study sessions', done:false}
+    ]
+  },
+  {
+    id:'c19', title:'Exam Mode',
+    desc:'Timed full-length exam. No hints, no feedback until end. Full score report with skill breakdown after.',
+    tags:['v3','medium','ui'], status:'backlog',
+    subtasks:[
+      {text:'Build ExamConfigPage', done:false},
+      {text:'Timed exam session (no mid-session feedback)', done:false},
+      {text:'Full ExamResultsPage with skill breakdown', done:false},
+      {text:'Store exam in test_attempts', done:false}
+    ]
+  },
+
+  // V4 — Backlog
+  {
+    id:'c20', title:'Spaced Repetition Engine',
+    desc:'Schedule concept review using forgetting curve logic. Surfaces old topics at optimal intervals for long-term retention.',
+    tags:['v4','hard','ai'], status:'backlog',
+    subtasks:[
+      {text:'Implement SM-2 or FSRS algorithm', done:false},
+      {text:'Track last_seen and due_date per concept', done:false},
+      {text:'Surface due reviews on Dashboard', done:false},
+      {text:'Dedicated Review Mode', done:false}
+    ]
+  },
+  {
+    id:'c21', title:'Performance Prediction',
+    desc:'AI predicts exam readiness score per concept. "You are 78% ready for a Calculus exam." Motivates targeted practice.',
+    tags:['v4','hard','ai'], status:'backlog',
+    subtasks:[
+      {text:'Build ReadinessScoringModel', done:false},
+      {text:'Train on: attempts, recency, accuracy, difficulty', done:false},
+      {text:'Show readiness gauge on Dashboard', done:false}
+    ]
+  },
+  {
+    id:'c22', title:'Gamification (XP, Streaks, Achievements)',
+    desc:'XP system, daily study streaks, and achievement badges. Makes consistent studying rewarding.',
+    tags:['v4','medium','ui'], status:'backlog',
+    subtasks:[
+      {text:'Design XP point formula', done:false},
+      {text:'Build streak tracking', done:false},
+      {text:'Define achievement set (20+ achievements)', done:false},
+      {text:'Build Achievements UI page', done:false},
+      {text:'Show XP + streak in header/dashboard', done:false}
+    ]
+  },
+  {
+    id:'c23', title:'Study Planner AI',
+    desc:'AI creates a daily study schedule based on weak areas, upcoming exams, and available time. "Study 20 min on derivatives today."',
+    tags:['v4','hard','ai'], status:'backlog',
+    subtasks:[
+      {text:'Build user schedule preferences form', done:false},
+      {text:'Create DailyPlannerService', done:false},
+      {text:'AI generates daily topic recommendations', done:false},
+      {text:'Show plan on Dashboard', done:false}
+    ]
+  }
+];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let cards = JSON.parse(localStorage.getItem('kanban-cards') || 'null') || INITIAL_CARDS;
+let activeFilter = 'all';
+let draggingId = null;
+let openCardId = null;
+
+function saveCards() {
+  localStorage.setItem('kanban-cards', JSON.stringify(cards));
+}
+
+// ─── RENDER ────────────────────────────────────────────────────────────────
+function render() {
+  const cols = ['backlog','todo','inprogress','review','done'];
+  cols.forEach(col => {
+    const container = document.getElementById('cards-' + col);
+    const filtered = cards.filter(c => c.status === col && matchesFilter(c));
+    container.innerHTML = '';
+    if (filtered.length === 0) {
+      container.innerHTML = '<div class="empty-col">Drop cards here</div>';
+    } else {
+      filtered.forEach(card => container.appendChild(buildCard(card)));
+    }
+    document.getElementById('count-' + col).textContent = filtered.length;
+  });
+  updateStats();
+}
+
+function matchesFilter(card) {
+  if (activeFilter === 'all') return true;
+  return card.tags && card.tags.includes(activeFilter);
+}
+
+function buildCard(card) {
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.draggable = true;
+  el.dataset.id = card.id;
+
+  const doneSubs = (card.subtasks || []).filter(s => s.done).length;
+  const totalSubs = (card.subtasks || []).length;
+  const pct = totalSubs > 0 ? Math.round(doneSubs / totalSubs * 100) : 0;
+
+  const versionColors = {v1:'var(--v1)',v2:'var(--v2)',v3:'var(--v3)',v4:'var(--v4)'};
+  const vTag = card.tags.find(t => t.startsWith('v'));
+  const dotColor = versionColors[vTag] || 'var(--muted)';
+
+  el.innerHTML = `
+    <div class="card-top">
+      <div class="card-tags">${card.tags.map(t => `<span class="tag ${t}">${t.toUpperCase()}</span>`).join('')}</div>
+      <button class="card-menu-btn" onclick="openCard(event,'${card.id}')">⋯</button>
+    </div>
+    <div class="card-title">${card.title}</div>
+    ${card.desc ? `<div class="card-desc">${card.desc.length > 100 ? card.desc.slice(0,100)+'…' : card.desc}</div>` : ''}
+    ${totalSubs > 0 ? `
+    <div class="card-footer">
+      <div class="card-subtasks">
+        <div class="mini-bar"><div class="mini-fill" style="width:${pct}%"></div></div>
+        ${doneSubs}/${totalSubs}
+      </div>
+      <div class="card-version-dot" style="background:${dotColor}"></div>
+    </div>
+    ${pct > 0 ? `<div class="card-progress"><div class="card-progress-fill" style="width:${pct}%;background:${dotColor}"></div></div>` : ''}
+    ` : `<div class="card-footer"><div></div><div class="card-version-dot" style="background:${dotColor}"></div></div>`}
+  `;
+
+  el.addEventListener('dragstart', e => { draggingId = card.id; el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+  el.addEventListener('dragend', () => { draggingId = null; el.classList.remove('dragging'); });
+  el.addEventListener('click', () => openCard(null, card.id));
+
+  return el;
+}
+
+function updateStats() {
+  document.getElementById('total-count').textContent = cards.length;
+  document.getElementById('done-count').textContent = cards.filter(c => c.status === 'done').length;
+  document.getElementById('progress-count').textContent = cards.filter(c => c.status === 'inprogress').length;
+}
+
+// ─── DRAG & DROP ───────────────────────────────────────────────────────────
+function onDragOver(e, col) {
+  e.preventDefault();
+  document.getElementById('col-' + col).classList.add('drag-over');
+}
+function onDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+function onDrop(e, col) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (!draggingId) return;
+  const card = cards.find(c => c.id === draggingId);
+  if (card) { card.status = col; saveCards(); render(); }
+}
+
+// ─── CARD DETAIL MODAL ─────────────────────────────────────────────────────
+function openCard(e, id) {
+  if (e) e.stopPropagation();
+  openCardId = id;
+  const card = cards.find(c => c.id === id);
+  if (!card) return;
+
+  document.getElementById('modal-tags').innerHTML = card.tags.map(t => `<span class="tag ${t}">${t.toUpperCase()}</span>`).join('');
+  document.getElementById('modal-title').textContent = card.title;
+  document.getElementById('modal-desc').textContent = card.desc || '';
+  document.getElementById('modal-status-select').value = card.status;
+
+  const stSection = document.getElementById('modal-subtasks-section');
+  const stList = document.getElementById('modal-subtasks');
+  stList.innerHTML = '';
+
+  if (card.subtasks && card.subtasks.length > 0) {
+    stSection.style.display = 'block';
+    card.subtasks.forEach((st, i) => {
+      const li = document.createElement('li');
+      li.className = 'modal-subtask' + (st.done ? ' done' : '');
+      li.innerHTML = `<div class="mcheck"></div><span>${st.text}</span>`;
+      li.onclick = () => {
+        st.done = !st.done;
+        li.classList.toggle('done');
+        saveCards();
+        render();
+      };
+      stList.appendChild(li);
+    });
+  } else {
+    stSection.style.display = 'none';
+  }
+
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+function changeCardStatus() {
+  const newStatus = document.getElementById('modal-status-select').value;
+  const card = cards.find(c => c.id === openCardId);
+  if (card) { card.status = newStatus; saveCards(); render(); }
+}
+
+function deleteCard() {
+  if (!confirm('Delete this task?')) return;
+  cards = cards.filter(c => c.id !== openCardId);
+  saveCards();
+  render();
+  closeModal('detail-modal');
+}
+
+function closeDetailModal(e) {
+  if (e.target === e.currentTarget) closeModal(e.currentTarget.id);
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ─── ADD CARD ──────────────────────────────────────────────────────────────
+function openAddModal() {
+  document.getElementById('new-title').value = '';
+  document.getElementById('new-desc').value = '';
+  document.getElementById('add-modal').classList.add('open');
+}
+
+function addCard() {
+  const title = document.getElementById('new-title').value.trim();
+  if (!title) { document.getElementById('new-title').focus(); return; }
+  const newCard = {
+    id: 'c' + Date.now(),
+    title,
+    desc: document.getElementById('new-desc').value.trim(),
+    tags: [
+      document.getElementById('new-version').value,
+      document.getElementById('new-diff').value,
+      document.getElementById('new-cat').value
+    ],
+    status: document.getElementById('new-status').value,
+    subtasks: []
+  };
+  cards.unshift(newCard);
+  saveCards();
+  render();
+  closeModal('add-modal');
+}
+
+// ─── FILTER ────────────────────────────────────────────────────────────────
+function applyFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>

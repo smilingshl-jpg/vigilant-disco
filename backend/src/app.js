@@ -7,6 +7,7 @@ const questionRoutes = require('./routes/questionRoutes');
 const performanceRoutes = require('./routes/performanceRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const ticketRoutes = require('./routes/ticketRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 const errorMiddleware = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -25,6 +26,7 @@ app.use('/api/questions', questionRoutes);
 app.use('/api/performance', performanceRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/tickets', ticketRoutes);
+app.use('/api/admin', adminRoutes);
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 

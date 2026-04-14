@@ -4,11 +4,11 @@ import ConceptViewer from '../documents/ConceptViewer';
 import TutorMe from '../learning/TutorMe';
 
 const PRO_TIPS = [
-  'When the lead coefficient is 1, look for factors of the constant term that sum to the middle coefficient.',
   'Space repetition: review material 1, 3, 7 days after learning.',
   'Active recall beats re-reading — test yourself instead.',
   'Explain concepts aloud to find gaps in your understanding.',
   'Connect new ideas to things you already know.',
+  'When stuck, try working a simpler version of the problem first.',
 ];
 
 function formatDate(iso) {
@@ -39,15 +39,8 @@ function docColor(type) {
   if (['png', 'jpeg', 'jpg', 'webp', 'gif', 'bmp'].includes(t)) return '#60a5fa';
   if (t === 'docx') return '#818cf8';
   if (['xlsx', 'xls', 'csv', 'tsv'].includes(t)) return '#34d399';
-  if (t === 'pptx') return '#f97316'; // Orange-ish for PPTX
+  if (t === 'pptx') return '#f97316';
   return '#6b7a99';
-}
-
-function statusStyle(status) {
-  if (status === 'done')       return { background: 'rgba(34,197,94,0.15)',   color: '#4ade80' };
-  if (status === 'processing') return { background: 'rgba(251,191,36,0.15)', color: '#fbbf24' };
-  if (status === 'error')      return { background: 'rgba(239,68,68,0.15)',   color: '#f87171' };
-  return { background: 'rgba(107,122,153,0.15)', color: '#6b7a99' };
 }
 
 // ── Resource Mode (Dashboard) ─────────────────────────────────────────────────
@@ -55,7 +48,7 @@ function ResourceMode() {
   const fileInputRef = useRef(null);
   const [documents, setDocuments] = useState([]);
   const [selectedDoc, setSelectedDoc] = useState(null);
-  const [uploadQueue, setUploadQueue] = useState([]); // [{name, status}]
+  const [uploadQueue, setUploadQueue] = useState([]);
   const [dragOver, setDragOver] = useState(false);
   const isUploading = uploadQueue.some((q) => q.status === 'uploading' || q.status === 'pending');
 
@@ -101,7 +94,7 @@ function ResourceMode() {
   return (
     <div className="flex flex-col gap-1 py-2">
 
-      {/* SOURCE MATERIAL */}
+      {/* SOURCE MATERIAL label */}
       <div className="panel-label">Source Material</div>
 
       {/* Upload zone */}
@@ -148,17 +141,12 @@ function ResourceMode() {
             <div
               key={doc.id}
               className="group flex items-center gap-2.5 px-3 py-2 cursor-pointer transition-colors rounded-lg mx-1"
-              style={{
-                background: selectedDoc?.id === doc.id ? 'rgba(99,102,241,0.08)' : 'transparent',
-              }}
+              style={{ background: selectedDoc?.id === doc.id ? 'rgba(99,102,241,0.08)' : 'transparent' }}
               onMouseEnter={(e) => { if (selectedDoc?.id !== doc.id) e.currentTarget.style.background = 'var(--surface-hi)'; }}
               onMouseLeave={(e) => { if (selectedDoc?.id !== doc.id) e.currentTarget.style.background = 'transparent'; }}
               onClick={() => setSelectedDoc(doc)}
             >
-              <span
-                className="material-symbols-outlined text-base flex-shrink-0"
-                style={{ color: docColor(doc.file_type) }}
-              >
+              <span className="material-symbols-outlined text-base flex-shrink-0" style={{ color: docColor(doc.file_type) }}>
                 {docIcon(doc.file_type)}
               </span>
               <div className="flex-1 min-w-0">
@@ -189,12 +177,12 @@ function ResourceMode() {
 }
 
 // ── Session Mode (StudySession) ───────────────────────────────────────────────
-function SessionMode({ 
-  answered = 0, 
-  total = 0, 
-  currentConcept = '', 
-  onSimilarQuestion, 
-  onExplainMistake, 
+function SessionMode({
+  answered = 0,
+  total = 0,
+  currentConcept = '',
+  onSimilarQuestion,
+  onExplainMistake,
   onSaveToReview,
   onPrevious,
   onNext,
@@ -240,23 +228,31 @@ function SessionMode({
 
       {/* Previous / Next */}
       <div className="flex gap-2 px-3 mb-2">
-        <button 
-          className="flex-1 btn-outline text-xs py-2 flex items-center justify-center gap-1"
+        <button
+          className="flex-1 btn-outline py-2 flex items-center justify-center gap-1"
           onClick={onPrevious}
           disabled={!canGoPrev}
-          style={{ opacity: canGoPrev ? 1 : 0.4 }}
+          style={{
+            opacity: canGoPrev ? 1 : 0.3,
+            ...(canGoPrev ? { borderColor: 'rgba(192,193,255,0.25)', color: 'var(--primary)' } : {}),
+          }}
+          title="Previous question"
         >
-          <span className="material-symbols-outlined text-sm">chevron_left</span>
-          Previous
+          <span className="material-symbols-outlined text-sm">arrow_back</span>
+          <span className="text-xs font-medium">Prev</span>
         </button>
-        <button 
-          className="flex-1 btn-outline text-xs py-2 flex items-center justify-center gap-1"
+        <button
+          className="flex-1 btn-outline py-2 flex items-center justify-center gap-1"
           onClick={onNext}
           disabled={!canGoNext}
-          style={{ opacity: canGoNext ? 1 : 0.4 }}
+          style={{
+            opacity: canGoNext ? 1 : 0.3,
+            ...(canGoNext ? { borderColor: 'rgba(192,193,255,0.25)', color: 'var(--primary)' } : {}),
+          }}
+          title="Next question"
         >
-          Next
-          <span className="material-symbols-outlined text-sm">chevron_right</span>
+          <span className="text-xs font-medium">Next</span>
+          <span className="material-symbols-outlined text-sm">arrow_forward</span>
         </button>
       </div>
 
@@ -282,28 +278,29 @@ function SessionMode({
         </button>
       </div>
 
-      {/* Pro Tip */}
-      <div className="panel-label">Pro Tip</div>
-      <div
-        className="mx-3 p-4 rounded-xl"
-        style={{ background: 'var(--surface-hi)', border: '1px solid var(--card-border)' }}
-      >
-        <p className="text-xs text-text-muted leading-relaxed">{PRO_TIPS[tipIndex]}</p>
-      </div>
-
       {/* Tutor Me */}
       <div className="panel-label">Tutor Me</div>
       <TutorMe concept={currentConcept} />
 
       {/* AI Core status */}
       <div
-        className="mx-3 mt-3 flex items-center gap-2 px-3 py-2 rounded-xl"
+        className="mx-3 mt-2 flex items-center gap-2 px-3 py-2 rounded-xl"
         style={{ background: 'var(--surface-hi)' }}
       >
         <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse flex-shrink-0" />
         <span className="text-xs text-text-muted font-semibold">AI CORE</span>
-        <span className="text-xs text-text-muted/40 ml-auto">Gemini 2.5 Flash Lite</span>
+        <span className="text-xs text-text-muted/40 ml-auto">Multi-model</span>
       </div>
+
+      {/* Pro Tip — at bottom, supplementary */}
+      <div className="panel-label mt-1">Pro Tip</div>
+      <div
+        className="mx-3 mb-2 p-3 rounded-xl"
+        style={{ background: 'var(--surface-hi)', border: '1px solid var(--card-border)' }}
+      >
+        <p className="text-xs text-text-muted leading-relaxed">{PRO_TIPS[tipIndex]}</p>
+      </div>
+
     </div>
   );
 }

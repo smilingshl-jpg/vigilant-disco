@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Study Coach — Studio</title>
+<style>
+:root {
+  --bg:#0f1117; --surface:#1a1d27; --surface2:#222636; --surface3:#272b3d;
+  --border:#2e3347; --border2:#3a3f57;
+  --accent:#6c63ff; --accent3:#a78bfa;
+  --green:#34d399; --yellow:#fbbf24; --red:#f87171; --blue:#4fc3f7; --orange:#fb923c;
+  --text:#e2e8f0; --muted:#8892a4; --muted2:#5c6478;
+  --v1:#34d399; --v2:#6c63ff; --v3:#4fc3f7; --v4:#f59e0b;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding-bottom:80px;}
+
+/* ── HEADER ── */
+.hdr{background:linear-gradient(135deg,#1a1d27,#16192b);border-bottom:1px solid var(--border);padding:26px 44px 20px;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px);}
+.hdr-top{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:16px;}
+.hdr h1{font-size:1.5rem;font-weight:700;letter-spacing:-.3px;}
+.hdr h1 span{color:var(--accent3);}
+.hdr-sub{color:var(--muted);font-size:0.82rem;}
+.hdr-stats{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap;}
+.hstat{font-size:0.78rem;color:var(--muted);}
+.hstat b{color:var(--text);font-weight:700;}
+.nav{display:flex;gap:6px;flex-wrap:wrap;}
+.ntab{background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:7px 18px;font-size:0.82rem;cursor:pointer;transition:all .15s;font-weight:500;}
+.ntab:hover{color:var(--text);border-color:var(--accent);}
+.ntab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+/* ── LAYOUT ── */
+.main{padding:32px 44px 0;max-width:1440px;margin:0 auto;}
+.tab{display:none;}.tab.active{display:block;}
+
+/* ── STAT CARDS ── */
+.stats-row{display:flex;gap:14px;margin-bottom:28px;flex-wrap:wrap;}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 22px;min-width:130px;flex:1;}
+.sc .v{font-size:2rem;font-weight:800;line-height:1;}
+.sc .l{font-size:0.75rem;color:var(--muted);margin-top:4px;}
+.sc.cg .v{color:var(--green);}.sc.cp .v{color:var(--accent3);}.sc.cb .v{color:var(--blue);}.sc.cy .v{color:var(--yellow);}
+
+/* ── SECTION LABEL ── */
+.slabel{font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;}
+
+/* ── VERSION OVERVIEW CARDS ── */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-bottom:36px;}
+.vcard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s;}
+.vcard:hover{transform:translateY(-2px);}
+.vcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0;}
+.vcard.vc1::before{background:var(--v1);}.vcard.vc2::before{background:var(--v2);}
+.vcard.vc3::before{background:var(--v3);}.vcard.vc4::before{background:var(--v4);}
+.vbadge{font-size:0.7rem;font-weight:700;letter-spacing:1px;padding:3px 10px;border-radius:20px;display:inline-block;margin-bottom:10px;}
+.vc1 .vbadge{background:rgba(52,211,153,.15);color:var(--v1);}
+.vc2 .vbadge{background:rgba(108,99,255,.15);color:var(--v2);}
+.vc3 .vbadge{background:rgba(79,195,247,.15);color:var(--v3);}
+.vc4 .vbadge{background:rgba(245,158,11,.15);color:var(--v4);}
+.vcard h3{font-size:1rem;font-weight:700;margin-bottom:5px;}
+.vcard .vgoal{color:var(--muted);font-size:0.82rem;margin-bottom:14px;line-height:1.5;}
+.pbar-wrap{margin-bottom:12px;}
+.pbar-lbl{display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-bottom:5px;}
+.pbar{background:var(--surface2);border-radius:99px;height:5px;overflow:hidden;}
+.pbar-fill{height:100%;border-radius:99px;transition:width .8s cubic-bezier(.4,0,.2,1);}
+.vc1 .pbar-fill{background:var(--v1);}.vc2 .pbar-fill{background:var(--v2);}
+.vc3 .pbar-fill{background:var(--v3);}.vc4 .pbar-fill{background:var(--v4);}
+.pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;}
+.pill{font-size:0.72rem;padding:3px 8px;border-radius:99px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);}
+.pill.done{color:var(--green);border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.07);}
+.pill.wip{color:var(--yellow);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.07);}
+.pill.plan{color:var(--accent3);border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.07);}
+
+/* ── QIE PANEL ── */
+.qie-panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:26px;}
+.qie-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px;font-size:0.82rem;color:var(--muted);line-height:1.8;}
+.qie-title{color:var(--accent3);font-weight:700;font-size:0.86rem;margin-bottom:8px;}
+.qie-row{display:flex;align-items:center;gap:7px;}
+.qie-arrow{color:var(--border);padding-left:16px;}
+.qie-step{display:flex;align-items:center;gap:7px;}
+.qie-dot{color:var(--accent);font-size:10px;}
+.pri-num{background:var(--accent);border-radius:4px;padding:1px 6px;font-size:0.68rem;font-weight:700;color:#fff;}
+.pri-num.dim{background:var(--surface2);color:var(--muted);}
+.diff-lbl{font-weight:600;}
+
+/* ── FEATURE CARDS ── */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;}
+.fcard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;transition:border-color .15s;display:flex;flex-direction:column;}
+.fcard:hover{border-color:var(--border2);}
+.fcard-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.fnum{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.82rem;font-weight:700;flex-shrink:0;}
+.fbadges{display:flex;gap:5px;flex-wrap:wrap;}
+.fbadge{font-size:0.68rem;padding:2px 8px;border-radius:6px;font-weight:700;}
+.fbadge.v2{background:rgba(108,99,255,.15);color:var(--v2);}.fbadge.v3{background:rgba(79,195,247,.15);color:var(--v3);}
+.fbadge.hard{background:rgba(248,113,113,.12);color:var(--red);}.fbadge.medium{background:rgba(251,191,36,.12);color:var(--yellow);}.fbadge.easy{background:rgba(52,211,153,.12);color:var(--green);}
+.fcard h3{font-size:0.95rem;font-weight:700;margin-bottom:5px;}
+.fcard .fdesc{font-size:0.8rem;color:var(--muted);line-height:1.6;margin-bottom:14px;}
+.subtasks{list-style:none;flex:1;}
+.stask{font-size:0.78rem;padding:5px 0;border-bottom:1px solid var(--border);color:var(--muted);display:flex;align-items:flex-start;gap:8px;line-height:1.5;cursor:pointer;transition:color .12s;}
+.stask:last-child{border-bottom:none;}
+.stask:hover{color:var(--text);}
+.chk{width:13px;height:13px;border:1.5px solid var(--border);border-radius:3px;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:all .12s;}
+.stask.done .chk{background:var(--green);border-color:var(--green);}
+.stask.done .chk::after{content:'✓';font-size:8px;color:#0f1117;font-weight:800;}
+.stask.done span{text-decoration:line-through;opacity:.45;}
+
+/* ── STATUS FOOTER ON FEATURE CARDS ── */
+.fcard-footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.fprog{display:flex;align-items:center;gap:7px;font-size:0.73rem;color:var(--muted);}
+.fprog-bar{width:50px;height:4px;background:var(--surface2);border-radius:99px;overflow:hidden;}
+.fprog-fill{height:100%;border-radius:99px;background:var(--green);transition:width .3s;}
+.status-sel{font-size:0.72rem;padding:4px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-family:inherit;font-weight:600;transition:border-color .15s;outline:none;}
+.status-sel:focus{border-color:var(--accent);}
+.status-sel.s-backlog{color:var(--muted);}
+.status-sel.s-todo{color:var(--accent3);}
+.status-sel.s-inprogress{color:var(--yellow);}
+.status-sel.s-review{color:var(--blue);}
+.status-sel.s-done{color:var(--green);}
+
+/* ── FILTER BAR ── */
+.filter-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:22px;}
+.filter-bar h2{font-size:1.1rem;font-weight:700;flex:1;}
+.fbtn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:7px;font-size:0.78rem;cursor:pointer;transition:all .15s;font-weight:500;}
+.fbtn:hover,.fbtn.active{border-color:var(--accent);color:var(--text);}
+.fbtn.active{background:rgba(108,99,255,.15);}
+.sep{width:1px;height:18px;background:var(--border);}
+
+/* ── VERSION ROADMAP TAB ── */
+.vrm-list{display:flex;flex-direction:column;gap:18px;}
+.vrm-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;}
+.vrm-section.vs1{border-left:3px solid var(--v1);}.vrm-section.vs2{border-left:3px solid var(--v2);}
+.vrm-section.vs3{border-left:3px solid var(--v3);}.vrm-section.vs4{border-left:3px solid var(--v4);}
+.vrm-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.vrm-badge{font-size:0.7rem;font-weight:700;letter-spacing:1px;padding:4px 12px;border-radius:20px;}
+.vrm-title{font-size:0.95rem;font-weight:700;flex:1;}
+.vrm-pct{font-size:0.76rem;margin-left:auto;}
+.vs1 .vrm-badge{background:rgba(52,211,153,.12);color:var(--v1);} .vs1 .vrm-pct{color:var(--v1);}
+.vs2 .vrm-badge{background:rgba(108,99,255,.12);color:var(--v2);}
+.vs3 .vrm-badge{background:rgba(79,195,247,.12);color:var(--v3);}
+.vs4 .vrm-badge{background:rgba(245,158,11,.12);color:var(--v4);}
+.vrm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px;}
+.vrm-item{padding:9px 13px;background:var(--surface2);border-radius:8px;font-size:0.8rem;}
+.vrm-item .vi-label{font-size:0.65rem;font-weight:700;letter-spacing:.5px;margin-bottom:3px;}
+.vs1 .vrm-item{border:1px solid rgba(52,211,153,.2);}.vs1 .vrm-item .done-lbl{color:var(--green);}
+.vs1 .vrm-item .wip-lbl{color:var(--yellow);}
+.vs2 .vrm-item{border:1px solid rgba(108,99,255,.2);} .vs2 .vrm-item .vi-label{color:var(--accent3);}
+.vs3 .vrm-item{border:1px solid rgba(79,195,247,.2);} .vs3 .vrm-item .vi-label{color:var(--v3);}
+.vs4 .vrm-item{border:1px solid rgba(245,158,11,.2);} .vs4 .vrm-item .vi-label{color:var(--v4);}
+
+/* ── BUILD ORDER TAB ── */
+.dep-grid{display:flex;flex-direction:column;}
+.tier-lbl{font-size:0.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:22px 0 9px;}
+.tier-lbl:first-child{margin-top:0;}
+.dep-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-bottom:0;}
+.dep-node{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:14px 18px;cursor:pointer;transition:border-color .15s;}
+.dep-node:hover{border-color:var(--accent);}
+.dep-node.hi{border-color:var(--accent3);background:rgba(167,139,250,.06);}
+.dep-num{font-size:0.66rem;font-weight:700;color:var(--muted);letter-spacing:.5px;margin-bottom:3px;}
+.dep-node h4{font-size:0.88rem;font-weight:700;margin-bottom:2px;}
+.dep-node p{font-size:0.76rem;color:var(--muted);line-height:1.5;}
+.dep-arrow{display:flex;justify-content:center;padding:8px 0;color:var(--muted2);font-size:1rem;}
+
+/* ── KANBAN LIST TAB ── */
+.kbn-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+.kbn-header h2{font-size:1.1rem;font-weight:700;}
+.add-btn{font-size:0.78rem;padding:7px 16px;border-radius:8px;border:none;background:var(--accent);color:#fff;cursor:pointer;font-weight:600;transition:opacity .15s;margin-left:auto;}
+.add-btn:hover{opacity:.85;}
+.kbn-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px;}
+.kfbtn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:4px 11px;border-radius:6px;font-size:0.75rem;cursor:pointer;transition:all .12s;font-weight:500;}
+.kfbtn:hover,.kfbtn.active{border-color:var(--accent);color:var(--text);}
+.kfbtn.active{background:rgba(108,99,255,.12);}
+.kbn-group{margin-bottom:24px;}
+.kbn-group-hdr{display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;user-select:none;}
+.kbn-group-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.kbn-group-name{font-size:0.8rem;font-weight:700;}
+.kbn-group-count{font-size:0.7rem;background:var(--surface2);border:1px solid var(--border);border-radius:99px;padding:2px 8px;color:var(--muted);font-weight:600;}
+.kbn-group-toggle{margin-left:auto;font-size:0.75rem;color:var(--muted2);transition:transform .2s;}
+.kbn-group-toggle.collapsed{transform:rotate(-90deg);}
+.task-list{display:flex;flex-direction:column;gap:6px;}
+.task-row{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color .15s;}
+.task-row:hover{border-color:var(--border2);}
+.task-main{display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer;}
+.task-expand{width:18px;height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--muted2);font-size:0.65rem;flex-shrink:0;transition:transform .2s;background:var(--surface2);}
+.task-expand.open{transform:rotate(90deg);}
+.task-title{font-size:0.86rem;font-weight:600;flex:1;line-height:1.4;}
+.task-tags{display:flex;gap:5px;flex-wrap:wrap;}
+.ttag{font-size:0.63rem;padding:2px 7px;border-radius:99px;font-weight:700;}
+.ttag.v1{background:rgba(52,211,153,.1);color:var(--v1);}
+.ttag.v2{background:rgba(108,99,255,.1);color:var(--v2);}
+.ttag.v3{background:rgba(79,195,247,.1);color:var(--v3);}
+.ttag.v4{background:rgba(245,158,11,.1);color:var(--v4);}
+.ttag.hard{background:rgba(248,113,113,.1);color:var(--red);}
+.ttag.medium{background:rgba(251,191,36,.1);color:var(--yellow);}
+.ttag.easy{background:rgba(52,211,153,.1);color:var(--green);}
+.ttag.ai{background:rgba(79,195,247,.1);color:var(--blue);}
+.ttag.ui{background:rgba(251,146,60,.1);color:var(--orange);}
+.ttag.infra{background:rgba(167,139,250,.1);color:var(--accent3);}
+.task-prog{display:flex;align-items:center;gap:6px;font-size:0.7rem;color:var(--muted);flex-shrink:0;}
+.task-prog-bar{width:36px;height:3px;background:var(--surface3);border-radius:99px;overflow:hidden;}
+.task-prog-fill{height:100%;background:var(--green);border-radius:99px;transition:width .3s;}
+.task-status-sel{font-size:0.7rem;padding:4px 9px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-family:inherit;font-weight:600;flex-shrink:0;outline:none;transition:border-color .15s;}
+.task-status-sel:focus{border-color:var(--accent);}
+.task-subtasks{border-top:1px solid var(--border);padding:10px 14px 12px 44px;display:none;flex-direction:column;gap:0;}
+.task-subtasks.open{display:flex;}
+.tstask{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:color .12s;}
+.tstask:last-child{border-bottom:none;}
+.tstask:hover{color:var(--text);}
+.tstask .tchk{width:13px;height:13px;border:1.5px solid var(--border);border-radius:3px;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:all .12s;}
+.tstask.done .tchk{background:var(--green);border-color:var(--green);}
+.tstask.done .tchk::after{content:'✓';font-size:8px;color:#0f1117;font-weight:800;}
+.tstask .ttxt{font-size:0.78rem;color:var(--muted);line-height:1.5;}
+.tstask.done .ttxt{text-decoration:line-through;opacity:.4;}
+
+/* ── ADD TASK MODAL ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;padding:20px;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;width:100%;max-width:480px;overflow:hidden;animation:mIn .18s cubic-bezier(.4,0,.2,1);}
+@keyframes mIn{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:none}}
+.modal-hdr{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.modal-hdr h3{font-size:1rem;font-weight:700;}
+.modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;border-radius:5px;padding:2px 4px;}
+.modal-close:hover{color:var(--text);}
+.modal-body{padding:18px 22px;}
+.fg{margin-bottom:14px;}
+.flbl{font-size:0.72rem;font-weight:700;color:var(--muted);letter-spacing:.5px;margin-bottom:5px;display:block;}
+.finput,.fsel,.ftarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 11px;font-size:0.83rem;font-family:inherit;outline:none;transition:border-color .15s;}
+.ftarea{resize:vertical;min-height:60px;}
+.finput:focus,.fsel:focus,.ftarea:focus{border-color:var(--accent);}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.modal-ftr{padding:12px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;}
+.mbtn{font-size:0.8rem;padding:7px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-weight:600;transition:all .12s;}
+.mbtn:hover{border-color:var(--accent);}
+.mbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.mbtn.primary:hover{opacity:.85;}
+
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+@media(max-width:680px){.hdr,.main{padding:16px 18px;}.fgrid{grid-template-columns:1fr;}.vgrid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-top">
+    <div>
+      <h1>AI Study Coach <span>— Studio</span></h1>
+      <div class="hdr-sub">Roadmap, feature planning, and task tracker</div>
+    </div>
+    <div class="hdr-stats">
+      <div class="hstat">Total tasks: <b id="hs-total">0</b></div>
+      <div class="hstat">Done: <b id="hs-done" style="color:var(--green)">0</b></div>
+      <div class="hstat">In progress: <b id="hs-wip" style="color:var(--yellow)">0</b></div>
+      <div class="hstat">Target: <b style="color:var(--v2)">V2</b></div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="ntab active" onclick="switchTab('overview')">Overview</div>
+    <div class="ntab" onclick="switchTab('features')">Features</div>
+    <div class="ntab" onclick="switchTab('roadmap')">Version Roadmap</div>
+    <div class="ntab" onclick="switchTab('build')">Build Order</div>
+    <div class="ntab" onclick="switchTab('kanban')">All Tasks</div>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ══════════════════════════════════════════════════════
+     TAB 1 — OVERVIEW
+══════════════════════════════════════════════════════ -->
+<div class="tab active" id="tab-overview">
+  <div class="stats-row">
+    <div class="sc cg"><div class="v">8</div><div class="l">New Features Planned</div></div>
+    <div class="sc cp"><div class="v">4</div><div class="l">Platform Versions</div></div>
+    <div class="sc cb"><div class="v" id="ov-subtasks">0</div><div class="l">Total Subtasks</div></div>
+    <div class="sc cy"><div class="v" id="ov-done">0</div><div class="l">Subtasks Done</div></div>
+  </div>
+
+  <div class="slabel">Version Overview — click a card to explore</div>
+  <div class="vgrid">
+    <div class="vcard vc1" onclick="switchTab('roadmap')">
+      <div class="vbadge">V1 — FOUNDATION</div>
+      <h3>Core AI Learning Platform</h3>
+      <p class="vgoal">Complete adaptive AI quiz system. Phases 1–8, current backend/frontend.</p>
+      <div class="pbar-wrap"><div class="pbar-lbl"><span>Progress</span><span>~75%</span></div><div class="pbar"><div class="pbar-fill" style="width:75%"></div></div></div>
+      <div class="pills">
+        <span class="pill done">Auth</span><span class="pill done">Dashboard</span><span class="pill done">Upload</span>
+        <span class="pill done">Question Gen</span><span class="pill done">AI Grading</span><span class="pill done">Explanations</span>
+        <span class="pill wip">Adaptive Difficulty</span><span class="pill wip">Performance Tracking</span>
+      </div>
+    </div>
+    <div class="vcard vc2" onclick="switchTab('roadmap')">
+      <div class="vbadge">V2 — INTELLIGENT</div>
+      <h3>Intelligent Learning System</h3>
+      <p class="vgoal">AI feels smart. Adaptive engine, skill profiles, model routing, note question tools.</p>
+      <div class="pbar-wrap"><div class="pbar-lbl"><span>Progress</span><span>0%</span></div><div class="pbar"><div class="pbar-fill" style="width:0%"></div></div></div>
+      <div class="pills">
+        <span class="pill plan">Adaptive Engine</span><span class="pill plan">Test Builder</span><span class="pill plan">Model Routing</span>
+        <span class="pill plan">Context Injection</span><span class="pill plan">Question Saver</span><span class="pill plan">Note Testing</span>
+        <span class="pill plan">Skill Heatmap</span><span class="pill plan">Hint Ladder</span>
+      </div>
+    </div>
+    <div class="vcard vc3" onclick="switchTab('roadmap')">
+      <div class="vbadge">V3 — AI TUTOR</div>
+      <h3>AI Tutor Platform</h3>
+      <p class="vgoal">Graphing calculator, math tools, RAG-locked explanations, external question sourcing.</p>
+      <div class="pbar-wrap"><div class="pbar-lbl"><span>Progress</span><span>0%</span></div><div class="pbar"><div class="pbar-fill" style="width:0%"></div></div></div>
+      <div class="pills">
+        <span class="pill plan">Graphing Calc</span><span class="pill plan">Quadratic Solver</span><span class="pill plan">Simplifier</span>
+        <span class="pill plan">RAG Lock</span><span class="pill plan">External Questions</span><span class="pill plan">Full RAG</span>
+        <span class="pill plan">Exam Mode</span><span class="pill plan">Learning Paths</span>
+      </div>
+    </div>
+    <div class="vcard vc4" onclick="switchTab('roadmap')">
+      <div class="vbadge">V4 — ADVANCED</div>
+      <h3>Advanced Learning Platform</h3>
+      <p class="vgoal">Spaced repetition, performance prediction, gamification, study planner AI.</p>
+      <div class="pbar-wrap"><div class="pbar-lbl"><span>Progress</span><span>0%</span></div><div class="pbar"><div class="pbar-fill" style="width:0%"></div></div></div>
+      <div class="pills">
+        <span class="pill plan">Spaced Repetition</span><span class="pill plan">Mistake Clustering</span><span class="pill plan">Performance Predict</span>
+        <span class="pill plan">Study Planner AI</span><span class="pill plan">XP + Streaks</span><span class="pill plan">Interactive Steps</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="slabel" style="margin-top:4px">Question Intelligence Engine — Target Architecture</div>
+  <div class="qie-panel">
+    <div class="qie-grid">
+      <div>
+        <div class="qie-title">Adaptive Pipeline</div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <div class="qie-step"><span class="qie-dot">▶</span> User answers question</div>
+          <div class="qie-arrow">↓</div>
+          <div class="qie-step"><span class="qie-dot">▶</span> Evaluation AI analyzes answer</div>
+          <div class="qie-arrow">↓</div>
+          <div class="qie-step"><span class="qie-dot">▶</span> Skill profile updated</div>
+          <div class="qie-arrow">↓</div>
+          <div class="qie-step"><span class="qie-dot">▶</span> Weakness detected</div>
+          <div class="qie-arrow">↓</div>
+          <div class="qie-step"><span class="qie-dot">▶</span> Next question decided</div>
+          <div class="qie-arrow">↓</div>
+          <div class="qie-step"><span class="qie-dot">▶</span> Question generated + delivered</div>
+        </div>
+      </div>
+      <div>
+        <div class="qie-title">Selection Priority</div>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <div class="qie-row"><span class="pri-num">1</span> Fix active weaknesses (TAC gaps)</div>
+          <div class="qie-row"><span class="pri-num dim">2</span> Reinforce recent topics</div>
+          <div class="qie-row"><span class="pri-num dim">3</span> Introduce next concept</div>
+          <div class="qie-row"><span class="pri-num dim">4</span> Maintain TAC balance</div>
+          <div class="qie-row"><span class="pri-num dim">5</span> Spaced repetition review</div>
+        </div>
+      </div>
+      <div>
+        <div class="qie-title">Difficulty Scale</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div><span class="diff-lbl" style="color:var(--green)">L1</span> — Recall</div>
+          <div><span class="diff-lbl" style="color:var(--green)">L2</span> — Basic apply</div>
+          <div><span class="diff-lbl" style="color:var(--yellow)">L3</span> — Multi-step</div>
+          <div><span class="diff-lbl" style="color:var(--yellow)">L4</span> — Complex reasoning</div>
+          <div><span class="diff-lbl" style="color:var(--red)">L5</span> — Transfer learning</div>
+          <div><span class="diff-lbl" style="color:var(--red)">L6</span> — Challenge / proof</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     TAB 2 — FEATURES
+══════════════════════════════════════════════════════ -->
+<div class="tab" id="tab-features">
+  <div class="filter-bar">
+    <h2>8 New Features</h2>
+    <button class="fbtn active" onclick="filterFeatures('all',this)">All</button>
+    <span class="sep"></span>
+    <button class="fbtn" onclick="filterFeatures('v2',this)">V2</button>
+    <button class="fbtn" onclick="filterFeatures('v3',this)">V3</button>
+    <span class="sep"></span>
+    <button class="fbtn" onclick="filterFeatures('hard',this)">Hard</button>
+    <button class="fbtn" onclick="filterFeatures('medium',this)">Medium</button>
+    <button class="fbtn" onclick="filterFeatures('easy',this)">Easy</button>
+  </div>
+  <div class="fgrid" id="features-grid"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     TAB 3 — VERSION ROADMAP
+══════════════════════════════════════════════════════ -->
+<div class="tab" id="tab-roadmap">
+  <div class="slabel">Version-by-Version Feature List</div>
+  <div class="vrm-list">
+    <div class="vrm-section vs1">
+      <div class="vrm-head"><div class="vrm-badge">V1 — CURRENT</div><div class="vrm-title">Core AI Learning Platform</div><div class="vrm-pct">~75% done</div></div>
+      <div class="vrm-grid">
+        <div class="vrm-item"><div class="vi-label done-lbl">✓ DONE</div>Auth (JWT, register, login)</div>
+        <div class="vrm-item"><div class="vi-label done-lbl">✓ DONE</div>Dashboard + Layout</div>
+        <div class="vrm-item"><div class="vi-label done-lbl">✓ DONE</div>File Upload + Concept Extraction</div>
+        <div class="vrm-item"><div class="vi-label done-lbl">✓ DONE</div>AI Question Generation</div>
+        <div class="vrm-item"><div class="vi-label done-lbl">✓ DONE</div>Answer Submission + AI Grading</div>
+        <div class="vrm-item"><div class="vi-label done-lbl">✓ DONE</div>Explanation Panel + AI Chat</div>
+        <div class="vrm-item"><div class="vi-label wip-lbl">◐ IN PROGRESS</div>Adaptive Difficulty (Phase 7)</div>
+        <div class="vrm-item"><div class="vi-label wip-lbl">◐ IN PROGRESS</div>Performance Tracking (Phase 8)</div>
+        <div class="vrm-item"><div class="vi-label wip-lbl">◐ PENDING</div>Gemini Migration</div>
+      </div>
+    </div>
+    <div class="vrm-section vs2">
+      <div class="vrm-head"><div class="vrm-badge">V2 — NEXT TARGET</div><div class="vrm-title">Intelligent Learning System</div></div>
+      <div class="vrm-grid">
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Full Adaptive Engine</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Skill Profile (TAC breakdown)</div>
+        <div class="vrm-item"><div class="vi-label">FEATURE #2</div>Custom Test Builder</div>
+        <div class="vrm-item"><div class="vi-label">FEATURE #3</div>Model Routing Control</div>
+        <div class="vrm-item"><div class="vi-label">FEATURE #4</div>Per-Model Context Injection</div>
+        <div class="vrm-item"><div class="vi-label">FEATURE #7</div>Question Saver from Notes</div>
+        <div class="vrm-item"><div class="vi-label">FEATURE #8</div>Direct Note-Question Testing</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Hint Ladder (3-level)</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Skill Heatmap</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Confidence Tracking</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Question Bookmarking</div>
+      </div>
+    </div>
+    <div class="vrm-section vs3">
+      <div class="vrm-head"><div class="vrm-badge">V3 — AFTER V2</div><div class="vrm-title">AI Tutor Platform</div></div>
+      <div class="vrm-grid">
+        <div class="vrm-item"><div class="vi-label">FEATURE #1</div>External Question Sourcing</div>
+        <div class="vrm-item"><div class="vi-label">FEATURE #5</div>Graphing Calculator</div>
+        <div class="vrm-item"><div class="vi-label">FEATURE #6</div>Quadratic Solver + Simplifier</div>
+        <div class="vrm-item"><div class="vi-label">FEATURE #6</div>RAG-Locked Explanations</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Full RAG Vector System</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Concept Relationship Mapping</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Learning Path Generator</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Exam Mode</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Multi-Document Support</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Mistake Pattern Clustering</div>
+      </div>
+    </div>
+    <div class="vrm-section vs4">
+      <div class="vrm-head"><div class="vrm-badge">V4 — ADVANCED</div><div class="vrm-title">Advanced Learning Platform</div></div>
+      <div class="vrm-grid">
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Spaced Repetition Engine</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Performance Prediction</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Study Planner AI</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>XP + Streaks + Achievements</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Interactive Step-by-Step Solutions</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Concept Dependency Graph</div>
+        <div class="vrm-item"><div class="vi-label">PLANNED</div>Knowledge Retention Scoring</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     TAB 4 — BUILD ORDER
+══════════════════════════════════════════════════════ -->
+<div class="tab" id="tab-build">
+  <div class="slabel">Feature Dependency & Build Order</div>
+  <p style="color:var(--muted);font-size:0.83rem;margin-bottom:24px;line-height:1.7">Build in this order — each tier unlocks the next. Never start AI features before the DB and quiz engine are solid.</p>
+  <div class="dep-grid">
+    <div class="tier-lbl">Tier 1 — Foundation (everything depends on this)</div>
+    <div class="dep-row">
+      <div class="dep-node hi"><div class="dep-num">STEP 1</div><h4>Question Schema + DB Models</h4><p>Define the full question object: type, TAC, difficulty, concept, hints, solution steps, source.</p></div>
+      <div class="dep-node hi"><div class="dep-num">STEP 2</div><h4>Quiz Engine</h4><p>Render question, submit answer, check correctness, navigate next/previous. The core loop.</p></div>
+      <div class="dep-node hi"><div class="dep-num">STEP 3</div><h4>Results Tracking</h4><p>Store every attempt: question, answer, score, timestamp. All analytics depend on this history.</p></div>
+    </div>
+    <div class="dep-arrow">↓</div>
+    <div class="tier-lbl">Tier 2 — AI Core</div>
+    <div class="dep-row">
+      <div class="dep-node"><div class="dep-num">STEP 4</div><h4>AI Question Generation</h4><p>Generate MC, short answer, written from concept + difficulty. The core AI feature.</p></div>
+      <div class="dep-node"><div class="dep-num">STEP 5</div><h4>Note Question Detection <span style="color:var(--v2);font-size:.68rem">Feature #7</span></h4><p>Detect + save questions from uploaded notes. Builds on upload pipeline.</p></div>
+    </div>
+    <div class="dep-arrow">↓</div>
+    <div class="tier-lbl">Tier 3 — Smart Features (depends on Tier 2)</div>
+    <div class="dep-row">
+      <div class="dep-node"><div class="dep-num">STEP 6</div><h4>Note-Question Testing <span style="color:var(--v2);font-size:.68rem">Feature #8</span></h4><p>Test on questions from your notes. Depends entirely on Step 5.</p></div>
+      <div class="dep-node"><div class="dep-num">STEP 7</div><h4>Custom Test Builder <span style="color:var(--v2);font-size:.68rem">Feature #2</span></h4><p>Select X of each question type. Needs quiz engine + generation service.</p></div>
+      <div class="dep-node"><div class="dep-num">STEP 8</div><h4>Model Routing + Context Injection <span style="color:var(--v2);font-size:.68rem">#3 & #4</span></h4><p>All AI calls routed through ModelRouter before scaling.</p></div>
+    </div>
+    <div class="dep-arrow">↓</div>
+    <div class="tier-lbl">Tier 4 — Independent (add anytime)</div>
+    <div class="dep-row">
+      <div class="dep-node"><div class="dep-num">STEP 9</div><h4>Graphing Calculator <span style="color:var(--v3);font-size:.68rem">Feature #5</span></h4><p>Fully independent frontend component. No other dependencies.</p></div>
+      <div class="dep-node"><div class="dep-num">STEP 10</div><h4>Math Tools <span style="color:var(--v3);font-size:.68rem">Feature #6 partial</span></h4><p>math.js based — quadratic solver + simplifier. Independent of AI.</p></div>
+    </div>
+    <div class="dep-arrow">↓</div>
+    <div class="tier-lbl">Tier 5 — Needs RAG Infrastructure</div>
+    <div class="dep-row">
+      <div class="dep-node"><div class="dep-num">STEP 11</div><h4>RAG Vector System</h4><p>Store document chunks as vectors. Enables semantic search over student notes.</p></div>
+      <div class="dep-node"><div class="dep-num">STEP 12</div><h4>RAG-Locked Explanations <span style="color:var(--v3);font-size:.68rem">Feature #6</span></h4><p>Pull top-3 note chunks before explaining. AI answers from retrieved context only.</p></div>
+      <div class="dep-node"><div class="dep-num">STEP 13</div><h4>External Question Sourcing <span style="color:var(--v3);font-size:.68rem">Feature #1</span></h4><p>Needs concept extraction to know what to search for externally.</p></div>
+    </div>
+    <div class="dep-arrow">↓</div>
+    <div class="tier-lbl">Tier 6 — Advanced Intelligence</div>
+    <div class="dep-row">
+      <div class="dep-node"><div class="dep-num">STEP 14</div><h4>Full Adaptive Engine</h4><p>Weakness detection, TAC balancing, difficulty scaling. Needs solid results + skill history.</p></div>
+      <div class="dep-node"><div class="dep-num">STEP 15</div><h4>Skill Intelligence + Analytics</h4><p>Heatmaps, performance charts, concept mastery bars. Powered by adaptive engine data.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     TAB 5 — ALL TASKS (KANBAN LIST)
+══════════════════════════════════════════════════════ -->
+<div class="tab" id="tab-kanban">
+  <div class="kbn-header">
+    <h2>All Tasks</h2>
+    <button class="add-btn" onclick="openAddModal()">+ Add Task</button>
+  </div>
+  <div class="kbn-filters">
+    <button class="kfbtn active" onclick="kFilter('all',this)">All</button>
+    <span class="sep"></span>
+    <button class="kfbtn" onclick="kFilter('v1',this)">V1</button>
+    <button class="kfbtn" onclick="kFilter('v2',this)">V2</button>
+    <button class="kfbtn" onclick="kFilter('v3',this)">V3</button>
+    <button class="kfbtn" onclick="kFilter('v4',this)">V4</button>
+    <span class="sep"></span>
+    <button class="kfbtn" onclick="kFilter('ai',this)">AI</button>
+    <button class="kfbtn" onclick="kFilter('ui',this)">UI</button>
+    <button class="kfbtn" onclick="kFilter('infra',this)">Infra</button>
+    <span class="sep"></span>
+    <button class="kfbtn" onclick="kFilter('hard',this)">Hard</button>
+    <button class="kfbtn" onclick="kFilter('medium',this)">Medium</button>
+    <button class="kfbtn" onclick="kFilter('easy',this)">Easy</button>
+  </div>
+  <div id="kanban-list"></div>
+</div>
+
+</div><!-- /main -->
+
+<!-- ADD TASK MODAL -->
+<div class="overlay" id="add-overlay" onclick="overlayClose(event)">
+  <div class="modal">
+    <div class="modal-hdr"><h3>Add New Task</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="fg"><label class="flbl">Title *</label><input class="finput" id="new-title" placeholder="e.g. Build TestBuilderPage component"/></div>
+      <div class="fg"><label class="flbl">Description</label><textarea class="ftarea" id="new-desc" placeholder="What needs to be done?"></textarea></div>
+      <div class="frow">
+        <div class="fg"><label class="flbl">Version</label><select class="fsel" id="new-version"><option value="v1">V1</option><option value="v2" selected>V2</option><option value="v3">V3</option><option value="v4">V4</option></select></div>
+        <div class="fg"><label class="flbl">Difficulty</label><select class="fsel" id="new-diff"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="flbl">Category</label><select class="fsel" id="new-cat"><option value="ai">AI</option><option value="ui" selected>UI</option><option value="infra">Infra</option></select></div>
+        <div class="fg"><label class="flbl">Status</label><select class="fsel" id="new-status"><option value="backlog">Backlog</option><option value="todo" selected>To Do</option><option value="inprogress">In Progress</option><option value="review">Review</option><option value="done">Done</option></select></div>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="mbtn" onclick="closeModal()">Cancel</button>
+      <button class="mbtn primary" onclick="addTask()">Add Task</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── SHARED TASK DATA ──────────────────────────────────────────────────────
+const DEFAULT_TASKS = [
+  // ── V1 IN PROGRESS
+  {id:'v1a',title:'Complete Adaptive Difficulty Engine',tags:['v1','hard','ai'],status:'inprogress',
+   subtasks:[{t:'Implement difficultyEngine.js logic',d:false},{t:'Implement tacEngine.js logic',d:false},{t:'Connect AdaptiveEngine to frontend StudySession',d:false},{t:'Test difficulty scaling across sessions',d:false}]},
+  {id:'v1b',title:'Complete Performance Tracking (Phase 8)',tags:['v1','medium','ui'],status:'inprogress',
+   subtasks:[{t:'Build PerformanceChart component',d:false},{t:'Build SkillRadar component',d:false},{t:'Connect to performance API endpoints',d:false}]},
+  {id:'v1c',title:'Gemini API Migration',tags:['v1','hard','infra'],status:'inprogress',
+   subtasks:[{t:'Uninstall openai, install @google/generative-ai',d:false},{t:'Rewrite config/openai.js → gemini.js',d:false},{t:'Rewrite all 5 functions in aiService.js',d:false},{t:'Update server.js env alias',d:false},{t:'Update .env.example',d:false},{t:'Test all AI endpoints end-to-end',d:false}]},
+  // ── V2 FEATURES (linked to feature cards)
+  {id:'f1',title:'External Question Sourcing',tags:['v3','medium','ai'],status:'backlog',
+   subtasks:[{t:'Build TopicExtractor from uploaded notes',d:false},{t:'Create WebQuestionSearchService (Google/Bing)',d:false},{t:'Build scraper/parser for question extraction',d:false},{t:'AI filtering pass — classify scraped content',d:false},{t:'Deduplication against existing question bank',d:false},{t:'Store with source URL + topic tag',d:false},{t:'Add "Include web questions" toggle in session',d:false},{t:'Show source attribution badge',d:false}]},
+  {id:'f2',title:'Custom Test Builder',tags:['v2','medium','ui'],status:'todo',
+   subtasks:[{t:'Build TestBuilderPage (format selector UI)',d:false},{t:'Create TestConfigSchema',d:false},{t:'Build TestGenerationService (batch generate)',d:false},{t:'Build TestSession component (timer, locked answers)',d:false},{t:'Build TestResultsPage (per-type scores, retry missed)',d:false},{t:'Store test_attempts in DB',d:false},{t:'Link to skill profile',d:false}]},
+  {id:'f3',title:'Agent & Model Routing Control',tags:['v2','hard','infra'],status:'todo',
+   subtasks:[{t:'Define ModelRegistry config file',d:false},{t:'Build ModelRouter service',d:false},{t:'Add task-level logging',d:false},{t:'Build ModelControlPanel in settings UI',d:false},{t:'Persist config in DB',d:false},{t:'Write unit tests for routing',d:false}]},
+  {id:'f4',title:'Per-Model Skills & Context Injection',tags:['v2','hard','ai'],status:'todo',
+   subtasks:[{t:'Define SystemPromptLibrary (generator, grader, explainer, tutor)',d:false},{t:'Build ContextInjector',d:false},{t:'Create PromptBuilder utility',d:false},{t:'Version-control prompts in DB',d:false},{t:'Build PromptTestingPanel',d:false},{t:'Document in PROMPT_LIBRARY.md',d:false}]},
+  {id:'f5',title:'Graphing Calculator',tags:['v3','medium','ui'],status:'backlog',
+   subtasks:[{t:'Evaluate: Desmos API vs Function Plot vs Mathbox',d:false},{t:'Build GraphingCalculator React component',d:false},{t:'Add collapsible side panel in StudySession',d:false},{t:'Allow AI questions to pre-load function expressions',d:false},{t:'Add "snap to question" button',d:false},{t:'Mobile full-screen mode',d:false}]},
+  {id:'f6',title:'Math Tools + RAG-Locked Explanations',tags:['v3','hard','ai'],status:'backlog',
+   subtasks:[{t:'Build QuadraticSolverComponent (a/b/c inputs, KaTeX steps)',d:false},{t:'Handle all discriminant cases (real/complex/repeated)',d:false},{t:'Integrate math.js SimplifierComponent',d:false},{t:'Add sourceOnly flag to explanation prompt',d:false},{t:'Run RAG retrieval before explanation call',d:false},{t:'Inject retrieved chunks as [SOURCE CONTEXT]',d:false},{t:'Add "Sourced from notes" badge in UI',d:false},{t:'Lock explanation output to strict JSON schema',d:false}]},
+  {id:'f7',title:'Question Saver from Notes',tags:['v2','medium','ai'],status:'todo',
+   subtasks:[{t:'Build QuestionDetectorAI prompt',d:false},{t:'Run detector on all document chunks post-upload',d:false},{t:'Build QuestionExtractionPipeline',d:false},{t:'Build ExtractedQuestionsReviewUI',d:false},{t:'Save to saved_questions with source:"notes" flag',d:false},{t:'Show "Found X questions" on Upload page',d:false},{t:'Bulk approve / bulk discard actions',d:false}]},
+  {id:'f8',title:'Direct Note-Question Testing',tags:['v2','easy','ui'],status:'todo',
+   subtasks:[{t:'Add "Test from my notes" toggle to session start',d:false},{t:'Filter question pool to source:"notes"',d:false},{t:'Show fallback message if no note questions exist',d:false},{t:'Add Mix mode (notes + AI blended)',d:false},{t:'Track note-question performance separately',d:false},{t:'Dashboard widget: "X notes questions ready"',d:false}]},
+  // ── V2 PLANNED (non-feature)
+  {id:'v2a',title:'Skill Profile & TAC Breakdown',tags:['v2','medium','ai'],status:'todo',
+   subtasks:[{t:'Create skill_profiles DB table',d:false},{t:'Update profile on every answered question',d:false},{t:'Build SkillProfileService',d:false},{t:'Expose via API endpoint',d:false},{t:'Display TAC breakdown on Profile page',d:false}]},
+  {id:'v2b',title:'Hint Ladder (3-Level System)',tags:['v2','medium','ui'],status:'todo',
+   subtasks:[{t:'Add hint_1/2/3 fields to question schema',d:false},{t:'Generate hints in AI question prompt',d:false},{t:'Build HintLadder component (unlock one at a time)',d:false},{t:'Track hint usage in results',d:false}]},
+  {id:'v2c',title:'Skill Heatmap',tags:['v2','medium','ui'],status:'todo',
+   subtasks:[{t:'Design heatmap grid layout',d:false},{t:'Pull skill profile data from API',d:false},{t:'Render color-coded concept grid',d:false},{t:'Click concept to start targeted session',d:false}]},
+  {id:'v2d',title:'Confidence Tracking',tags:['v2','easy','ui'],status:'backlog',
+   subtasks:[{t:'Add confidence selector to answer submission',d:false},{t:'Store confidence in attempt record',d:false},{t:'Factor into adaptive engine scoring',d:false}]},
+  // ── V3 PLANNED
+  {id:'v3a',title:'Full RAG Vector System',tags:['v3','hard','infra'],status:'backlog',
+   subtasks:[{t:'Choose vector DB (Pinecone / pgvector / Qdrant)',d:false},{t:'Build document chunking pipeline',d:false},{t:'Generate + store embeddings on upload',d:false},{t:'Build similarity search service',d:false},{t:'Integrate with explanation + question gen',d:false}]},
+  {id:'v3b',title:'Learning Path Generator',tags:['v3','hard','ai'],status:'backlog',
+   subtasks:[{t:'Build concept prerequisite graph',d:false},{t:'Create LearningPathService',d:false},{t:'Render path visually in UI',d:false},{t:'Link path nodes to study sessions',d:false}]},
+  {id:'v3c',title:'Exam Mode',tags:['v3','medium','ui'],status:'backlog',
+   subtasks:[{t:'Build ExamConfigPage',d:false},{t:'Timed exam session (no mid-session feedback)',d:false},{t:'Full ExamResultsPage with skill breakdown',d:false},{t:'Store exam in test_attempts',d:false}]},
+  // ── V4 PLANNED
+  {id:'v4a',title:'Spaced Repetition Engine',tags:['v4','hard','ai'],status:'backlog',
+   subtasks:[{t:'Implement SM-2 or FSRS algorithm',d:false},{t:'Track last_seen and due_date per concept',d:false},{t:'Surface due reviews on Dashboard',d:false},{t:'Dedicated Review Mode',d:false}]},
+  {id:'v4b',title:'Performance Prediction',tags:['v4','hard','ai'],status:'backlog',
+   subtasks:[{t:'Build ReadinessScoringModel',d:false},{t:'Train on: attempts, recency, accuracy, difficulty',d:false},{t:'Show readiness gauge on Dashboard',d:false}]},
+  {id:'v4c',title:'Gamification (XP, Streaks, Achievements)',tags:['v4','medium','ui'],status:'backlog',
+   subtasks:[{t:'Design XP point formula',d:false},{t:'Build streak tracking',d:false},{t:'Define achievement set (20+ achievements)',d:false},{t:'Build Achievements UI page',d:false},{t:'Show XP + streak in header/dashboard',d:false}]},
+  {id:'v4d',title:'Study Planner AI',tags:['v4','hard','ai'],status:'backlog',
+   subtasks:[{t:'Build user schedule preferences form',d:false},{t:'Create DailyPlannerService',d:false},{t:'AI generates daily topic recommendations',d:false},{t:'Show plan on Dashboard',d:false}]},
+];
+
+// ─── FEATURE CARD DEFINITIONS (for Features tab) ──────────────────────────
+const FEATURES = [
+  {id:'f1',num:'#1',ver:'v3',diff:'medium',color:'rgba(79,195,247,.12)',colorVar:'var(--v3)',
+   title:'External Question Sourcing',
+   desc:'Search the web for extra practice questions based on uploaded notes — questions only, not extra information. Surfaces Khan Academy, OpenStax, and similar open sources.',
+   subtasks:['Build TopicExtractor from uploaded notes','Create WebQuestionSearchService (Google/Bing Custom Search)','Build scraper/parser to extract question text from pages','AI filtering pass — classify scraped content as question/not','Deduplication check against existing question bank','Store external questions with source URL + topic tag','Add "Include web questions" toggle in study session UI','Show source attribution badge on external questions']},
+  {id:'f2',num:'#2',ver:'v2',diff:'medium',color:'rgba(108,99,255,.12)',colorVar:'var(--v2)',
+   title:'Custom Test Builder',
+   desc:'A dedicated Test Mode where the user picks exactly how many of each question type, sets a time limit, and gets a full score report with per-type and per-TAC breakdown.',
+   subtasks:['Build TestBuilderPage — number inputs per question type, topic filter, TAC toggles, time limit','Create TestConfigSchema — the config object that defines a test','Build TestGenerationService — batch-generate all questions from config','Build TestSession component — timer, progress indicator, locked answers','Build TestResultsPage — per-type scores, missed questions, retry missed','Store test attempts in test_attempts table','Link test results to skill profile (adaptive engine)']},
+  {id:'f3',num:'#3',ver:'v2',diff:'hard',color:'rgba(108,99,255,.12)',colorVar:'var(--v2)',
+   title:'Agent & Model Routing Control',
+   desc:'Lock specific AI models to specific tasks (question gen, grading, explanation, tutoring). Settings panel with per-task model dropdowns and a hard lock toggle.',
+   subtasks:['Define ModelRegistry — config file mapping task types to model names','Build ModelRouter service — all AI calls must go through router','Add logging — which model handled which task','Build ModelControlPanel in settings UI — dropdown + lock toggle per task','Persist model config in DB across sessions','Write unit tests confirming each task routes to correct model']},
+  {id:'f4',num:'#4',ver:'v2',diff:'hard',color:'rgba(108,99,255,.12)',colorVar:'var(--v2)',
+   title:'Per-Model Skills & Context Injection',
+   desc:'Each model/agent gets a custom system prompt with curriculum rules, student context, and format constraints. A ContextInjector appends live user data at runtime.',
+   subtasks:['Define SystemPromptLibrary — base prompts per role (generator, grader, explainer, tutor)','Build ContextInjector — appends skill level, recent mistakes, curriculum at runtime','Create PromptBuilder utility: basePrompt + context + taskPrompt','Version-control system prompts in DB with rollback','Build PromptTestingPanel in dev/admin UI','Document each system prompt in docs/PROMPT_LIBRARY.md']},
+  {id:'f5',num:'#5',ver:'v3',diff:'medium',color:'rgba(79,195,247,.12)',colorVar:'var(--v3)',
+   title:'Graphing Calculator',
+   desc:'Embedded interactive graphing calculator during study sessions. AI questions can auto-load function expressions. Collapses into a sidebar; full-screen on mobile.',
+   subtasks:['Evaluate libraries — Desmos API (recommended), Function Plot, Mathbox','Build GraphingCalculator React component wrapping chosen library','Add collapsible side panel / modal in StudySession','Allow AI questions to pre-load a function expression into the calc','Add "snap to question" button — loads function from active question','Mobile-friendly: full-screen calculator on small screens']},
+  {id:'f6',num:'#6',ver:'v3',diff:'hard',color:'rgba(79,195,247,.12)',colorVar:'var(--v3)',
+   title:'Math Tools + RAG-Locked Explanations',
+   desc:'Quadratic solver, algebraic simplifier, and a "no hallucination" explanation mode that pulls only from the student\'s uploaded notes via vector retrieval.',
+   subtasks:['Build QuadraticSolverComponent — a/b/c inputs, full KaTeX step-by-step working','Handle all discriminant cases (real, complex, repeated roots)','Integrate math.js for SimplifierComponent — expand, factor, combine like terms','Add sourceOnly: true flag to explanation AI prompt','Run RAG retrieval step before explanation — pull top-3 note chunks','Inject retrieved chunks as [SOURCE CONTEXT] in prompt','Add "Sourced from your notes" badge in UI for RAG explanations','Lock explanation to strict JSON schema: steps + source_quote + confidence']},
+  {id:'f7',num:'#7',ver:'v2',diff:'medium',color:'rgba(108,99,255,.12)',colorVar:'var(--v2)',
+   title:'Question Saver from Notes',
+   desc:'AI automatically detects existing questions in uploaded notes (exercises, review problems, chapter questions) and saves them to the question bank after student review.',
+   subtasks:['Build QuestionDetectorAI — classify lines as is_question, question_type, concept_tags, difficulty','Run detector over all document chunks post-upload','Build QuestionExtractionPipeline — chunk → detect → dedup → tag → store','Build ExtractedQuestionsReviewUI — approve/discard per question, edit text + tags','Save approved questions to saved_questions with source: "notes" flag','Show "Found X questions in your notes" count on Upload page','Add bulk approve / bulk discard actions']},
+  {id:'f8',num:'#8',ver:'v2',diff:'easy',color:'rgba(108,99,255,.12)',colorVar:'var(--v2)',
+   title:'Direct Note-Question Testing',
+   desc:'Option to be tested specifically on questions extracted from your own notes (Feature #7) rather than AI-generated ones. Supports mix mode and separate skill tracking.',
+   subtasks:['Add "Test from my notes" toggle to StudySession start screen','Filter question pool to source: "notes" when enabled','Show "No note questions found — upload notes first" fallback message','Add Mix mode: notes questions + AI questions blended','Track note-question performance separately in skill profile','Dashboard widget: "X questions from your notes ready to practice"']},
+];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let tasks = JSON.parse(localStorage.getItem('studio-tasks') || 'null') || JSON.parse(JSON.stringify(DEFAULT_TASKS));
+let kFilter_active = 'all';
+
+function save() { localStorage.setItem('studio-tasks', JSON.stringify(tasks)); }
+function getTask(id) { return tasks.find(t => t.id === id); }
+
+// ─── STATUS HELPERS ────────────────────────────────────────────────────────
+const STATUS_META = {
+  backlog: {label:'Backlog', color:'#5c6478'},
+  todo:    {label:'To Do',   color:'var(--accent3)'},
+  inprogress:{label:'In Progress', color:'var(--yellow)'},
+  review:  {label:'Review',  color:'var(--blue)'},
+  done:    {label:'Done',    color:'var(--green)'},
+};
+
+// ─── HEADER STATS ──────────────────────────────────────────────────────────
+function updateHeaderStats() {
+  document.getElementById('hs-total').textContent = tasks.length;
+  document.getElementById('hs-done').textContent = tasks.filter(t=>t.status==='done').length;
+  document.getElementById('hs-wip').textContent = tasks.filter(t=>t.status==='inprogress').length;
+  const allSubs = tasks.reduce((a,t)=>a+(t.subtasks||[]).length,0);
+  const doneSubs = tasks.reduce((a,t)=>a+(t.subtasks||[]).filter(s=>s.d).length,0);
+  document.getElementById('ov-subtasks').textContent = allSubs;
+  document.getElementById('ov-done').textContent = doneSubs;
+}
+
+// ─── TAB SWITCHING ─────────────────────────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.ntab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  const map = {overview:0,features:1,roadmap:2,build:3,kanban:4};
+  document.querySelectorAll('.ntab')[map[id]].classList.add('active');
+}
+
+// ─── FEATURES TAB ──────────────────────────────────────────────────────────
+function renderFeatures() {
+  const grid = document.getElementById('features-grid');
+  grid.innerHTML = '';
+  FEATURES.forEach(f => {
+    const task = getTask(f.id);
+    const status = task ? task.status : 'backlog';
+    const subs = task ? task.subtasks : f.subtasks.map(t=>({t,d:false}));
+    const done = subs.filter(s=>s.d).length;
+    const total = subs.length;
+    const pct = total ? Math.round(done/total*100) : 0;
+
+    const card = document.createElement('div');
+    card.className = 'fcard';
+    card.dataset.version = f.ver;
+    card.dataset.diff = f.diff;
+
+    card.innerHTML = `
+      <div class="fcard-top">
+        <div class="fnum" style="background:${f.color};color:${f.colorVar}">${f.num}</div>
+        <div class="fbadges">
+          <span class="fbadge ${f.ver}">${f.ver.toUpperCase()}</span>
+          <span class="fbadge ${f.diff}">${f.diff.charAt(0).toUpperCase()+f.diff.slice(1)}</span>
+        </div>
+      </div>
+      <h3>${f.title}</h3>
+      <p class="fdesc">${f.desc}</p>
+      <ul class="subtasks" id="fst-${f.id}">
+        ${subs.map((s,i)=>`<li class="stask${s.d?' done':''}" onclick="toggleFeatureSub('${f.id}',${i},this)"><div class="chk"></div><span>${s.t}</span></li>`).join('')}
+      </ul>
+      <div class="fcard-footer">
+        <div class="fprog">
+          <div class="fprog-bar"><div class="fprog-fill" id="fpf-${f.id}" style="width:${pct}%"></div></div>
+          <span id="fpc-${f.id}">${done}/${total}</span>
+        </div>
+        <select class="status-sel s-${status}" id="fss-${f.id}" onchange="updateFeatureStatus('${f.id}',this)">
+          <option value="backlog"${status==='backlog'?' selected':''}>Backlog</option>
+          <option value="todo"${status==='todo'?' selected':''}>To Do</option>
+          <option value="inprogress"${status==='inprogress'?' selected':''}>In Progress</option>
+          <option value="review"${status==='review'?' selected':''}>Review</option>
+          <option value="done"${status==='done'?' selected':''}>Done</option>
+        </select>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function toggleFeatureSub(fid, idx, el) {
+  const task = getTask(fid);
+  if (!task) return;
+  task.subtasks[idx].d = !task.subtasks[idx].d;
+  el.classList.toggle('done');
+  save();
+  const done = task.subtasks.filter(s=>s.d).length;
+  const total = task.subtasks.length;
+  const pct = Math.round(done/total*100);
+  document.getElementById('fpf-'+fid).style.width = pct+'%';
+  document.getElementById('fpc-'+fid).textContent = done+'/'+total;
+  updateHeaderStats();
+  renderKanban();
+}
+
+function updateFeatureStatus(fid, sel) {
+  const task = getTask(fid);
+  if (task) { task.status = sel.value; save(); }
+  sel.className = 'status-sel s-'+sel.value;
+  updateHeaderStats();
+  renderKanban();
+}
+
+function filterFeatures(f, btn) {
+  document.querySelectorAll('.filter-bar .fbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.fcard').forEach(card=>{
+    card.style.display=(f==='all'||card.dataset.version===f||card.dataset.diff===f)?'':'none';
+  });
+}
+
+// ─── KANBAN LIST TAB ───────────────────────────────────────────────────────
+const GROUP_ORDER = ['inprogress','todo','review','backlog','done'];
+
+function renderKanban() {
+  const list = document.getElementById('kanban-list');
+  list.innerHTML = '';
+  GROUP_ORDER.forEach(status => {
+    const filtered = tasks.filter(t => t.status === status && matchKFilter(t));
+    if (filtered.length === 0) return;
+    const meta = STATUS_META[status];
+    const grp = document.createElement('div');
+    grp.className = 'kbn-group';
+    grp.innerHTML = `
+      <div class="kbn-group-hdr" onclick="toggleGroup(this)">
+        <div class="kbn-group-dot" style="background:${meta.color}"></div>
+        <div class="kbn-group-name">${meta.label}</div>
+        <div class="kbn-group-count">${filtered.length}</div>
+        <div class="kbn-group-toggle">▶</div>
+      </div>
+      <div class="task-list" id="grp-${status}"></div>`;
+    list.appendChild(grp);
+    const tlist = grp.querySelector('.task-list');
+    filtered.forEach(task => tlist.appendChild(buildTaskRow(task)));
+  });
+  if (list.innerHTML === '') {
+    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:40px;font-size:0.85rem">No tasks match this filter.</div>';
+  }
+  updateHeaderStats();
+}
+
+function matchKFilter(task) {
+  if (kFilter_active === 'all') return true;
+  return task.tags && task.tags.includes(kFilter_active);
+}
+
+function buildTaskRow(task) {
+  const subs = task.subtasks || [];
+  const done = subs.filter(s=>s.d).length;
+  const total = subs.length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  const row = document.createElement('div');
+  row.className = 'task-row';
+  row.innerHTML = `
+    <div class="task-main" onclick="toggleRow('${task.id}',this)">
+      <div class="task-expand" id="exp-${task.id}">▶</div>
+      <div class="task-title">${task.title}</div>
+      <div class="task-tags">${task.tags.map(tg=>`<span class="ttag ${tg}">${tg}</span>`).join('')}</div>
+      ${total>0?`<div class="task-prog"><div class="task-prog-bar"><div class="task-prog-fill" style="width:${pct}%"></div></div>${done}/${total}</div>`:''}
+      <select class="task-status-sel" onclick="e=>e.stopPropagation()" onchange="updateTaskStatus('${task.id}',this)">
+        <option value="backlog"${task.status==='backlog'?' selected':''}>Backlog</option>
+        <option value="todo"${task.status==='todo'?' selected':''}>To Do</option>
+        <option value="inprogress"${task.status==='inprogress'?' selected':''}>In Progress</option>
+        <option value="review"${task.status==='review'?' selected':''}>Review</option>
+        <option value="done"${task.status==='done'?' selected':''}>Done</option>
+      </select>
+    </div>
+    <div class="task-subtasks" id="subs-${task.id}">
+      ${subs.map((s,i)=>`<div class="tstask${s.d?' done':''}" onclick="toggleSub('${task.id}',${i},this)"><div class="tchk"></div><div class="ttxt">${s.t}</div></div>`).join('')}
+    </div>`;
+  return row;
+}
+
+function toggleRow(id, mainEl) {
+  const subsEl = document.getElementById('subs-'+id);
+  const expEl = document.getElementById('exp-'+id);
+  if (!subsEl || !(document.getElementById('subs-'+id).innerHTML.trim())) return;
+  const isOpen = subsEl.classList.contains('open');
+  subsEl.classList.toggle('open',!isOpen);
+  expEl.classList.toggle('open',!isOpen);
+}
+
+function toggleSub(tid, idx, el) {
+  const task = getTask(tid);
+  if (!task || !task.subtasks[idx]) return;
+  task.subtasks[idx].d = !task.subtasks[idx].d;
+  el.classList.toggle('done');
+  save();
+  updateHeaderStats();
+  // update progress in same row
+  const subs = task.subtasks;
+  const done = subs.filter(s=>s.d).length;
+  const total = subs.length;
+  const pct = Math.round(done/total*100);
+  const mainEl = el.closest('.task-row').querySelector('.task-prog-fill');
+  const cntEl = el.closest('.task-row').querySelector('.task-prog');
+  if (mainEl) mainEl.style.width = pct+'%';
+  if (cntEl) cntEl.lastChild.textContent = done+'/'+total;
+  // sync feature card if applicable
+  if (document.getElementById('fpf-'+tid)) {
+    document.getElementById('fpf-'+tid).style.width = pct+'%';
+    document.getElementById('fpc-'+tid).textContent = done+'/'+total;
+    const si = document.querySelectorAll('#fst-'+tid+' .stask');
+    if (si[idx]) si[idx].classList.toggle('done', task.subtasks[idx].d);
+  }
+}
+
+function updateTaskStatus(tid, sel) {
+  const task = getTask(tid);
+  if (task) { task.status = sel.value; save(); }
+  updateHeaderStats();
+  // sync feature card dropdown if present
+  const fss = document.getElementById('fss-'+tid);
+  if (fss) { fss.value = sel.value; fss.className = 'status-sel s-'+sel.value; }
+  // re-render kanban to move to correct group
+  setTimeout(() => renderKanban(), 50);
+}
+
+function toggleGroup(hdr) {
+  const list = hdr.nextElementSibling;
+  const toggle = hdr.querySelector('.kbn-group-toggle');
+  const hidden = list.style.display === 'none';
+  list.style.display = hidden ? '' : 'none';
+  toggle.classList.toggle('collapsed', !hidden);
+}
+
+function kFilter(f, btn) {
+  kFilter_active = f;
+  document.querySelectorAll('.kfbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderKanban();
+}
+
+// ─── ADD TASK ──────────────────────────────────────────────────────────────
+function openAddModal() { document.getElementById('add-overlay').classList.add('open'); }
+function closeModal() { document.getElementById('add-overlay').classList.remove('open'); }
+function overlayClose(e) { if (e.target===e.currentTarget) closeModal(); }
+function addTask() {
+  const title = document.getElementById('new-title').value.trim();
+  if (!title) { document.getElementById('new-title').focus(); return; }
+  const t = {
+    id:'t'+Date.now(), title,
+    tags:[document.getElementById('new-version').value, document.getElementById('new-diff').value, document.getElementById('new-cat').value],
+    status:document.getElementById('new-status').value,
+    subtasks:[]
+  };
+  tasks.unshift(t);
+  save();
+  renderKanban();
+  closeModal();
+  document.getElementById('new-title').value='';
+  document.getElementById('new-desc').value='';
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────
+renderFeatures();
+renderKanban();
+updateHeaderStats();
+</script>
+</body>
+</html>

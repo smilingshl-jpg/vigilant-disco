@@ -65,4 +65,37 @@ async function updateSubject(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { uploadDoc, list, status, remove, updateSubject };
+async function getSignedUrl(req, res, next) {
+  try {
+    const supabase = require('../config/supabase');
+    const { supabaseAdmin } = require('../config/supabase');
+    const { data: doc, error } = await supabase
+      .from('documents')
+      .select('storage_path')
+      .eq('id', req.params.id)
+      .eq('user_id', req.user.id)
+      .single();
+    if (error || !doc?.storage_path) return res.status(404).json({ error: 'File not found in storage' });
+    const { data, error: urlErr } = await supabaseAdmin.storage
+      .from('documents')
+      .createSignedUrl(doc.storage_path, 3600);
+    if (urlErr) return res.status(500).json({ error: 'Could not generate URL' });
+    res.json({ url: data.signedUrl });
+  } catch (err) { next(err); }
+}
+
+async function getContent(req, res, next) {
+  try {
+    const supabase = require('../config/supabase');
+    const { data, error } = await supabase
+      .from('documents')
+      .select('id, file_name, subject, text_content, created_at')
+      .eq('id', req.params.id)
+      .eq('user_id', req.user.id)
+      .single();
+    if (error || !data) return res.status(404).json({ error: 'Document not found' });
+    res.json({ document: data });
+  } catch (err) { next(err); }
+}
+
+module.exports = { uploadDoc, list, status, remove, updateSubject, getContent, getSignedUrl };

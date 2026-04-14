@@ -9,8 +9,12 @@ CREATE TABLE IF NOT EXISTS users (
   email         VARCHAR(255) UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
   name          VARCHAR(100) NOT NULL,
+  approved      BOOLEAN NOT NULL DEFAULT false,
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- MIGRATION: run this if the table already exists
+-- ALTER TABLE users ADD COLUMN IF NOT EXISTS approved BOOLEAN NOT NULL DEFAULT false;
 
 -- DOCUMENTS
 CREATE TABLE IF NOT EXISTS documents (
@@ -22,8 +26,12 @@ CREATE TABLE IF NOT EXISTS documents (
   status        VARCHAR(20) DEFAULT 'pending',
   error_message TEXT,
   subject       VARCHAR(100),
+  storage_path  VARCHAR(500),
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- MIGRATION: run this if the table already exists
+-- ALTER TABLE documents ADD COLUMN IF NOT EXISTS storage_path VARCHAR(500);
 
 -- CONCEPTS
 CREATE TABLE IF NOT EXISTS concepts (
@@ -50,8 +58,12 @@ CREATE TABLE IF NOT EXISTS questions (
   question_type VARCHAR(20) NOT NULL DEFAULT 'short_answer',
   options       JSONB,
   correct_option CHAR(1),
+  source        VARCHAR(20) NOT NULL DEFAULT 'generated' CHECK (source IN ('generated','extracted')),
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- MIGRATION: run this if the table already exists
+-- ALTER TABLE questions ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT 'generated' CHECK (source IN ('generated','extracted'));
 
 -- ATTEMPTS
 CREATE TABLE IF NOT EXISTS attempts (

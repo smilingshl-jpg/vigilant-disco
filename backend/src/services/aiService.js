@@ -4,16 +4,16 @@ const { createWorker } = require('tesseract.js');
 // ── Model selection (can be changed at runtime via /ai/set-model) ─────────────
 const AVAILABLE_MODELS = [
   // Gemini 3 series
-  { id: 'gemini-3.1-pro-preview',        label: 'Gemini 3.1 Pro (Preview)'        },
-  { id: 'gemini-3-flash-preview',        label: 'Gemini 3 Flash (Preview)'        },
+  { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro (Preview)' },
+  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash (Preview)' },
   { id: 'gemini-3.1-flash-lite-preview', label: 'Gemini 3.1 Flash Lite (Preview)' },
   // Gemini 2.5 series
-  { id: 'gemini-2.5-pro',                label: 'Gemini 2.5 Pro'                  },
-  { id: 'gemini-2.5-flash',              label: 'Gemini 2.5 Flash'                },
-  { id: 'gemini-2.5-flash-lite',         label: 'Gemini 2.5 Flash Lite'           },
+  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
   // Gemini 2.0 series
-  { id: 'gemini-2.0-flash',              label: 'Gemini 2.0 Flash'                },
-  { id: 'gemini-2.0-flash-lite',         label: 'Gemini 2.0 Flash Lite'           },
+  { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
+  { id: 'gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite' },
 ];
 let activeModel = 'gemini-2.5-flash-lite';
 function setModel(id) {
@@ -22,6 +22,46 @@ function setModel(id) {
 }
 function getModel() { return activeModel; }
 function getAvailableModels() { return AVAILABLE_MODELS; }
+
+// ── Per-role model assignments ────────────────────────────────────────────────
+const ROLE_MODELS = {
+  grading: 'gemini-3.1-flash-lite-preview',
+  question: 'gemini-2.5-flash-lite',
+  extraction: 'gemini-2.5-flash',
+  studyPlan: 'gemini-2.5-flash',
+  chat: 'gemini-3-flash-preview',
+  explanation: 'gemini-3.1-pro-preview',
+};
+
+// ── Fallback chain: if primary model quota-exhausts, try these in order ───────
+const MODEL_FALLBACKS = {
+  'gemini-3.1-pro-preview':       ['gemini-2.5-pro',       'gemini-2.5-flash',    'gemini-2.0-flash'],
+  'gemini-3-flash-preview':       ['gemini-2.5-flash',     'gemini-2.0-flash'],
+  'gemini-3.1-flash-lite-preview':['gemini-2.5-flash-lite','gemini-2.0-flash-lite','gemini-2.0-flash'],
+  'gemini-2.5-pro':               ['gemini-2.5-flash',     'gemini-2.0-flash'],
+  'gemini-2.5-flash':             ['gemini-2.0-flash',     'gemini-2.0-flash-lite'],
+  'gemini-2.5-flash-lite':        ['gemini-2.0-flash-lite','gemini-2.0-flash'],
+  'gemini-2.0-flash':             ['gemini-2.0-flash-lite'],
+  'gemini-2.0-flash-lite':        [],
+};
+
+// Wraps a fn-factory(model) with automatic model fallback on quota exhaustion
+const QUOTA_ERR = 'quota exceeded';
+async function withModelFallback(primaryModel, fnFactory) {
+  const chain = [primaryModel, ...(MODEL_FALLBACKS[primaryModel] || [])];
+  for (let m = 0; m < chain.length; m++) {
+    const model = chain[m];
+    try {
+      return await withRetry(fnFactory(model));
+    } catch (err) {
+      if (err.message.includes(QUOTA_ERR) && m < chain.length - 1) {
+        console.warn(`[AI] ${model} quota exhausted — falling back to ${chain[m + 1]}`);
+        continue;
+      }
+      throw err;
+    }
+  }
+}
 
 // ── Defensive JSON parse ──────────────────────────────────────────────────────
 function parseJSON(text) {
@@ -33,7 +73,8 @@ function parseJSON(text) {
 }
 
 // ── Retry wrapper — auto-rotates API key on quota errors ─────────────────────
-async function withRetry(fn, retries = 3) {
+async function withRetry(fn, retries = 3, maxRotations = 5) {
+  let rotations = 0;
   for (let i = 0; i < retries; i++) {
     try { return await fn(); }
     catch (err) {
@@ -44,33 +85,35 @@ async function withRetry(fn, retries = 3) {
       const isDaily = msg.includes('PerDay');
       const isRetryable = (isQuota || msg.includes('503') || msg.includes('500'));
 
-      // On quota/rate-limit: try rotating to next key first
-      if (isQuota && keyManager.rotate()) {
+      if (isQuota && rotations < maxRotations && keyManager.rotate()) {
         console.warn('[AI] Quota hit — rotated to next API key, retrying immediately');
-        continue; // retry with new key without sleeping
+        rotations++;
+        i--; // don't count rotation against retries
+        continue;
       }
-      if (isDaily && !keyManager.rotate()) throw new Error(
-        'All Gemini API keys exhausted for today. Add more keys (GEMINI_API_KEY_2, GEMINI_API_KEY_3) or wait until tomorrow.'
+      if (isQuota || isDaily) throw new Error(
+        'All Gemini API keys quota exceeded. Add more keys (GEMINI_API_KEY_2, GEMINI_API_KEY_3) or wait until tomorrow.'
       );
       if (!isRetryable || i === retries - 1) throw err;
       await new Promise(r => setTimeout(r, waitSec * 1000));
     }
   }
+  throw new Error('All retry attempts exhausted without a successful response');
 }
 
 // ── Helper: model for plain-text responses ────────────────────────────────────
-function textModel(systemInstruction, temperature = 0.4) {
+function textModel(systemInstruction, temperature = 0.4, model = activeModel) {
   return genAI.getGenerativeModel({
-    model: activeModel,
+    model,
     systemInstruction,
     generationConfig: { temperature },
   });
 }
 
 // ── Helper: model that returns JSON ──────────────────────────────────────────
-function jsonModel(systemInstruction, temperature = 0.3) {
+function jsonModel(systemInstruction, temperature = 0.3, model = activeModel) {
   return genAI.getGenerativeModel({
-    model: activeModel,
+    model,
     systemInstruction,
     generationConfig: { temperature, responseMimeType: 'application/json' },
   });
@@ -78,31 +121,59 @@ function jsonModel(systemInstruction, temperature = 0.3) {
 
 // ── CONCEPT EXTRACTION ────────────────────────────────────────────────────────
 async function extractConcepts(text) {
-  return withRetry(async () => {
+  return withModelFallback(ROLE_MODELS.extraction, (model) => async () => {
     const truncated = text.slice(0, 12000);
+    const m = jsonModel(
+      `You are an expert curriculum designer. Analyse the provided study material and extract every distinct, learnable concept it contains.
 
-    const model = jsonModel(
-      `You are an educational content analyser. Extract ALL distinct concepts, topics, and themes from the study material provided.
-Return ONLY valid JSON in this exact shape: {"concepts": [{"name": "string", "difficulty": 1}]}
+Output ONLY valid JSON matching this exact schema:
+{"concepts": [{"name": "string", "difficulty": 1}]}
+
 Rules:
-- Extract every specific, learnable topic the material covers (aim for 5-20 concepts)
-- Each concept name must be specific and meaningful (e.g. "Newton's Second Law", not "Physics")
-- Difficulty: 1=introductory, 3=intermediate, 5=advanced
-- If the material genuinely contains no learnable content, return {"concepts": []}`
+- Each concept name must be a specific, testable topic (e.g. "Newton's Second Law", not "Forces")
+- Granularity: one concept per idea — do not bundle multiple topics into one name
+- Difficulty: 1=foundational, 2=introductory, 3=intermediate, 4=advanced, 5=expert
+- Aim for 5–20 concepts; include ALL distinct topics, not just the most prominent ones
+- If the material has no learnable content, return {"concepts": []}
+- Do not include meta-topics like "Introduction", "Summary", or "Overview"`,
+      0.2, model
     );
-
-    const result = await model.generateContent(`Study material:\n\n${truncated}`);
+    const result = await m.generateContent(`Study material:\n\n${truncated}`);
     const parsed = parseJSON(result.response.text());
-
-    if (!parsed?.concepts || !Array.isArray(parsed.concepts)) {
-      throw new Error('Concept extraction returned invalid format');
-    }
-
+    if (!parsed?.concepts || !Array.isArray(parsed.concepts)) throw new Error('Concept extraction returned invalid format');
     return parsed.concepts;
   });
 }
 
-// ── LOCAL OCR via tesseract.js (replaces Gemini Vision for images) ────────────
+// ── QUESTION EXTRACTION FROM NOTES ───────────────────────────────────────────
+// Finds questions EXPLICITLY written in the uploaded material — no generation.
+async function extractQuestions(text, conceptNames) {
+  return withModelFallback(ROLE_MODELS.extraction, (model) => async () => {
+    const m = jsonModel(
+      `You extract exam questions and practice problems that are explicitly written in study material.
+
+Output ONLY valid JSON:
+{"questions": [{"concept":"string","text":"string","answer":"string","explanation":"string","hint":"string","difficulty":1,"tac_type":"K","question_type":"short_answer"}]}
+
+Strict rules — follow exactly:
+- ONLY include questions that are literally present in the text (e.g. numbered problems, "Q:", "Exercise:", "Find...", "Calculate...", "Explain...", "Prove...", "Show that...")
+- Copy the question text EXACTLY as it appears — do not paraphrase or reword
+- Do NOT invent answers, explanations or hints — only include what the text provides; leave as empty string "" if not present
+- concept must be one of the provided concept names — pick the closest match
+- tac_type: K=recall/definition, A=apply to scenario, T=multi-step reasoning, C=explain/communicate
+- question_type: short_answer, mcq, written, or multi_step
+- difficulty: 1–5 based on complexity in the material
+- If no explicit questions exist, return {"questions": []}`,
+      0.0, model
+    );
+    const conceptList = conceptNames.slice(0, 20).join(', ');
+    const result = await m.generateContent(`Concepts: ${conceptList}\n\nStudy material:\n${text.slice(0, 12000)}`);
+    const parsed = parseJSON(result.response.text());
+    return Array.isArray(parsed?.questions) ? parsed.questions : [];
+  });
+}
+
+// ── LOCAL OCR via tesseract.js ────────────────────────────────────────────────
 async function extractTextFromImage(buffer, mimeType) {
   const worker = await createWorker('eng');
   try {
@@ -115,50 +186,48 @@ async function extractTextFromImage(buffer, mimeType) {
 
 // ── QUESTION GENERATION ───────────────────────────────────────────────────────
 async function generateQuestion(concept, difficulty, tacType, context = '', questionType = 'short_answer') {
-  return withRetry(async () => {
-    const TAC_POOL = ['K', 'A', 'T', 'C'];
-    const resolvedTac = tacType === 'M'
-      ? TAC_POOL[Math.floor(Math.random() * TAC_POOL.length)]
-      : (tacType || 'K');
+  const TAC_POOL = ['K', 'A', 'T', 'C'];
+  const resolvedTac = tacType === 'M' ? TAC_POOL[Math.floor(Math.random() * TAC_POOL.length)] : (tacType || 'K');
+  const defaultByTac = { K: 'mcq', A: 'short_answer', T: 'multi_step', C: 'written' };
+  const TYPE_POOL = ['short_answer', 'mcq', 'written', 'multi_step'];
+  const resolvedType = questionType === 'mixed' ? TYPE_POOL[Math.floor(Math.random() * TYPE_POOL.length)] : (questionType || defaultByTac[resolvedTac] || 'short_answer');
 
-    // If no question type specified, pick natural type for the TAC
-    const defaultByTac = { K: 'mcq', A: 'short_answer', T: 'multi_step', C: 'written' };
-    const TYPE_POOL = ['short_answer', 'mcq', 'written', 'multi_step'];
-    const resolvedType = questionType === 'mixed'
-      ? TYPE_POOL[Math.floor(Math.random() * TYPE_POOL.length)]
-      : (questionType || defaultByTac[resolvedTac] || 'short_answer');
+  const tacInstructions = {
+    K: 'a Knowledge & Understanding question — routine and procedural, exactly like worked examples from class notes. Test recall of facts, terminology, definitions, or standard step-by-step procedures (e.g. solve a linear inequality, perform long division, list properties of a concept). No tricks, no novel context — the student should recognise the procedure immediately.',
+    T: 'a Thinking question — non-routine and multi-step. The student must devise a plan, combine multiple concepts, and reason creatively. Examples: form a conjecture from a pattern, translate a complex word problem into an equation and solve it, identify restrictions on a domain, work backwards from a result. The problem should NOT look like a textbook example.',
+    A: 'an Application question — take a concept the student knows and apply it to a new real-world scenario they have not seen before. The scenario should be concrete and grounded (e.g. use a rational function to model a physical situation, apply a geometric proportion to a design problem, use a profit/cost function in an economics context). The student must recognise which concept applies and transfer it.',
+    C: 'a Communication question — assess how clearly and precisely the student can explain mathematical reasoning, use correct notation, and compare or justify ideas. Examples: explain what a result means in plain language, compare two graphs using specific mathematical terminology, justify a step in a solution, represent a solution using a required format such as an interval chart or number line with all notation clearly shown.',
+  };
+  const typeInstructions = {
+    mcq: 'Generate 4 plausible answer options (A/B/C/D) where only one is correct. JSON shape: {"text":"...","options":{"A":"...","B":"...","C":"...","D":"..."},"correct_option":"B","answer":"full correct answer","explanation":"step-by-step","hint":"..."}',
+    short_answer: 'JSON shape: {"text":"...","answer":"correct answer","explanation":"step-by-step solution","hint":"one helpful hint"}',
+    written: 'This is an open-ended communication question. Evaluate on reasoning quality, not exactness. JSON shape: {"text":"...","answer":"model answer showing good reasoning","explanation":"what makes a strong response","hint":"one helpful hint"}',
+    multi_step: 'Break the problem into numbered steps. JSON shape: {"text":"...","answer":"final answer","explanation":"1. First step\\n2. Second step\\n3. Third step","hint":"one helpful hint"}',
+  };
+  const difficultyDesc = ['', 'very easy (introductory)', 'easy', 'medium', 'hard', 'very hard (expert level)'][difficulty] || 'medium';
 
-    const tacInstructions = {
-      K: 'a Knowledge & Understanding question — routine and procedural, exactly like worked examples from class notes. Test recall of facts, terminology, definitions, or standard step-by-step procedures (e.g. solve a linear inequality, perform long division, list properties of a concept). No tricks, no novel context — the student should recognise the procedure immediately.',
-      T: 'a Thinking question — non-routine and multi-step. The student must devise a plan, combine multiple concepts, and reason creatively. Examples: form a conjecture from a pattern, translate a complex word problem into an equation and solve it, identify restrictions on a domain, work backwards from a result. The problem should NOT look like a textbook example.',
-      A: 'an Application question — take a concept the student knows and apply it to a new real-world scenario they have not seen before. The scenario should be concrete and grounded (e.g. use a rational function to model a physical situation, apply a geometric proportion to a design problem, use a profit/cost function in an economics context). The student must recognise which concept applies and transfer it.',
-      C: 'a Communication question — assess how clearly and precisely the student can explain mathematical reasoning, use correct notation, and compare or justify ideas. Examples: explain what a result means in plain language, compare two graphs using specific mathematical terminology, justify a step in a solution, represent a solution using a required format such as an interval chart or number line with all notation clearly shown.',
-    };
+  return withModelFallback(ROLE_MODELS.question, (model) => async () => {
+    const m = jsonModel(
+      `You are an expert examiner. Create a single exam-quality question and return ONLY valid JSON.
 
-    const typeInstructions = {
-      mcq: 'Generate 4 plausible answer options (A/B/C/D) where only one is correct. JSON shape: {"text":"...","options":{"A":"...","B":"...","C":"...","D":"..."},"correct_option":"B","answer":"full correct answer","explanation":"step-by-step","hint":"..."}',
-      short_answer: 'JSON shape: {"text":"...","answer":"correct answer","explanation":"step-by-step solution","hint":"one helpful hint"}',
-      written: 'This is an open-ended communication question. Evaluate on reasoning quality, not exactness. JSON shape: {"text":"...","answer":"model answer showing good reasoning","explanation":"what makes a strong response","hint":"one helpful hint"}',
-      multi_step: 'Break the problem into numbered steps. JSON shape: {"text":"...","answer":"final answer","explanation":"1. First step\\n2. Second step\\n3. Third step","hint":"one helpful hint"}',
-    };
-
-    const difficultyDesc = ['', 'very easy (introductory)', 'easy', 'medium', 'hard', 'very hard (expert level)'][difficulty] || 'medium';
-
-    const model = jsonModel(
-      `You are an expert teacher creating exam questions. Always return valid JSON.
 ${typeInstructions[resolvedType] || typeInstructions.short_answer}
-Rules: Be precise. Explanation must be detailed enough that a student understands every step.
-Use LaTeX notation for all mathematical expressions: $...$ for inline math, $$...$$ for block equations.`,
-      0.7
-    );
 
-    const result = await model.generateContent(
+Quality rules:
+- The question text must NOT simply restate the concept name — it must require actual thinking
+- Explanation must walk through every reasoning step a student needs to understand the answer
+- Hint must be a single actionable clue (not the answer itself)
+- For multi_step: number each step in the explanation (1. ... 2. ... 3. ...)
+- For written: model answer should demonstrate strong reasoning, not just a list of facts
+- Use LaTeX for ALL maths: $...$ for inline, $$...$$ for display equations
+- Never generate trick questions or ambiguous phrasing`,
+      0.7, model
+    );
+    const result = await m.generateContent(
       `Create ${tacInstructions[resolvedTac]} about the concept: "${concept}".
 Question format: ${resolvedType}.
 Difficulty: ${difficultyDesc} (${difficulty}/5).
 ${context ? `Context from study material:\n${context.slice(0, 2000)}` : ''}`
     );
-
     const parsed = parseJSON(result.response.text());
     return {
       text: parsed.text,
@@ -189,24 +258,33 @@ async function gradeAnswer(questionText, correctAnswer, studentAnswer, questionT
   }
 
   const rubricExtra = questionType === 'written'
-    ? 'This is a communication question. Evaluate on reasoning quality, use of correct terminology, and clarity of explanation. Award partial credit generously for good reasoning.'
+    ? 'For communication/written questions: award partial credit generously for sound reasoning even if terminology is imperfect.'
     : '';
 
-  return withRetry(async () => {
-    const model = jsonModel(
-      `You are a strict but fair academic grader. Grade student answers and return JSON.
-JSON shape: {"score": 0, "correct": false, "feedback": "detailed feedback explaining what was right and wrong", "hint": "one specific hint for improvement"}
-Score guide: 90-100=excellent, 70-89=good, 50-69=partial, 0-49=incorrect.
-correct=true only if score >= 70.
-Use LaTeX notation for all mathematical expressions: $...$ for inline math, $$...$$ for block equations.
-${rubricExtra}`,
-      0.2
-    );
+  return withModelFallback(ROLE_MODELS.grading, (model) => async () => {
+    const m = jsonModel(
+      `You are a strict but fair academic grader. Evaluate the student's answer and return ONLY valid JSON.
 
-    const result = await model.generateContent(
+Output schema: {"score": 0, "correct": false, "feedback": "string", "hint": "string"}
+
+Scoring rubric:
+- 90–100: Complete, accurate, well-reasoned answer
+- 70–89: Mostly correct with minor gaps or imprecision
+- 50–69: Partially correct — key idea present but incomplete or contains errors
+- 20–49: Attempt made but fundamentally incorrect
+- 0–19: Off-topic, no attempt, or completely wrong
+
+Rules:
+- correct = true only when score >= 70
+- feedback must explain specifically what was right and what was wrong (2–4 sentences)
+- hint must give one concrete next step the student should take — never reveal the full answer
+- Use LaTeX for maths in feedback: $...$ inline, $$...$$ display
+${rubricExtra}`,
+      0.1, model
+    );
+    const result = await m.generateContent(
       `Question: ${questionText}\n\nCorrect answer: ${correctAnswer}\n\nStudent's answer: ${studentAnswer}\n\nGrade this response.`
     );
-
     const parsed = parseJSON(result.response.text());
     return {
       score: Math.max(0, Math.min(100, Math.round(parsed.score))),
@@ -219,65 +297,81 @@ ${rubricExtra}`,
 
 // ── CONCEPT EXPLANATION ───────────────────────────────────────────────────────
 async function explainConcept(concept, context = '') {
-  return withRetry(async () => {
-    const model = textModel(
-      'You are a patient, brilliant tutor. Explain concepts clearly with examples. Use plain language. Include a real-world analogy. Use LaTeX notation for all mathematical expressions: $...$ for inline math, $$...$$ for block equations.',
-      0.5
-    );
+  return withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
+    const m = textModel(
+      `You are a helpful tutor. Explain concepts simply and clearly so any student can follow along.
 
-    const result = await model.generateContent(
+Always use this structure:
+1. WHAT IT IS — one or two plain sentences defining the concept
+2. THINK OF IT LIKE — a simple everyday analogy
+3. EXAMPLE — a short, concrete worked example
+4. REMEMBER — the single most important point in one sentence
+
+Rules:
+- Use plain language — avoid jargon unless you define it immediately
+- Be direct: get to the point, don't pad with filler
+- Use LaTeX for maths: $...$ inline, $$...$$ display
+- If there's a common mistake students make, mention it briefly`,
+      0.5, model
+    );
+    const result = await m.generateContent(
       `Explain "${concept}" thoroughly.${context ? ` Context: ${context.slice(0, 1000)}` : ''}`
     );
-
     return result.response.text();
   });
 }
 
 // ── AI TUTOR CHAT ─────────────────────────────────────────────────────────────
 async function chat(messages) {
-  return withRetry(async () => {
-    const model = genAI.getGenerativeModel({
-      model: activeModel,
-      systemInstruction: 'You are an encouraging, knowledgeable study tutor. Help students understand concepts without giving away exam answers directly. Ask guiding questions when appropriate.',
+  return withModelFallback(ROLE_MODELS.chat, (modelId) => async () => {
+    const m = genAI.getGenerativeModel({
+      model: modelId,
+      systemInstruction: `You are a friendly, knowledgeable study tutor. Help students understand — not just get the right answer.
+
+Rules:
+- Keep replies short and focused — don't dump everything at once
+- Ask a guiding question first to help the student think it through; if they're still stuck, explain it clearly
+- When a student is wrong, tell them directly but kindly and explain why
+- Use LaTeX for maths: $...$ inline, $$...$$ display`,
       generationConfig: { temperature: 0.6 },
     });
-
-    const history = messages.slice(0, -1).map((m) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }],
+    const history = messages.slice(0, -1).map((msg) => ({
+      role: msg.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: msg.content }],
     }));
-
-    const chatSession = model.startChat({ history });
+    const chatSession = m.startChat({ history });
     const lastMessage = messages[messages.length - 1].content;
     const result = await chatSession.sendMessage(lastMessage);
-
     return result.response.text();
   });
 }
 
 // ── STUDY PLAN GENERATION ─────────────────────────────────────────────────────
 async function generateStudyPlan(concepts) {
-  // concepts: [{name, avg_score, difficulty_level, attempt_count}]
-  return withRetry(async () => {
-    const model = jsonModel(
-      `You are a personalized academic coach. Given a student's performance data, create a prioritized study plan.
-Return ONLY valid JSON: {"plan": [{"concept":"string","reason":"1 sentence why to study this now","suggestedTac":"K"|"A"|"T"|"C","suggestedDifficulty":1}]}
-Rules:
-- Prioritize concepts with low avg_score (below 50 = urgent, 50-70 = review, above 70 = refresh)
-- suggestedTac: weak concepts → "K" (build recall first), mid → "A", strong → "T"
-- suggestedDifficulty: match to their current level, bump up 1 if score > 70
-- Return at most 5 items. Keep reasons short and motivating.`
-    );
+  return withModelFallback(ROLE_MODELS.studyPlan, (model) => async () => {
+    const m = jsonModel(
+      `You are a personalized academic coach. Analyse the student's performance data and create a prioritized study plan.
 
+Output ONLY valid JSON:
+{"plan": [{"concept":"string","reason":"string","suggestedTac":"K","suggestedDifficulty":1}]}
+
+Prioritization rules:
+- Score < 40: URGENT — study first; TAC=K, difficulty = max(1, current level - 1)
+- Score 40–65: REVIEW — study next; TAC=A, current difficulty
+- Score 66–80: STRENGTHEN — TAC=T, bump difficulty +1
+- Score > 80: EXTEND — TAC=C, push difficulty +1 or +2
+- Never suggest difficulty > 5 or < 1
+- Return exactly 5 items (or fewer if fewer concepts exist)
+- reason must be motivating and specific (e.g. "Only 32% — rebuild the core definition first"), max 15 words`,
+      0.2, model
+    );
     const input = concepts.slice(0, 10).map((c) =>
       `${c.name}: score=${c.avg_score ?? 'no data'}%, level=${c.difficulty_level ?? 2}, attempts=${c.attempt_count ?? 0}`
     ).join('\n');
-
-    const result = await model.generateContent(`Student performance:\n${input}`);
+    const result = await m.generateContent(`Student performance:\n${input}`);
     const parsed = parseJSON(result.response.text());
     return parsed.plan || [];
   });
 }
 
-module.exports = { extractConcepts, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, setModel, getModel, getAvailableModels };
-
+module.exports = { extractConcepts, extractQuestions, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, setModel, getModel, getAvailableModels };

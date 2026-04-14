@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import DashboardLayout from '../layouts/DashboardLayout';
 import LeftSidebar from '../components/layout/LeftSidebar';
@@ -68,6 +69,9 @@ export default function StudySession() {
   const sessionStarted = useRef(false);
 
   const startTime = useRef(null);
+
+  // Preload queue — array of Promises<question>
+  const prefetchQueue = useRef([]);
 
   const { user } = useAuth();
   const userId = user?.id ?? 'guest';
@@ -158,6 +162,16 @@ export default function StudySession() {
     return weightedPick(reweighted);
   }
 
+  // Fire-and-forget prefetch for the next question
+  function prefetchNext(concept, tac, diff, qType) {
+    const promise = questionService.generate(concept, diff, tac, qType)
+      .then((r) => r.question)
+      .catch(() => null); // silent fail — falls back to normal fetch
+    prefetchQueue.current.push(promise);
+    // Keep queue max 2 deep to avoid stale questions piling up
+    if (prefetchQueue.current.length > 2) prefetchQueue.current.shift();
+  }
+
   async function generateQuestion(concept, tac, diff) {
     const c = concept || pickNextConcept() || selectedConcept || 'General knowledge';
     const t = tac || selectedTac;
@@ -167,12 +181,24 @@ export default function StudySession() {
     setExplanation('');
     setQuestion(null);
     setSelectedOption(null);
-    setViewIndex(null); // Reset to live view on new question
+    setViewIndex(null);
     startTime.current = Date.now();
     try {
-      const { question: q } = await questionService.generate(c, d, t, questionType);
+      let q = null;
+      // Try prefetch cache first — if already resolved, this is instant
+      if (prefetchQueue.current.length > 0) {
+        q = await prefetchQueue.current.shift();
+      }
+      // Fallback to fresh fetch if prefetch failed or wasn't available
+      if (!q) {
+        const result = await questionService.generate(c, d, t, questionType);
+        q = result.question;
+      }
       setQuestion(q);
       setGenError(null);
+      // Start prefetching the one after this, fire-and-forget
+      const nextConcept = pickNextConcept() || c;
+      prefetchNext(nextConcept, t, d, questionType);
     } catch (err) {
       console.error(err);
       setGenError(err.response?.data?.error || err.message || 'Failed to generate question');
@@ -234,6 +260,7 @@ export default function StudySession() {
     setDifficulty(v);
     manualDifficulty.current = v;
     setIsAdaptive(false);
+    prefetchQueue.current = []; // stale prefetches when difficulty changes
   }
 
   function handleResetDifficulty() {
@@ -344,9 +371,9 @@ export default function StudySession() {
           <LeftSidebar
             mode="session"
             tacType={selectedTac}
-            onTacChange={setSelectedTac}
+            onTacChange={(v) => { setSelectedTac(v); prefetchQueue.current = []; }}
             questionType={questionType}
-            onQuestionTypeChange={setQuestionType}
+            onQuestionTypeChange={(v) => { setQuestionType(v); prefetchQueue.current = []; }}
             difficulty={difficulty}
             onDifficultyChange={handleDifficultyChange}
             isAdaptive={isAdaptive}
@@ -372,7 +399,7 @@ export default function StudySession() {
           />
         }
         center={
-          <div className="max-w-2xl mx-auto px-6 py-6 space-y-4 animate-fade-in">
+          <div className="max-w-2xl mx-auto px-6 py-6 space-y-4">
 
             {showPlan && !loadingQ && (
               <StudyPlanScreen onStart={handlePlanStart} onResume={handleResumeSession} />
@@ -402,46 +429,75 @@ export default function StudySession() {
 
             {displayQuestion && !loadingQ && (
               <>
-                {isViewingHistory && (
-                  <div className="flex items-center gap-3 px-5 py-3 rounded-xl mb-4 border border-primary/20 bg-primary/5 animate-slide-in">
-                    <span className="material-symbols-outlined text-primary text-xl">history</span>
-                    <div className="flex-1">
-                      <div className="text-xs font-semibold text-primary">Viewing Past Question</div>
-                      <div className="text-[10px] text-primary/60">This question has already been answered.</div>
-                    </div>
-                    <button 
-                      className="btn-primary py-1 px-3 text-[10px] h-auto rounded-full"
-                      onClick={() => setViewIndex(null)}
+                <AnimatePresence>
+                  {isViewingHistory && (
+                    <motion.div
+                      key="history-banner"
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.15, ease: [0.16,1,0.3,1] }}
+                      className="flex items-center gap-3 px-5 py-3 rounded-xl mb-4 border border-primary/20 bg-primary/5"
                     >
-                      Back to Live
-                    </button>
-                  </div>
-                )}
-                
-                <QuestionCard 
-                  question={displayQuestion} 
-                  questionNumber={isViewingHistory ? viewIndex + 1 : sessionLog.length + 1} 
-                  onSelectOption={handleSelectOption} 
-                  selectedOption={displayOption} 
-                  disabled={isViewingHistory}
-                />
-                
+                      <span className="material-symbols-outlined text-primary text-xl">history</span>
+                      <div className="flex-1">
+                        <div className="text-xs font-semibold text-primary">Viewing Past Question</div>
+                        <div className="text-[10px] text-primary/60">This question has already been answered.</div>
+                      </div>
+                      <button
+                        className="btn-primary py-1 px-3 text-[10px] h-auto rounded-full"
+                        onClick={() => setViewIndex(null)}
+                      >
+                        Back to Live
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={displayQuestion.id}
+                    initial={{ opacity: 0, x: 12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -12 }}
+                    transition={{ duration: 0.18, ease: [0.16,1,0.3,1] }}
+                  >
+                    <QuestionCard
+                      question={displayQuestion}
+                      questionNumber={isViewingHistory ? viewIndex + 1 : sessionLog.length + 1}
+                      onSelectOption={handleSelectOption}
+                      selectedOption={displayOption}
+                      disabled={isViewingHistory}
+                    />
+                  </motion.div>
+                </AnimatePresence>
+
                 {!displayFeedback && !isViewingHistory && (
                   <AnswerInput onSubmit={handleSubmit} loading={loadingGrade} questionType={displayQuestion.question_type} />
                 )}
-                
-                {displayFeedback && (
-                  <FeedbackPanel
-                    feedback={displayFeedback}
-                    concept={displayQuestion.concept_name}
-                    onNext={isViewingHistory ? () => setViewIndex(null) : () => generateQuestion()}
-                    onExplain={handleExplainMistake}
-                    explanation={explanation}
-                    showExplainModal={showExplainModal}
-                    onCloseModal={() => setShowExplainModal(false)}
-                    nextLabel={isViewingHistory ? "Return to Current" : "Next Question"}
-                  />
-                )}
+
+                <AnimatePresence>
+                  {displayFeedback && (
+                    <motion.div
+                      key="feedback"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.2, ease: [0.16,1,0.3,1] }}
+                    >
+                      <FeedbackPanel
+                        feedback={displayFeedback}
+                        concept={displayQuestion.concept_name}
+                        onNext={isViewingHistory ? () => setViewIndex(null) : () => generateQuestion()}
+                        onExplain={handleExplainMistake}
+                        explanation={explanation}
+                        showExplainModal={showExplainModal}
+                        onCloseModal={() => setShowExplainModal(false)}
+                        nextLabel={isViewingHistory ? 'Return to Current' : 'Next Question'}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </>
             )}
           </div>
@@ -450,8 +506,8 @@ export default function StudySession() {
 
       {/* ── Leave modal ─────────────────────────────────────────── */}
       {showLeaveModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'var(--overlay)' }}>
-          <div className="rounded-2xl p-8 max-w-sm w-full mx-4" style={{ background: 'var(--modal-bg)', border: '1px solid var(--card-border)' }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'var(--overlay)', backdropFilter: 'blur(6px)' }}>
+          <div className="panel p-8 max-w-sm w-full mx-4 animate-scale-in">
             <div className="flex items-center gap-3 mb-4">
               <span className="material-symbols-outlined text-2xl text-amber-400">warning</span>
               <h2 className="text-base font-bold text-text-main">Active Session</h2>

@@ -189,7 +189,7 @@ export default function Login() {
               className="material-symbols-outlined select-none pointer-events-none"
               style={{
                 fontSize: '220px',
-                color: 'rgba(99,102,241,0.08)',
+                color: 'rgba(99,102,241,0.12)',
                 fontVariationSettings: "'FILL' 1, 'wght' 200",
               }}
             >

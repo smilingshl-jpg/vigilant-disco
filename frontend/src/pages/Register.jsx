@@ -10,6 +10,7 @@ export default function Register() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e) {
@@ -19,8 +20,12 @@ export default function Register() {
     setLoading(true);
     try {
       const data = await authService.register(form.name, form.email, form.password);
-      login(data);
-      navigate('/');
+      if (data.pending) {
+        setPending(true);
+      } else {
+        login(data);
+        navigate('/');
+      }
     } catch (err) {
       setError(err.response?.data?.error || 'Registration failed.');
     } finally {
@@ -62,6 +67,24 @@ export default function Register() {
           <div className="w-full max-w-md animate-fade-in">
 
             <div className="glass-card">
+              {pending ? (
+                <div className="flex flex-col items-center text-center gap-4 py-4">
+                  <div
+                    className="w-14 h-14 rounded-xl flex items-center justify-center"
+                    style={{ background: 'linear-gradient(135deg, #22c55e, #4ade80)' }}
+                  >
+                    <span className="material-symbols-outlined text-white text-3xl">mark_email_read</span>
+                  </div>
+                  <h2 className="font-display text-2xl font-bold text-text-main">Request sent!</h2>
+                  <p className="text-text-muted text-sm leading-relaxed max-w-xs">
+                    Your account has been created. You'll be able to log in once your access is approved.
+                  </p>
+                  <Link to="/login" className="btn-primary mt-2 px-6 py-2.5 text-sm">
+                    Back to Login
+                  </Link>
+                </div>
+              ) : (
+              <>
               {/* Icon */}
               <div
                 className="w-12 h-12 rounded-xl flex items-center justify-center mb-6"
@@ -144,6 +167,8 @@ export default function Register() {
                   )}
                 </button>
               </form>
+              </>
+              )}
             </div>
 
             <p className="text-center text-text-muted text-sm mt-5">
@@ -165,7 +190,7 @@ export default function Register() {
               className="material-symbols-outlined select-none pointer-events-none"
               style={{
                 fontSize: '220px',
-                color: 'rgba(99,102,241,0.08)',
+                color: 'rgba(99,102,241,0.12)',
                 fontVariationSettings: "'FILL' 1, 'wght' 200",
               }}
             >

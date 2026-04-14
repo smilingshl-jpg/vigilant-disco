@@ -2,9 +2,27 @@ const supabase = require('../config/supabase');
 const aiService = require('./aiService');
 
 // ── GENERATE ONE QUESTION ─────────────────────────────────────────────────────
-// Looks up document context for the concept, calls AI, saves to DB
+// Checks for extracted questions from the student's notes first.
+// Falls back to AI generation only when none are available.
 async function generate(conceptName, difficulty, tacType, userId, questionType = 'short_answer') {
-  // Fetch any document context for this concept to ground the question
+  // 1. Try to serve an extracted question for this concept + TAC type
+  //    that hasn't been attempted recently (avoid repeating the same question)
+  const { data: extracted } = await supabase
+    .from('questions')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('concept_name', conceptName)
+    .eq('source', 'extracted')
+    .eq('tac_type', tacType)
+    .limit(10);
+
+  if (extracted && extracted.length > 0) {
+    // Pick a random one to avoid always returning the same question
+    const pick = extracted[Math.floor(Math.random() * extracted.length)];
+    return pick;
+  }
+
+  // 2. No extracted question available — fetch document context and generate via AI
   const { data: conceptRow } = await supabase
     .from('concepts')
     .select('id, document_id')
@@ -58,6 +76,7 @@ async function generate(conceptName, difficulty, tacType, userId, questionType =
       question_type: generated.questionType || questionType,
       options: generated.options || null,
       correct_option: generated.correct_option || null,
+      source: 'generated',
     })
     .select()
     .single();

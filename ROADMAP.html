@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Study Coach — Project Roadmap</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222636;
+    --border: #2e3347;
+    --accent: #6c63ff;
+    --accent2: #4fc3f7;
+    --accent3: #a78bfa;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --v1: #34d399;
+    --v2: #6c63ff;
+    --v3: #4fc3f7;
+    --v4: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #1a1d27 0%, #16192b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 36px 48px 28px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .header h1 {
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .header h1 span { color: var(--accent3); }
+  .header p {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-top: 4px;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 6px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .nav-tab {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .nav-tab:hover { color: var(--text); border-color: var(--accent); }
+  .nav-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* MAIN */
+  .main { padding: 36px 48px 0; max-width: 1400px; margin: 0 auto; }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* VERSION CARDS */
+  .version-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+  }
+  .version-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .version-card:hover { transform: translateY(-2px); }
+  .version-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 14px 14px 0 0;
+  }
+  .version-card.v1::before { background: var(--v1); }
+  .version-card.v2::before { background: var(--v2); }
+  .version-card.v3::before { background: var(--v3); }
+  .version-card.v4::before { background: var(--v4); }
+  .version-card.active-card { border-color: var(--accent); }
+  .v-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-bottom: 12px;
+  }
+  .v1 .v-badge { background: rgba(52,211,153,0.15); color: var(--v1); }
+  .v2 .v-badge { background: rgba(108,99,255,0.15); color: var(--v2); }
+  .v3 .v-badge { background: rgba(79,195,247,0.15); color: var(--v3); }
+  .v4 .v-badge { background: rgba(245,158,11,0.15); color: var(--v4); }
+  .version-card h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+  .version-card .goal {
+    color: var(--muted);
+    font-size: 0.84rem;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .progress-wrap { margin-bottom: 14px; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .progress-bar {
+    background: var(--surface2);
+    border-radius: 99px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.8s cubic-bezier(.4,0,.2,1);
+  }
+  .v1 .progress-fill { background: var(--v1); }
+  .v2 .progress-fill { background: var(--v2); }
+  .v3 .progress-fill { background: var(--v3); }
+  .v4 .progress-fill { background: var(--v4); }
+  .feature-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .pill {
+    font-size: 0.74rem;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .pill.done { color: var(--green); border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.07); }
+  .pill.inprogress { color: var(--yellow); border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.07); }
+  .pill.planned { color: var(--accent3); border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.07); }
+
+  /* FEATURES SECTION */
+  .features-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .features-header h2 { font-size: 1.2rem; font-weight: 700; }
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 13px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .filter-btn:hover, .filter-btn.active { border-color: var(--accent); color: var(--text); }
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 18px;
+  }
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    transition: border-color 0.15s;
+  }
+  .feature-card:hover { border-color: #3e4459; }
+  .feature-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .feature-num {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .feature-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge {
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .badge.v2 { background: rgba(108,99,255,0.15); color: var(--v2); }
+  .badge.v3 { background: rgba(79,195,247,0.15); color: var(--v3); }
+  .badge.hard { background: rgba(248,113,113,0.12); color: var(--red); }
+  .badge.medium { background: rgba(251,191,36,0.12); color: var(--yellow); }
+  .badge.easy { background: rgba(52,211,153,0.12); color: var(--green); }
+  .feature-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+  .feature-card .desc { font-size: 0.83rem; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+  .subtasks { list-style: none; }
+  .subtask {
+    font-size: 0.8rem;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: color 0.12s;
+  }
+  .subtask:last-child { border-bottom: none; }
+  .subtask:hover { color: var(--text); }
+  .subtask .check {
+    width: 14px; height: 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+  }
+  .subtask.done .check {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .subtask.done .check::after {
+    content: '✓';
+    font-size: 9px;
+    color: #0f1117;
+    font-weight: 700;
+  }
+  .subtask.done span { text-decoration: line-through; opacity: 0.5; }
+  .expand-btn {
+    margin-top: 12px;
+    font-size: 0.78rem;
+    color: var(--accent3);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .expand-btn:hover { color: var(--accent); }
+
+  /* DEPENDENCY TREE */
+  .dep-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .dep-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+  }
+  .dep-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    flex: 1;
+    position: relative;
+    margin-bottom: 10px;
+    transition: border-color 0.15s;
+    cursor: pointer;
+  }
+  .dep-step:hover { border-color: var(--accent); }
+  .dep-step.highlight { border-color: var(--accent3); background: rgba(167,139,250,0.06); }
+  .dep-step-num {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .dep-step h4 { font-size: 0.92rem; font-weight: 700; margin-bottom: 3px; }
+  .dep-step p { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+  .dep-connector {
+    display: flex;
+    justify-content: center;
+    height: 20px;
+    margin-bottom: 0;
+    color: var(--border);
+    font-size: 1.1rem;
+    line-height: 20px;
+  }
+  .tier-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin: 24px 0 10px;
+  }
+  .tier-label:first-child { margin-top: 0; }
+  .dep-row-multi {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  /* SUMMARY STATS */
+  .stats-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 24px;
+    min-width: 140px;
+    flex: 1;
+  }
+  .stat-card .val { font-size: 2rem; font-weight: 800; line-height: 1; }
+  .stat-card .lbl { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  .stat-card.green .val { color: var(--green); }
+  .stat-card.purple .val { color: var(--accent3); }
+  .stat-card.blue .val { color: var(--accent2); }
+  .stat-card.yellow .val { color: var(--yellow); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 700px) {
+    .header, .main { padding: 20px; }
+    .features-grid { grid-template-columns: 1fr; }
+    .version-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>AI Study Coach <span>— Project Roadmap</span></h1>
+  <p>Feature planning, version targets, and build order for the adaptive learning platform</p>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab('overview')">Overview</div>
+    <div class="nav-tab" onclick="switchTab('features')">New Features</div>
+    <div class="nav-tab" onclick="switchTab('roadmap')">Version Roadmap</div>
+    <div class="nav-tab" onclick="switchTab('deps')">Build Order</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- OVERVIEW -->
+  <div class="section active" id="overview">
+    <div class="stats-row">
+      <div class="stat-card green"><div class="val">8</div><div class="lbl">New Features Planned</div></div>
+      <div class="stat-card purple"><div class="val">4</div><div class="lbl">Platform Versions</div></div>
+      <div class="stat-card blue"><div class="val">42</div><div class="lbl">Total Subtasks</div></div>
+      <div class="stat-card yellow"><div class="val">V2</div><div class="lbl">Current Target</div></div>
+    </div>
+
+    <div class="section-title">Version Overview — Click to Explore</div>
+    <div class="version-grid">
+
+      <div class="version-card v1" onclick="switchTab('roadmap')">
+        <div class="v-badge">V1 — FOUNDATION</div>
+        <h2>Core AI Learning Platform</h2>
+        <p class="goal">A complete working adaptive AI quiz system. Existing phases 1–8 + current backend/frontend.</p>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Progress</span><span>~75%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:75%"></div></div>
+        </div>
+        <div class="feature-pills">
+          <span class="pill done">Auth</span>
+          <span class="pill done">Dashboard</span>
+          <span class="pill done">Upload</span>
+          <span class="pill done">Question Gen</span>
+          <span class="pill done">AI Grading</span>
+          <span class="pill done">Explanations</span>
+          <span class="pill inprogress">Adaptive Difficulty</span>
+          <span class="pill inprogress">Performance Tracking</span>
+        </div>
+      </div>
+
+      <div class="version-card v2" onclick="switchTab('roadmap')">
+        <div class="v-badge">V2 — INTELLIGENT</div>
+        <h2>Intelligent Learning System</h2>
+        <p class="goal">AI feels smart. Adaptive engine, skill profiles, model routing, and note question tools.</p>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Progress</span><span>0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+        </div>
+        <div class="feature-pills">
+          <span class="pill planned">Adaptive Engine</span>
+          <span class="pill planned">Test Builder</span>
+          <span class="pill planned">Model Routing</span>
+          <span class="pill planned">Context Injection</span>
+          <span class="pill planned">Question Saver</span>
+          <span class="pill planned">Note Testing</span>
+          <span class="pill planned">Skill Heatmap</span>
+          <span class="pill planned">Hint Ladder</span>
+        </div>
+      </div>
+
+      <div class="version-card v3" onclick="switchTab('roadmap')">
+        <div class="v-badge">V3 — AI TUTOR</div>
+        <h2>AI Tutor Platform</h2>
+        <p class="goal">Graphing calculator, math tools, RAG-locked explanations, external question sourcing.</p>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Progress</span><span>0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+        </div>
+        <div class="feature-pills">
+          <span class="pill planned">Graphing Calc</span>
+          <span class="pill planned">Quadratic Solver</span>
+          <span class="pill planned">Simplifier</span>
+          <span class="pill planned">RAG Lock</span>
+          <span class="pill planned">External Questions</span>
+          <span class="pill planned">Full RAG</span>
+          <span class="pill planned">Exam Mode</span>
+          <span class="pill planned">Learning Paths</span>
+        </div>
+      </div>
+
+      <div class="version-card v4" onclick="switchTab('roadmap')">
+        <div class="v-badge">V4 — ADVANCED</div>
+        <h2>Advanced Learning Platform</h2>
+        <p class="goal">Spaced repetition, performance prediction, gamification, study planner AI.</p>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Progress</span><span>0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+        </div>
+        <div class="feature-pills">
+          <span class="pill planned">Spaced Repetition</span>
+          <span class="pill planned">Mistake Clustering</span>
+          <span class="pill planned">Performance Predict</span>
+          <span class="pill planned">Study Planner AI</span>
+          <span class="pill planned">XP + Streaks</span>
+          <span class="pill planned">Interactive Steps</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="section-title" style="margin-top:8px">Question Intelligence Engine — Target Architecture</div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;font-size:0.83rem;color:var(--muted);line-height:1.8;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;">
+        <div>
+          <div style="color:var(--accent3);font-weight:700;font-size:0.88rem;margin-bottom:10px">Pipeline</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--accent);font-size:10px">▶</span> User answers question</div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--muted)">↓</span></div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--accent);font-size:10px">▶</span> Evaluation AI analyzes</div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--muted)">↓</span></div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--accent);font-size:10px">▶</span> Skill profile updated</div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--muted)">↓</span></div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--accent);font-size:10px">▶</span> Weakness detected</div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--muted)">↓</span></div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--accent);font-size:10px">▶</span> Next question decided</div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--muted)">↓</span></div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--accent);font-size:10px">▶</span> Question generated + delivered</div>
+          </div>
+        </div>
+        <div>
+          <div style="color:var(--accent3);font-weight:700;font-size:0.88rem;margin-bottom:10px">Selection Priority</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;"><span style="background:var(--accent);border-radius:4px;padding:1px 6px;font-size:0.7rem;font-weight:700;color:#fff;">1</span> Fix active weaknesses (TAC gaps)</div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:0.7rem;font-weight:700;color:var(--muted);">2</span> Reinforce recent topics</div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:0.7rem;font-weight:700;color:var(--muted);">3</span> Introduce next concept</div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:0.7rem;font-weight:700;color:var(--muted);">4</span> Maintain TAC balance</div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:0.7rem;font-weight:700;color:var(--muted);">5</span> Spaced repetition review</div>
+          </div>
+        </div>
+        <div>
+          <div style="color:var(--accent3);font-weight:700;font-size:0.88rem;margin-bottom:10px">Difficulty Scale</div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            <div><span style="color:var(--green);font-weight:600">L1</span> — Recall</div>
+            <div><span style="color:var(--green);font-weight:600">L2</span> — Basic apply (single step)</div>
+            <div><span style="color:var(--yellow);font-weight:600">L3</span> — Multi-step problem</div>
+            <div><span style="color:var(--yellow);font-weight:600">L4</span> — Complex reasoning</div>
+            <div><span style="color:var(--red);font-weight:600">L5</span> — Transfer learning</div>
+            <div><span style="color:var(--red);font-weight:600">L6</span> — Challenge / proof</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="section" id="features">
+    <div class="features-header">
+      <h2>8 New Features — Subtask Breakdown</h2>
+      <div class="filter-row">
+        <button class="filter-btn active" onclick="filterFeatures('all', this)">All</button>
+        <button class="filter-btn" onclick="filterFeatures('v2', this)">V2</button>
+        <button class="filter-btn" onclick="filterFeatures('v3', this)">V3</button>
+        <button class="filter-btn" onclick="filterFeatures('hard', this)">Hard</button>
+        <button class="filter-btn" onclick="filterFeatures('medium', this)">Medium</button>
+      </div>
+    </div>
+
+    <div class="features-grid" id="features-grid">
+
+      <!-- FEATURE 1 -->
+      <div class="feature-card" data-version="v3" data-diff="medium">
+        <div class="feature-top">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="feature-num" style="background:rgba(79,195,247,0.12);color:var(--v3)">#1</div>
+            <div>
+              <div class="feature-badges">
+                <span class="badge v3">V3</span>
+                <span class="badge medium">Medium</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <h3>External Question Sourcing</h3>
+        <p class="desc">Search the web for extra practice questions based on uploaded notes — finds questions only, not extra info. Surfaces Khan Academy, OpenStax, and similar sources.</p>
+        <ul class="subtasks" id="st1">
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build TopicExtractor from uploaded notes</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Create WebQuestionSearchService (Google/Bing Custom Search)</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build scraper/parser to extract question text from pages</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>AI filtering pass — classify scraped content as question/not</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Deduplication check against existing question bank</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Store external questions with source URL + topic tag</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Add "Include web questions" toggle in study session UI</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Show source attribution badge on external questions</span></li>
+        </ul>
+      </div>
+
+      <!-- FEATURE 2 -->
+      <div class="feature-card" data-version="v2" data-diff="medium">
+        <div class="feature-top">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="feature-num" style="background:rgba(108,99,255,0.12);color:var(--v2)">#2</div>
+            <div class="feature-badges">
+              <span class="badge v2">V2</span>
+              <span class="badge medium">Medium</span>
+            </div>
+          </div>
+        </div>
+        <h3>Custom Test Builder</h3>
+        <p class="desc">A dedicated Test Mode where the user picks exactly how many of each question type, sets a time limit, and gets a score report with per-type and per-TAC breakdown.</p>
+        <ul class="subtasks" id="st2">
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build TestBuilderPage — number inputs per question type, topic filter, TAC toggles, time limit</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Create TestConfigSchema — the config object that defines a test</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build TestGenerationService — batch-generate all questions from config</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build TestSession component — timer, progress indicator, locked answers</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build TestResultsPage — per-type scores, missed questions, retry missed</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Store test attempts in test_attempts table</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Link test results to skill profile (adaptive engine)</span></li>
+        </ul>
+      </div>
+
+      <!-- FEATURE 3 -->
+      <div class="feature-card" data-version="v2" data-diff="hard">
+        <div class="feature-top">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="feature-num" style="background:rgba(108,99,255,0.12);color:var(--v2)">#3</div>
+            <div class="feature-badges">
+              <span class="badge v2">V2</span>
+              <span class="badge hard">Hard</span>
+            </div>
+          </div>
+        </div>
+        <h3>Agent & Model Routing Control</h3>
+        <p class="desc">Lock specific AI models to specific tasks (question gen, grading, explanation, tutoring). Settings panel with per-task model dropdowns and a lock toggle.</p>
+        <ul class="subtasks" id="st3">
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Define ModelRegistry — config file mapping task types to model names</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build ModelRouter service — all AI calls must go through router</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Add logging — which model handled which task</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build ModelControlPanel in settings UI — dropdown + lock toggle per task</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Persist model config in DB across sessions</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Write unit tests confirming each task routes to correct model</span></li>
+        </ul>
+      </div>
+
+      <!-- FEATURE 4 -->
+      <div class="feature-card" data-version="v2" data-diff="hard">
+        <div class="feature-top">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="feature-num" style="background:rgba(108,99,255,0.12);color:var(--v2)">#4</div>
+            <div class="feature-badges">
+              <span class="badge v2">V2</span>
+              <span class="badge hard">Hard</span>
+            </div>
+          </div>
+        </div>
+        <h3>Per-Model Skills & Context Injection</h3>
+        <p class="desc">Each model/agent gets a custom system prompt with curriculum rules, student context, and format constraints. A ContextInjector appends live user data at runtime.</p>
+        <ul class="subtasks" id="st4">
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Define SystemPromptLibrary — base prompts per agent role (generator, grader, explainer, tutor)</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build ContextInjector — appends skill level, recent mistakes, curriculum at runtime</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Create PromptBuilder utility: basePrompt + context + taskPrompt</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Version-control system prompts in DB with rollback</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build PromptTestingPanel in dev/admin UI</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Document each system prompt in docs/PROMPT_LIBRARY.md</span></li>
+        </ul>
+      </div>
+
+      <!-- FEATURE 5 -->
+      <div class="feature-card" data-version="v3" data-diff="medium">
+        <div class="feature-top">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="feature-num" style="background:rgba(79,195,247,0.12);color:var(--v3)">#5</div>
+            <div class="feature-badges">
+              <span class="badge v3">V3</span>
+              <span class="badge medium">Medium</span>
+            </div>
+          </div>
+        </div>
+        <h3>Graphing Calculator</h3>
+        <p class="desc">Embedded interactive graphing calculator during study sessions. AI questions can auto-load functions. Collapses into a sidebar panel or full-screen on mobile.</p>
+        <ul class="subtasks" id="st5">
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Evaluate libraries — Desmos API (recommended), Function Plot, Mathbox</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build GraphingCalculator React component wrapping chosen library</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Add collapsible side panel / modal in StudySession</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Allow AI questions to pre-load a function expression into the calc</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Add "snap to question" button — loads function from active question</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Mobile-friendly: full-screen calculator on small screens</span></li>
+        </ul>
+      </div>
+
+      <!-- FEATURE 6 -->
+      <div class="feature-card" data-version="v3" data-diff="hard">
+        <div class="feature-top">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="feature-num" style="background:rgba(79,195,247,0.12);color:var(--v3)">#6</div>
+            <div class="feature-badges">
+              <span class="badge v3">V3</span>
+              <span class="badge hard">Hard</span>
+            </div>
+          </div>
+        </div>
+        <h3>Math Tools + RAG-Locked Explanations</h3>
+        <p class="desc">Quadratic solver, algebraic simplifier, and a "no hallucination" explanation mode that pulls only from the student's uploaded notes via vector retrieval.</p>
+        <ul class="subtasks" id="st6">
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build QuadraticSolverComponent — a/b/c inputs, full KaTeX step-by-step working</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Handle all discriminant cases (real, complex, repeated roots)</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Integrate math.js for SimplifierComponent — expand, factor, combine terms</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Add sourceOnly: true flag to explanation AI prompt</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Run RAG retrieval step before explanation — pull top-3 chunks from notes</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Inject retrieved chunks as [SOURCE CONTEXT] in prompt</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Add "Sourced from your notes" badge in UI for RAG explanations</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Lock explanation output to strict JSON schema with steps + source_quote</span></li>
+        </ul>
+      </div>
+
+      <!-- FEATURE 7 -->
+      <div class="feature-card" data-version="v2" data-diff="medium">
+        <div class="feature-top">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="feature-num" style="background:rgba(108,99,255,0.12);color:var(--v2)">#7</div>
+            <div class="feature-badges">
+              <span class="badge v2">V2</span>
+              <span class="badge medium">Medium</span>
+            </div>
+          </div>
+        </div>
+        <h3>Question Saver from Notes</h3>
+        <p class="desc">AI automatically detects existing questions in uploaded notes (exercises, review problems, etc.) and saves them to the question bank. Student reviews before approving.</p>
+        <ul class="subtasks" id="st7">
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build QuestionDetectorAI — classify lines as is_question, question_type, concept_tags, difficulty</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Run detector over all document chunks post-upload</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build QuestionExtractionPipeline — chunk → detect → dedup → tag → store</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Build ExtractedQuestionsReviewUI — approve/discard per question, edit text, edit tags</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Save approved questions to saved_questions table with source: "notes" flag</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Show "Found X questions in your notes" count on Upload page</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Add bulk approve / bulk discard actions</span></li>
+        </ul>
+      </div>
+
+      <!-- FEATURE 8 -->
+      <div class="feature-card" data-version="v2" data-diff="easy">
+        <div class="feature-top">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="feature-num" style="background:rgba(108,99,255,0.12);color:var(--v2)">#8</div>
+            <div class="feature-badges">
+              <span class="badge v2">V2</span>
+              <span class="badge easy">Easy</span>
+            </div>
+          </div>
+        </div>
+        <h3>Direct Note-Question Testing</h3>
+        <p class="desc">Option to be tested specifically on questions extracted from your own notes (Feature 7) rather than AI-generated ones. Supports mix mode and separate skill tracking.</p>
+        <ul class="subtasks" id="st8">
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Add "Test from my notes" toggle to StudySession start screen</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Filter question pool to source: "notes" when enabled</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Show "No note questions found — upload notes first" fallback message</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Add Mix mode: notes questions + AI questions blended</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Track note-question performance separately in skill profile</span></li>
+          <li class="subtask" onclick="toggleTask(this)"><div class="check"></div><span>Dashboard widget: "X questions from your notes ready to practice"</span></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ROADMAP -->
+  <div class="section" id="roadmap">
+    <div class="section-title">Version-by-Version Feature List</div>
+
+    <div style="display:flex;flex-direction:column;gap:20px;">
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--v1);border-radius:14px;padding:24px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+          <div style="background:rgba(52,211,153,0.12);color:var(--v1);font-size:0.72rem;font-weight:700;letter-spacing:1px;padding:4px 12px;border-radius:20px;">V1 — CURRENT</div>
+          <div style="font-size:1rem;font-weight:700;">Core AI Learning Platform</div>
+          <div style="margin-left:auto;font-size:0.78rem;color:var(--v1);">~75% done</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(52,211,153,0.2);">
+            <div style="color:var(--green);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">✓ DONE</div>Auth (JWT, register, login)
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(52,211,153,0.2);">
+            <div style="color:var(--green);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">✓ DONE</div>Dashboard + Layout
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(52,211,153,0.2);">
+            <div style="color:var(--green);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">✓ DONE</div>File Upload + Concept Extraction
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(52,211,153,0.2);">
+            <div style="color:var(--green);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">✓ DONE</div>AI Question Generation
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(52,211,153,0.2);">
+            <div style="color:var(--green);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">✓ DONE</div>Answer Submission + AI Grading
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(52,211,153,0.2);">
+            <div style="color:var(--green);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">✓ DONE</div>Explanation Panel + AI Chat
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(251,191,36,0.25);">
+            <div style="color:var(--yellow);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">◐ IN PROGRESS</div>Adaptive Difficulty (Phase 7)
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(251,191,36,0.25);">
+            <div style="color:var(--yellow);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">◐ IN PROGRESS</div>Performance Tracking (Phase 8)
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(251,191,36,0.25);">
+            <div style="color:var(--yellow);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">◐ PENDING</div>Gemini Migration
+          </div>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--v2);border-radius:14px;padding:24px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+          <div style="background:rgba(108,99,255,0.12);color:var(--v2);font-size:0.72rem;font-weight:700;letter-spacing:1px;padding:4px 12px;border-radius:20px;">V2 — NEXT TARGET</div>
+          <div style="font-size:1rem;font-weight:700;">Intelligent Learning System</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(108,99,255,0.2);">
+            <div style="color:var(--accent3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Full Adaptive Engine
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(108,99,255,0.2);">
+            <div style="color:var(--accent3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Skill Profile (TAC breakdown)
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(108,99,255,0.2);">
+            <div style="color:var(--accent3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">FEATURE #2</div>Custom Test Builder
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(108,99,255,0.2);">
+            <div style="color:var(--accent3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">FEATURE #3</div>Model Routing Control
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(108,99,255,0.2);">
+            <div style="color:var(--accent3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">FEATURE #4</div>Per-Model Context Injection
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(108,99,255,0.2);">
+            <div style="color:var(--accent3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">FEATURE #7</div>Question Saver from Notes
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(108,99,255,0.2);">
+            <div style="color:var(--accent3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">FEATURE #8</div>Direct Note-Question Testing
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(108,99,255,0.2);">
+            <div style="color:var(--accent3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Hint Ladder (3-level)
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(108,99,255,0.2);">
+            <div style="color:var(--accent3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Skill Heatmap
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(108,99,255,0.2);">
+            <div style="color:var(--accent3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Confidence Tracking
+          </div>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--v3);border-radius:14px;padding:24px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+          <div style="background:rgba(79,195,247,0.12);color:var(--v3);font-size:0.72rem;font-weight:700;letter-spacing:1px;padding:4px 12px;border-radius:20px;">V3 — AFTER V2</div>
+          <div style="font-size:1rem;font-weight:700;">AI Tutor Platform</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(79,195,247,0.2);">
+            <div style="color:var(--v3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">FEATURE #1</div>External Question Sourcing
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(79,195,247,0.2);">
+            <div style="color:var(--v3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">FEATURE #5</div>Graphing Calculator
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(79,195,247,0.2);">
+            <div style="color:var(--v3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">FEATURE #6</div>Quadratic Solver + Simplifier
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(79,195,247,0.2);">
+            <div style="color:var(--v3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">FEATURE #6</div>RAG-Locked Explanations
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(79,195,247,0.2);">
+            <div style="color:var(--v3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Full RAG Vector System
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(79,195,247,0.2);">
+            <div style="color:var(--v3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Concept Relationship Mapping
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(79,195,247,0.2);">
+            <div style="color:var(--v3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Learning Path Generator
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(79,195,247,0.2);">
+            <div style="color:var(--v3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Exam Mode
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(79,195,247,0.2);">
+            <div style="color:var(--v3);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Multi-Document Support
+          </div>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--v4);border-radius:14px;padding:24px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+          <div style="background:rgba(245,158,11,0.12);color:var(--v4);font-size:0.72rem;font-weight:700;letter-spacing:1px;padding:4px 12px;border-radius:20px;">V4 — ADVANCED</div>
+          <div style="font-size:1rem;font-weight:700;">Advanced Learning Platform</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(245,158,11,0.2);">
+            <div style="color:var(--v4);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Spaced Repetition Engine
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(245,158,11,0.2);">
+            <div style="color:var(--v4);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Mistake Pattern Clustering
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(245,158,11,0.2);">
+            <div style="color:var(--v4);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Performance Prediction
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(245,158,11,0.2);">
+            <div style="color:var(--v4);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Study Planner AI
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(245,158,11,0.2);">
+            <div style="color:var(--v4);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>XP + Streaks + Achievements
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(245,158,11,0.2);">
+            <div style="color:var(--v4);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Interactive Step-by-Step Solutions
+          </div>
+          <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:0.82rem;border:1px solid rgba(245,158,11,0.2);">
+            <div style="color:var(--v4);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;margin-bottom:3px;">PLANNED</div>Concept Dependency Graph
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BUILD ORDER -->
+  <div class="section" id="deps">
+    <div class="section-title">Feature Dependency & Build Order</div>
+    <p style="color:var(--muted);font-size:0.84rem;margin-bottom:28px;line-height:1.7;">Build in this order — each step unlocks the next. Don't start AI features before the database and question engine are solid.</p>
+
+    <div class="dep-grid">
+
+      <div class="tier-label">Tier 1 — Foundation (must exist before anything else)</div>
+      <div class="dep-row-multi">
+        <div class="dep-step highlight">
+          <div class="dep-step-num">STEP 1</div>
+          <h4>Question Schema + DB Models</h4>
+          <p>Everything depends on this. Define the full question object: type, TAC, difficulty, concept, hints, solution steps, source.</p>
+        </div>
+        <div class="dep-step highlight">
+          <div class="dep-step-num">STEP 2</div>
+          <h4>Quiz Engine</h4>
+          <p>Render question, submit answer, check correctness, navigate next/previous. The core loop.</p>
+        </div>
+        <div class="dep-step highlight">
+          <div class="dep-step-num">STEP 3</div>
+          <h4>Results Tracking</h4>
+          <p>Store every attempt: question, answer, score, timestamp. All analytics depend on this history.</p>
+        </div>
+      </div>
+
+      <div class="dep-connector">↓</div>
+
+      <div class="tier-label">Tier 2 — AI Core</div>
+      <div class="dep-row-multi">
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 4</div>
+          <h4>AI Question Generation (basic)</h4>
+          <p>Generate MC, short answer, written from concept + difficulty. The core AI feature.</p>
+        </div>
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 5</div>
+          <h4>Note Question Detection <span style="color:var(--v2);font-size:0.7rem;">Feature #7</span></h4>
+          <p>Detect + save questions from uploaded notes. No new AI infra — builds on upload pipeline.</p>
+        </div>
+      </div>
+
+      <div class="dep-connector">↓</div>
+
+      <div class="tier-label">Tier 3 — Smart Features (depends on Tier 2)</div>
+      <div class="dep-row-multi">
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 6</div>
+          <h4>Note-Question Testing <span style="color:var(--v2);font-size:0.7rem;">Feature #8</span></h4>
+          <p>Test on questions from your notes. Depends entirely on Step 5 being done.</p>
+        </div>
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 7</div>
+          <h4>Custom Test Builder <span style="color:var(--v2);font-size:0.7rem;">Feature #2</span></h4>
+          <p>Select X of each question type. Needs quiz engine + generation service.</p>
+        </div>
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 8</div>
+          <h4>Model Routing + Context Injection <span style="color:var(--v2);font-size:0.7rem;">Features #3 & #4</span></h4>
+          <p>Build before AI calls scale. All existing + future AI calls get routed through ModelRouter.</p>
+        </div>
+      </div>
+
+      <div class="dep-connector">↓</div>
+
+      <div class="tier-label">Tier 4 — Independent Enhancements (add anytime)</div>
+      <div class="dep-row-multi">
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 9</div>
+          <h4>Graphing Calculator <span style="color:var(--v3);font-size:0.7rem;">Feature #5</span></h4>
+          <p>Fully independent frontend component. Can be added at any point without dependencies.</p>
+        </div>
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 10</div>
+          <h4>Math Tools (Quadratic + Simplifier) <span style="color:var(--v3);font-size:0.7rem;">Feature #6 partial</span></h4>
+          <p>math.js based. Independent from AI system. Add alongside graphing calc.</p>
+        </div>
+      </div>
+
+      <div class="dep-connector">↓</div>
+
+      <div class="tier-label">Tier 5 — Needs RAG Infrastructure</div>
+      <div class="dep-row-multi">
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 11</div>
+          <h4>RAG System (Vector Embeddings)</h4>
+          <p>Store document chunks as vectors. Enables semantic search over student notes. Needed before Steps 12–13.</p>
+        </div>
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 12</div>
+          <h4>RAG-Locked Explanations <span style="color:var(--v3);font-size:0.7rem;">Feature #6 full</span></h4>
+          <p>Pull top-3 note chunks before explaining. AI answers only from retrieved context.</p>
+        </div>
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 13</div>
+          <h4>External Question Sourcing <span style="color:var(--v3);font-size:0.7rem;">Feature #1</span></h4>
+          <p>Needs concept extraction (from RAG) to know what to search for externally.</p>
+        </div>
+      </div>
+
+      <div class="dep-connector">↓</div>
+
+      <div class="tier-label">Tier 6 — Advanced Intelligence</div>
+      <div class="dep-row-multi">
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 14</div>
+          <h4>Full Adaptive Engine</h4>
+          <p>Weakness detection, TAC balancing, difficulty scaling. Needs results history + skill profile to be solid.</p>
+        </div>
+        <div class="dep-step">
+          <div class="dep-step-num">STEP 15</div>
+          <h4>Skill Intelligence + Analytics</h4>
+          <p>Heatmaps, performance charts, concept mastery bars. Needs adaptive engine data.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function switchTab(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const tabIndex = ['overview','features','roadmap','deps'].indexOf(id);
+    document.querySelectorAll('.nav-tab')[tabIndex].classList.add('active');
+  }
+
+  function filterFeatures(filter, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.feature-card').forEach(card => {
+      if (filter === 'all') {
+        card.style.display = '';
+      } else {
+        const v = card.dataset.version;
+        const d = card.dataset.diff;
+        card.style.display = (v === filter || d === filter) ? '' : 'none';
+      }
+    });
+  }
+
+  function toggleTask(el) {
+    el.classList.toggle('done');
+    updateProgress();
+  }
+
+  function updateProgress() {
+    // Count global done tasks for stats (optional enhancement)
+  }
+</script>
+
+</body>
+</html>

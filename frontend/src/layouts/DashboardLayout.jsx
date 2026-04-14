@@ -14,7 +14,8 @@ export default function DashboardLayout({ left, center, right, showSearch = fals
             className="hidden lg:flex flex-col w-60 shrink-0 overflow-y-auto relative"
             style={{
               background: 'var(--surface)',
-              borderRight: '1px solid var(--card-border)',
+              backgroundImage: 'linear-gradient(180deg, var(--surface) 0%, var(--surface-lo) 100%)',
+              boxShadow: '1px 0 0 var(--card-border)',
             }}
           >
             {left}
@@ -32,7 +33,8 @@ export default function DashboardLayout({ left, center, right, showSearch = fals
             className="hidden xl:flex flex-col w-64 shrink-0 overflow-y-auto"
             style={{
               background: 'var(--surface)',
-              borderLeft: '1px solid var(--card-border)',
+              backgroundImage: 'linear-gradient(180deg, var(--surface) 0%, var(--surface-lo) 100%)',
+              boxShadow: '-1px 0 0 var(--card-border)',
             }}
           >
             {right}

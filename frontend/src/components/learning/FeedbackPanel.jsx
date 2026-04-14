@@ -25,15 +25,16 @@ export default function FeedbackPanel({
   explanation,
   showExplainModal,
   onCloseModal,
-  nextLabel = "Next Question",
+  nextLabel = 'Next Question',
 }) {
   const isSaved = feedback.verdict === 'saved';
   const [showAnswer, setShowAnswer] = useState(isSaved);
-  const cls    = isSaved ? 'partial' : bannerClass(feedback.score);
-  const icon   = isSaved ? 'bookmark' : bannerIcon(feedback.score);
-  const label  = isSaved ? 'Saved Question' : bannerLabel(feedback.score);
+  const cls   = isSaved ? 'partial' : bannerClass(feedback.score);
+  const icon  = isSaved ? 'bookmark' : bannerIcon(feedback.score);
+  const label = isSaved ? 'Saved Question' : bannerLabel(feedback.score);
+  const isCorrect   = !isSaved && feedback.score >= 70;
+  const isIncorrect = !isSaved && feedback.score < 50;
 
-  // Split explanation into numbered steps
   const steps = (feedback.explanation || '')
     .split('\n')
     .filter((l) => l.trim())
@@ -41,13 +42,17 @@ export default function FeedbackPanel({
     .filter(Boolean);
 
   return (
-    <div className="space-y-4 animate-slide-up">
+    <div className="space-y-4">
 
       {/* ── 1. Status banner ─────────────────────────────────────── */}
-      <div className={`feedback-banner ${cls}`}>
+      <div
+        className={`feedback-banner ${cls} ${isCorrect ? 'animate-scale-in' : isIncorrect ? 'animate-shake' : 'animate-fade-up'}`}
+      >
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-lg"
-            style={{ fontVariationSettings: "'FILL' 1, 'wght' 400" }}>
+          <span
+            className="material-symbols-outlined text-lg"
+            style={{ fontVariationSettings: "'FILL' 1, 'wght' 400" }}
+          >
             {icon}
           </span>
           <span>{label}</span>
@@ -66,13 +71,13 @@ export default function FeedbackPanel({
       {/* Correct answer reveal */}
       {showAnswer && (
         <div
-          className="px-4 py-3 rounded-xl text-sm"
-          style={{ background: 'var(--surface-hi)', border: '1px solid var(--card-border)' }}
+          className="px-4 py-3 rounded-xl text-sm animate-fade-up"
+          style={{ background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.07)' }}
         >
-          <div className="text-[10px] text-text-muted/60 uppercase tracking-widest mb-1">Correct Answer</div>
+          <div className="text-[10px] text-text-muted/60 uppercase tracking-widest mb-1.5">Correct Answer</div>
           {feedback.correct_answer
             ? <p className="text-text-main leading-relaxed"><LatexText>{feedback.correct_answer}</LatexText></p>
-            : <p className="text-text-muted/50 italic">No answer recorded — submit the question to see the answer.</p>
+            : <p className="text-text-muted/50 italic">No answer recorded.</p>
           }
         </div>
       )}
@@ -80,16 +85,24 @@ export default function FeedbackPanel({
       {/* ── 2. Step-by-step explanation ──────────────────────────── */}
       {steps.length > 0 && (
         <div
-          className="rounded-2xl p-5"
-          style={{ background: 'var(--card-hi-bg)', border: '1px solid var(--card-border)' }}
+          className="rounded-2xl p-5 animate-fade-up"
+          style={{ background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.07)' }}
         >
-          <div className="text-[10px] font-bold uppercase tracking-widest text-text-muted/60 mb-4 text-center">
-            · Step-by-Step Explanation ·
+          <div className="text-[10px] font-bold uppercase tracking-widest text-text-muted/50 mb-4">
+            Explanation
           </div>
           <div className="space-y-3">
             {steps.map((step, i) => (
-              <div key={i} className="flex gap-3">
-                <div className="step-num mt-0.5">{i + 1}</div>
+              <div
+                key={i}
+                className="flex gap-3"
+                style={{
+                  opacity: 0,
+                  animation: 'fade-up 0.2s cubic-bezier(0.16,1,0.3,1) forwards',
+                  animationDelay: `${i * 55}ms`,
+                }}
+              >
+                <div className="step-num mt-0.5 flex-shrink-0" style={{ background: 'rgba(99,102,241,0.18)' }}>{i + 1}</div>
                 <p className="text-sm text-text-muted leading-relaxed flex-1"><LatexText>{step}</LatexText></p>
               </div>
             ))}
@@ -97,22 +110,22 @@ export default function FeedbackPanel({
         </div>
       )}
 
-      {/* ── 3. Mistake Analysis (only if incorrect/partial) ──────── */}
+      {/* ── 3. Mistake Analysis ──────────────────────────────────── */}
       {feedback.score != null && feedback.score < 70 && feedback.hint && (
-        <div className="mistake-panel">
+        <div className="mistake-panel animate-fade-up">
           <div className="flex items-center gap-2 mb-2">
             <span className="material-symbols-outlined text-base text-accent">search</span>
-            <span className="font-semibold text-accent text-sm">Common Mistake Detected</span>
+            <span className="font-semibold text-accent text-sm">Common Mistake</span>
           </div>
           <p className="text-sm text-text-muted leading-relaxed"><LatexText>{feedback.hint}</LatexText></p>
         </div>
       )}
 
-      {/* ── 4. Quick Refresher pill ──────────────────────────────── */}
+      {/* ── 4. Quick Refresher ───────────────────────────────────── */}
       {concept && (
-        <div className="refresher-pill">
+        <div className="refresher-pill animate-fade-up">
           <div>
-            <div className="text-[10px] text-text-muted/60 uppercase tracking-widest mb-0.5">
+            <div className="text-[10px] text-text-muted/50 uppercase tracking-widest mb-0.5">
               Quick Refresher
             </div>
             <div className="text-sm text-text-main">Concept Review: {concept}</div>
@@ -121,7 +134,7 @@ export default function FeedbackPanel({
             className="text-xs text-primary hover:underline whitespace-nowrap ml-4 transition-colors"
             onClick={onExplain}
           >
-            OPEN MINI-LESSON ↗
+            Mini-Lesson ↗
           </button>
         </div>
       )}
@@ -134,29 +147,32 @@ export default function FeedbackPanel({
           onClick={onCloseModal}
         >
           <div
-            className="glass-card max-w-lg w-full max-h-[70vh] overflow-y-auto animate-slide-up"
+            className="panel p-6 max-w-lg w-full max-h-[70vh] overflow-y-auto animate-scale-in"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-lg"
-                  style={{ fontVariationSettings: "'FILL' 1" }}>psychology</span>
+                <span
+                  className="material-symbols-outlined text-primary text-lg"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  psychology
+                </span>
                 <h3 className="font-display text-lg text-text-main">Mini-Lesson: {concept}</h3>
               </div>
-              <button
-                className="text-text-muted/50 hover:text-text-main transition-colors"
-                onClick={onCloseModal}
-              >
+              <button className="text-text-muted/50 hover:text-text-main transition-colors" onClick={onCloseModal}>
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
-            <p className="text-sm text-text-muted leading-relaxed whitespace-pre-wrap"><LatexText>{explanation}</LatexText></p>
+            <p className="text-sm text-text-muted leading-relaxed whitespace-pre-wrap">
+              <LatexText>{explanation}</LatexText>
+            </p>
           </div>
         </div>
       )}
 
       {/* ── Actions row ──────────────────────────────────────────── */}
-      <div className="flex gap-3">
+      <div className="flex gap-3 animate-fade-up" style={{ animationDelay: '0.1s' }}>
         <button
           className="btn-primary flex-1 flex items-center justify-center gap-2"
           onClick={onNext}
