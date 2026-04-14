@@ -3,7 +3,6 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { uploadService } from '../../services/uploadService';
-import { performanceService } from '../../services/performanceService';
 
 function difficultyColor(d) {
   if (d <= 2) return '#34d399';
@@ -241,7 +240,6 @@ export default function LeftSidebar({
   const SESSION_KEY = `study_sessions_${userId}`;
   const DECK_KEY = `review_deck_${userId}`;
   const [documents, setDocuments] = useState([]);
-  const [weakConcepts, setWeakConcepts] = useState([]);
   const [openFolders, setOpenFolders] = useState({});
   const [activeUnit, setActiveUnit] = useState(null);
   const [editingFolder, setEditingFolder] = useState(null);
@@ -264,11 +262,6 @@ export default function LeftSidebar({
         groups[top] = true;
       });
       setOpenFolders(groups);
-    }).catch(() => {});
-
-    performanceService.getConcepts().then((r) => {
-      const sorted = (r.concepts || []).sort((a, b) => (a.avg_score ?? 100) - (b.avg_score ?? 100));
-      setWeakConcepts(sorted.slice(0, 3));
     }).catch(() => {});
 
     try {
@@ -687,35 +680,6 @@ export default function LeftSidebar({
                 </div>
               </button>
             ))}
-          </div>
-        </>
-      )}
-
-      {/* ── PRIORITY REVIEW ──────────────────────────────────────── */}
-      {weakConcepts.length > 0 && (
-        <>
-          <SectionLabel>Priority Review</SectionLabel>
-          <div className="px-1">
-            {weakConcepts.map((c) => {
-              const score = c.avg_score ?? 0;
-              const isHigh = score < 40;
-              const scoreColor = isHigh ? '#f87171' : '#fbbf24';
-              return (
-                <button
-                  key={c.concept_id ?? c.name}
-                  className="folder-item w-full text-left"
-                  onClick={() => navigate('/study')}
-                >
-                  <span className="material-symbols-outlined text-base flex-shrink-0" style={{ color: scoreColor }}>
-                    {isHigh ? 'priority_high' : 'arrow_downward'}
-                  </span>
-                  <span className="truncate flex-1 text-xs text-text-main">{c.name}</span>
-                  <span className="text-[10px] font-semibold flex-shrink-0 px-1.5 py-0.5 rounded" style={{ background: `${scoreColor}18`, color: scoreColor }}>
-                    {Math.round(score)}%
-                  </span>
-                </button>
-              );
-            })}
           </div>
         </>
       )}

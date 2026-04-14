@@ -9,4 +9,7 @@ export const performanceService = {
 
   updateAttempt: (question_id, score, time_taken) =>
     api.post('/performance/update', { question_id, score, time_taken }).then((r) => r.data),
+
+  getHistory: (limit = 20) =>
+    api.get(`/performance/history?limit=${limit}`).then((r) => r.data),
 };

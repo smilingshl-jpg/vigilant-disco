@@ -73,4 +73,39 @@ async function updateAttempt(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { getStats, getConcepts, updateAttempt };
+async function getHistory(req, res, next) {
+  try {
+    const limit = Math.min(parseInt(req.query.limit) || 20, 50);
+    const { data: attempts, error } = await supabase
+      .from('attempts')
+      .select('id, score, correct, created_at, questions(concept_name, tac_type)')
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false })
+      .limit(limit * 8);
+    if (error) throw error;
+
+    const byDate = {};
+    for (const a of (attempts || [])) {
+      const day = a.created_at.slice(0, 10);
+      if (!byDate[day]) byDate[day] = [];
+      byDate[day].push(a);
+    }
+
+    const sessions = Object.entries(byDate).slice(0, limit).map(([date, rows]) => {
+      const total = rows.length;
+      const correct = rows.filter(r => r.correct).length;
+      const avgScore = Math.round(rows.reduce((s, r) => s + r.score, 0) / total);
+      const conceptCounts = {};
+      rows.forEach(r => {
+        const c = r.questions?.concept_name || 'Mixed';
+        conceptCounts[c] = (conceptCounts[c] || 0) + 1;
+      });
+      const topic = Object.entries(conceptCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Mixed';
+      return { date, topic, avg_score: avgScore, correct, total };
+    });
+
+    res.json({ sessions });
+  } catch (err) { next(err); }
+}
+
+module.exports = { getStats, getConcepts, updateAttempt, getHistory };
