@@ -69,7 +69,16 @@ function parseJSON(text) {
   const cleaned = text
     .replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
   try { return JSON.parse(cleaned); }
-  catch { throw new Error(`Gemini returned non-JSON: ${cleaned.slice(0, 300)}`); }
+  catch {
+    // Retry: escape bare backslashes from LaTeX (e.g. \sin, \frac) that break JSON.parse
+    // Only escapes backslashes NOT already part of a valid JSON escape sequence
+    try {
+      const fixed = cleaned.replace(/\\(?!["\\/bfnrtu0-9])/g, '\\\\');
+      return JSON.parse(fixed);
+    } catch {
+      throw new Error(`Gemini returned non-JSON: ${cleaned.slice(0, 300)}`);
+    }
+  }
 }
 
 // ── Retry wrapper — auto-rotates API key on quota errors ─────────────────────

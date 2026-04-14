@@ -67,7 +67,7 @@ export default function Upload() {
         <PageTransition>
           <div className="max-w-2xl mx-auto space-y-6 px-2 py-2">
             {/* Header */}
-            <div style={{ animation: 'fade-up 0.2s cubic-bezier(0.16,1,0.3,1) both' }}>
+            <div style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) both' }}>
               <p className="sidebar-label mb-1">Upload</p>
               <h2 className="font-display text-3xl text-text-main italic">Study material</h2>
               <p className="text-text-muted text-sm font-body mt-1">
@@ -83,7 +83,7 @@ export default function Upload() {
               onDrop={(e) => { e.preventDefault(); setDrag(false); handleFiles(e.dataTransfer.files); }}
               className="rounded-2xl p-12 text-center cursor-pointer transition-all duration-200"
               style={{
-                animation: 'fade-up 0.22s cubic-bezier(0.16,1,0.3,1) 0.05s both',
+                animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.05s both',
                 background: drag ? 'rgba(99,102,241,0.07)' : 'var(--surface)',
                 border: drag ? '2px dashed rgba(99,102,241,0.45)' : '2px dashed rgba(255,255,255,0.08)',
               }}
@@ -148,7 +148,7 @@ export default function Upload() {
 
             {/* Document list */}
             {docs.length > 0 && (
-              <div style={{ animation: 'fade-up 0.22s cubic-bezier(0.16,1,0.3,1) 0.1s both' }}>
+              <div style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.1s both' }}>
                 <p className="sidebar-label mb-3">Your documents</p>
                 <div className="space-y-2">
                   {docs.map((doc, i) => {
@@ -160,7 +160,7 @@ export default function Upload() {
                         className="panel px-5 py-4 flex items-center justify-between gap-4"
                         style={{
                           opacity: 0,
-                          animation: `fade-up 0.2s cubic-bezier(0.16,1,0.3,1) ${i * 40}ms both`,
+                          animation: `fade-up 0.35s cubic-bezier(0.16,1,0.3,1) ${i * 50}ms both`,
                         }}
                       >
                         <div className="flex items-center gap-3 min-w-0">
