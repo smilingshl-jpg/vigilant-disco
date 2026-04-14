@@ -68,18 +68,54 @@ export default function FeedbackPanel({
         </button>
       </div>
 
-      {/* Correct answer reveal */}
+      {/* Structured feedback blocks */}
       {showAnswer && (
-        <div
-          className="px-4 py-3 rounded-xl text-sm animate-fade-up"
-          style={{ background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.07)' }}
-        >
-          <div className="text-[10px] text-text-muted/60 uppercase tracking-widest mb-1.5">Correct Answer</div>
-          {feedback.correct_answer
-            ? <p className="text-text-main leading-relaxed"><LatexText>{feedback.correct_answer}</LatexText></p>
-            : <p className="text-text-muted/50 italic">No answer recorded.</p>
-          }
-        </div>
+        <>
+          {/* What you got right */}
+          {feedback.verdict && (
+            <div
+              className="rounded-xl p-4 animate-fade-up"
+              style={{ background: 'rgba(52,211,153,0.06)', border: '1px solid rgba(52,211,153,0.20)', borderLeft: '3px solid #34d399' }}
+            >
+              <div className="text-[10px] font-bold uppercase tracking-widest text-emerald-500 mb-1">What you got right</div>
+              <p className="text-sm text-text-muted leading-relaxed"><LatexText>{feedback.verdict}</LatexText></p>
+            </div>
+          )}
+
+          {/* What was missing */}
+          {feedback.gap && (
+            <div
+              className="rounded-xl p-4 animate-fade-up"
+              style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.20)', borderLeft: '3px solid #ef4444' }}
+            >
+              <div className="text-[10px] font-bold uppercase tracking-widest text-red-400 mb-1">What was missing</div>
+              <p className="text-sm text-text-muted leading-relaxed"><LatexText>{feedback.gap}</LatexText></p>
+            </div>
+          )}
+
+          {/* From your notes */}
+          {feedback.source_note && (
+            <div
+              className="rounded-xl p-4 animate-fade-up"
+              style={{ background: 'rgba(99,102,241,0.06)', border: '1px solid rgba(99,102,241,0.20)', borderLeft: '3px solid var(--primary)' }}
+            >
+              <div className="text-[10px] font-bold uppercase tracking-widest text-indigo-400 mb-1">From your notes</div>
+              <p className="text-sm text-text-muted leading-relaxed"><LatexText>{feedback.source_note}</LatexText></p>
+            </div>
+          )}
+
+          {/* Correct answer reveal (for reference) */}
+          <div
+            className="px-4 py-3 rounded-xl text-sm"
+            style={{ background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.07)' }}
+          >
+            <div className="text-[10px] text-text-muted/60 uppercase tracking-widest mb-1.5">Correct Answer</div>
+            {feedback.correct_answer
+              ? <p className="text-text-main leading-relaxed"><LatexText>{feedback.correct_answer}</LatexText></p>
+              : <p className="text-text-muted/50 italic">No answer recorded.</p>
+            }
+          </div>
+        </>
       )}
 
       {/* ── 2. Step-by-step explanation ──────────────────────────── */}

@@ -40,7 +40,9 @@ async function grade(questionId, studentAnswer, userId) {
   return {
     score: result.score,
     correct: result.correct,
-    feedback: result.feedback,
+    verdict: result.verdict,
+    gap: result.gap,
+    source_note: result.source_note,
     hint: result.hint,
     correct_answer: question.answer,
     explanation: question.explanation,

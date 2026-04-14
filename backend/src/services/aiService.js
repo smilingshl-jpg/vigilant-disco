@@ -250,22 +250,26 @@ async function gradeAnswer(questionText, correctAnswer, studentAnswer, questionT
     return {
       score: isCorrect ? 100 : 0,
       correct: isCorrect,
-      feedback: isCorrect
-        ? `Correct! The answer is ${correctOption}: ${correctAnswer}`
-        : `Incorrect. The correct answer was ${correctOption}: ${correctAnswer}`,
+      verdict: isCorrect ? `Correct! You identified the right answer: ${correctOption}.` : null,
+      gap: isCorrect ? null : `The correct answer was ${correctOption}: ${correctAnswer}`,
+      source_note: `From the question: ${correctAnswer}`,
       hint: isCorrect ? '' : 'Review this concept and try to understand why the correct option is right.',
     };
   }
 
-  const rubricExtra = questionType === 'written'
-    ? 'For communication/written questions: award partial credit generously for sound reasoning even if terminology is imperfect.'
-    : '';
+  // Type-specific instruction for grading emphasis
+  const typeInstructions = {
+    short_answer: 'Focus your verdict/gap on factual accuracy — what concept was correct and what fact/step was missing.',
+    written: 'Focus your verdict/gap on reasoning quality and communication clarity, not exact wording. Award credit for sound reasoning.',
+    multi_step: 'In the gap field, identify the specific step number that was wrong and explain why (e.g., "Step 2 was incorrect because..."). In verdict, list which steps were correct.',
+  };
+  const typeInstruction = typeInstructions[questionType] || '';
 
   return withModelFallback(ROLE_MODELS.grading, (model) => async () => {
     const m = jsonModel(
       `You are a strict but fair academic grader. Evaluate the student's answer and return ONLY valid JSON.
 
-Output schema: {"score": 0, "correct": false, "feedback": "string", "hint": "string"}
+Output schema: {"score": 0, "correct": false, "verdict": "string|null", "gap": "string|null", "source_note": "string", "hint": "string"}
 
 Scoring rubric:
 - 90–100: Complete, accurate, well-reasoned answer
@@ -274,12 +278,13 @@ Scoring rubric:
 - 20–49: Attempt made but fundamentally incorrect
 - 0–19: Off-topic, no attempt, or completely wrong
 
-Rules:
+Field rules:
+- verdict: What the student correctly identified or did well (1 sentence). Null if score = 0.
+- gap: What was missing, incomplete, or wrong (1–2 sentences). Null if score = 100. ${typeInstruction ? `For ${questionType}: ${typeInstruction}` : ''}
+- source_note: Distill the key point from the correct answer in 1–2 sentences, as if quoting from study notes. Always present and specific.
+- hint: One concrete next step the student should take to improve. Never reveal the full answer.
 - correct = true only when score >= 70
-- feedback must explain specifically what was right and what was wrong (2–4 sentences)
-- hint must give one concrete next step the student should take — never reveal the full answer
-- Use LaTeX for maths in feedback: $...$ inline, $$...$$ display
-${rubricExtra}`,
+- Use LaTeX for maths: $...$ inline, $$...$$ display`,
       0.1, model
     );
     const result = await m.generateContent(
@@ -289,8 +294,10 @@ ${rubricExtra}`,
     return {
       score: Math.max(0, Math.min(100, Math.round(parsed.score))),
       correct: Boolean(parsed.correct),
-      feedback: parsed.feedback,
-      hint: parsed.hint,
+      verdict: parsed.verdict || null,
+      gap: parsed.gap || null,
+      source_note: parsed.source_note || 'Review the correct answer and study notes.',
+      hint: parsed.hint || '',
     };
   });
 }
