@@ -208,10 +208,10 @@ async function generateQuestion(concept, difficulty, tacType, context = '', ques
     C: 'a Communication question — assess how clearly and precisely the student can explain mathematical reasoning, use correct notation, and compare or justify ideas. Examples: explain what a result means in plain language, compare two graphs using specific mathematical terminology, justify a step in a solution, represent a solution using a required format such as an interval chart or number line with all notation clearly shown.',
   };
   const typeInstructions = {
-    mcq: 'Generate 4 plausible answer options (A/B/C/D) where only one is correct. JSON shape: {"text":"...","options":{"A":"...","B":"...","C":"...","D":"..."},"correct_option":"B","answer":"full correct answer","explanation":"step-by-step","hint":"..."}',
-    short_answer: 'JSON shape: {"text":"...","answer":"correct answer","explanation":"step-by-step solution","hint":"one helpful hint"}',
-    written: 'This is an open-ended communication question. Evaluate on reasoning quality, not exactness. JSON shape: {"text":"...","answer":"model answer showing good reasoning","explanation":"what makes a strong response","hint":"one helpful hint"}',
-    multi_step: 'Break the problem into numbered steps. JSON shape: {"text":"...","answer":"final answer","explanation":"1. First step\\n2. Second step\\n3. Third step","hint":"one helpful hint"}',
+    mcq: 'Generate 4 plausible answer options (A/B/C/D) where only one is correct. JSON shape: {"text":"...","options":{"A":"...","B":"...","C":"...","D":"..."},"correct_option":"B","answer":"full correct answer","explanation":"1–2 sentences why correct answer is right","hint":"..."}',
+    short_answer: 'JSON shape: {"text":"...","answer":"correct answer","explanation":"2–3 sentence solution","hint":"one helpful hint"}',
+    written: 'Open-ended communication question. JSON shape: {"text":"...","answer":"model answer showing good reasoning","explanation":"2 sentences on what a strong response includes","hint":"one helpful hint"}',
+    multi_step: 'Break into 3 steps max. JSON shape: {"text":"...","answer":"final answer","explanation":"1. One sentence\\n2. One sentence\\n3. One sentence","hint":"one helpful hint"}',
   };
   const difficultyDesc = ['', 'very easy (introductory)', 'easy', 'medium', 'hard', 'very hard (expert level)'][difficulty] || 'medium';
 
@@ -223,9 +223,9 @@ ${typeInstructions[resolvedType] || typeInstructions.short_answer}
 
 Quality rules:
 - The question text must NOT simply restate the concept name — it must require actual thinking
-- Explanation must walk through every reasoning step a student needs to understand the answer
+- Explanation: max 3 steps, each one sentence. Cover only what's essential to understand the answer.
 - Hint must be a single actionable clue (not the answer itself)
-- For multi_step: number each step in the explanation (1. ... 2. ... 3. ...)
+- For multi_step: number each step, max 3 steps, each ≤1 sentence
 - For written: model answer should demonstrate strong reasoning, not just a list of facts
 - Use LaTeX for ALL maths: $...$ for inline, $$...$$ for display equations
 - Never generate trick questions or ambiguous phrasing`,
@@ -315,23 +315,22 @@ Field rules:
 async function explainConcept(concept, context = '') {
   return withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
     const m = textModel(
-      `You are a helpful tutor. Explain concepts simply and clearly so any student can follow along.
+      `You are a helpful tutor. Explain concepts simply and clearly.
 
-Always use this structure:
-1. WHAT IT IS — one or two plain sentences defining the concept
-2. THINK OF IT LIKE — a simple everyday analogy
-3. EXAMPLE — a short, concrete worked example
-4. REMEMBER — the single most important point in one sentence
+Use this structure, each section strictly concise:
+1. WHAT IT IS — 1–2 sentences max
+2. THINK OF IT LIKE — 1 sentence analogy
+3. EXAMPLE — 2–3 lines max
+4. REMEMBER — 1 sentence, the single most important point
 
 Rules:
-- Use plain language — avoid jargon unless you define it immediately
-- Be direct: get to the point, don't pad with filler
-- Use LaTeX for maths: $...$ inline, $$...$$ display
-- If there's a common mistake students make, mention it briefly`,
+- Plain language, no jargon unless defined
+- Get to the point — no filler
+- Use LaTeX for maths: $...$ inline, $$...$$ display`,
       0.5, model
     );
     const result = await m.generateContent(
-      `Explain "${concept}" thoroughly.${context ? ` Context: ${context.slice(0, 1000)}` : ''}`
+      `Explain "${concept}".${context ? ` Context: ${context.slice(0, 500)}` : ''}`
     );
     return result.response.text();
   });
