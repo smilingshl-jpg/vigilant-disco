@@ -55,6 +55,7 @@ export default function StudySession() {
   const [explanation, setExplanation]         = useState('');
   const [showExplainModal, setShowExplainModal] = useState(false);
   const [genError, setGenError]               = useState(null);
+  const [gradeError, setGradeError]           = useState(null);
 
   // Mixed bag / multi-concept
   const [conceptPool, setConceptPool]         = useState([]); // [{name, weight}]
@@ -278,6 +279,7 @@ export default function StudySession() {
     if (selectedOption || !question) return;
     setSelectedOption(letter);
     setLoadingGrade(true);
+    setGradeError(null);
     const timeTaken = Math.round((Date.now() - startTime.current) / 1000);
     try {
       const result = await questionService.submit(question.id, letter, timeTaken, question.concept_name);
@@ -288,13 +290,17 @@ export default function StudySession() {
         { question: question.question_text, score: result.score, concept: question.concept_name, tac: question.tac_type },
       ]);
       setHistory((prev) => [...prev, { question, feedback: result, selectedOption: letter }]);
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error(err);
+      setGradeError(err.response?.data?.error || err.message || 'Failed to grade answer');
+    }
     finally { setLoadingGrade(false); }
   }
 
   async function handleSubmit(answer) {
     if (!question || !answer.trim()) return;
     setLoadingGrade(true);
+    setGradeError(null);
     const timeTaken = Math.round((Date.now() - startTime.current) / 1000);
     try {
       const result = await questionService.submit(question.id, answer, timeTaken, question.concept_name);
@@ -305,7 +311,10 @@ export default function StudySession() {
         { question: question.question_text, score: result.score, concept: question.concept_name, tac: question.tac_type },
       ]);
       setHistory((prev) => [...prev, { question, feedback: result, selectedOption: answer }]);
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error(err);
+      setGradeError(err.response?.data?.error || err.message || 'Failed to grade answer');
+    }
     finally { setLoadingGrade(false); }
   }
 
@@ -433,10 +442,10 @@ export default function StudySession() {
                   {isViewingHistory && (
                     <motion.div
                       key="history-banner"
-                      initial={{ opacity: 0, y: -6 }}
+                      initial={{ opacity: 0, y: -8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.15, ease: [0.16,1,0.3,1] }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.2, ease: [0.16,1,0.3,1] }}
                       className="flex items-center gap-3 px-5 py-3 rounded-xl mb-4 border border-primary/20 bg-primary/5"
                     >
                       <span className="material-symbols-outlined text-primary text-xl">history</span>
@@ -460,7 +469,7 @@ export default function StudySession() {
                     initial={{ opacity: 0, x: 12 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -12 }}
-                    transition={{ duration: 0.18, ease: [0.16,1,0.3,1] }}
+                    transition={{ duration: 0.25, ease: [0.16,1,0.3,1] }}
                   >
                     <QuestionCard
                       question={displayQuestion}
@@ -473,17 +482,31 @@ export default function StudySession() {
                 </AnimatePresence>
 
                 {!displayFeedback && !isViewingHistory && (
-                  <AnswerInput onSubmit={handleSubmit} loading={loadingGrade} questionType={displayQuestion.question_type} />
+                  <>
+                    {gradeError && (
+                      <div className="rounded-2xl p-5" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
+                        <div className="flex items-start gap-3">
+                          <span className="material-symbols-outlined text-red-400 text-xl flex-shrink-0">error</span>
+                          <div className="flex-1">
+                            <div className="text-sm font-semibold text-red-400 mb-1">Failed to grade answer</div>
+                            <div className="text-xs text-text-muted/70">{gradeError}</div>
+                          </div>
+                        </div>
+                        <button className="mt-3 btn-outline text-xs py-1.5 px-4" onClick={() => setGradeError(null)}>Dismiss</button>
+                      </div>
+                    )}
+                    <AnswerInput onSubmit={handleSubmit} loading={loadingGrade} questionType={displayQuestion.question_type} />
+                  </>
                 )}
 
                 <AnimatePresence>
                   {displayFeedback && (
                     <motion.div
                       key="feedback"
-                      initial={{ opacity: 0, y: 8 }}
+                      initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.2, ease: [0.16,1,0.3,1] }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.28, ease: [0.16,1,0.3,1] }}
                     >
                       <FeedbackPanel
                         feedback={displayFeedback}

@@ -25,12 +25,12 @@ function getAvailableModels() { return AVAILABLE_MODELS; }
 
 // ── Per-role model assignments ────────────────────────────────────────────────
 const ROLE_MODELS = {
-  grading: 'gemini-3.1-flash-lite-preview',
+  grading: 'gemini-2.5-flash-lite',
   question: 'gemini-2.5-flash-lite',
   extraction: 'gemini-2.5-flash',
   studyPlan: 'gemini-2.5-flash',
-  chat: 'gemini-3-flash-preview',
-  explanation: 'gemini-3.1-pro-preview',
+  chat: 'gemini-2.5-flash',
+  explanation: 'gemini-2.5-pro',
 };
 
 // ── Fallback chain: if primary model quota-exhausts, try these in order ───────

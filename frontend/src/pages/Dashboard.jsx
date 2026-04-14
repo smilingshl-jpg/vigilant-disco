@@ -109,7 +109,7 @@ export default function Dashboard() {
                 {/* Session card */}
                 <div
                   className="panel relative max-w-lg w-full text-center p-10"
-                  style={{ animation: 'fade-up 0.25s cubic-bezier(0.16,1,0.3,1) both' }}
+                  style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) both' }}
                 >
                   {/* Icon */}
                   <div
@@ -138,7 +138,7 @@ export default function Dashboard() {
                   <div className="flex gap-3 justify-center mb-8">
                     <button
                       className="btn-primary flex items-center gap-2 px-6 py-3 text-sm"
-                      style={{ animation: 'fade-up 0.2s cubic-bezier(0.16,1,0.3,1) 0.05s both' }}
+                      style={{ animation: 'fade-up 0.3s cubic-bezier(0.16,1,0.3,1) 0.08s both' }}
                       onClick={() => navigate('/study')}
                     >
                       <span className="material-symbols-outlined text-base">play_circle</span>
@@ -146,7 +146,7 @@ export default function Dashboard() {
                     </button>
                     <button
                       className="btn-outline flex items-center gap-2 px-6 py-3 text-sm"
-                      style={{ animation: 'fade-up 0.2s cubic-bezier(0.16,1,0.3,1) 0.12s both' }}
+                      style={{ animation: 'fade-up 0.3s cubic-bezier(0.16,1,0.3,1) 0.16s both' }}
                       onClick={() => setShowPlanEditor(true)}
                     >
                       <span className="material-symbols-outlined text-base">edit_note</span>
@@ -181,7 +181,7 @@ export default function Dashboard() {
                   <div
                     className="max-w-lg w-full mt-4 p-5 rounded-2xl"
                     style={{
-                      animation: 'fade-up 0.22s cubic-bezier(0.16,1,0.3,1) 0.15s both',
+                      animation: 'fade-up 0.3s cubic-bezier(0.16,1,0.3,1) 0.2s both',
                       background: 'rgba(251,146,60,0.06)',
                       border: '1px solid rgba(251,146,60,0.15)',
                       borderLeft: '3px solid var(--accent)',
@@ -209,7 +209,7 @@ export default function Dashboard() {
                 {!loading && !topWeak && stats?.overall?.total_attempts === 0 && (
                   <div
                     className="max-w-lg w-full mt-4 text-center"
-                    style={{ animation: 'fade-up 0.2s cubic-bezier(0.16,1,0.3,1) 0.15s both' }}
+                    style={{ animation: 'fade-up 0.3s cubic-bezier(0.16,1,0.3,1) 0.2s both' }}
                   >
                     <p className="text-text-muted text-sm mb-4">
                       Upload study notes to get a personalized recommendation.
@@ -284,7 +284,7 @@ export default function Dashboard() {
                   {stats?.by_concept && stats.by_concept.length > 0 && (
                     <div
                       className="panel mb-6 p-6"
-                      style={{ animation: 'fade-up 0.25s cubic-bezier(0.16,1,0.3,1) 0.1s both' }}
+                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.12s both' }}
                     >
                       <h3 className="text-sm font-semibold text-text-main mb-4">Concept Breakdown</h3>
                       <div>
@@ -308,7 +308,7 @@ export default function Dashboard() {
                     <div
                       className="panel mb-6 p-6"
                       style={{
-                        animation: 'fade-up 0.25s cubic-bezier(0.16,1,0.3,1) 0.15s both',
+                        animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.16s both',
                         borderLeft: '3px solid #f87171',
                       }}
                     >
@@ -345,7 +345,7 @@ export default function Dashboard() {
                   {stats?.by_tac && (
                     <div
                       className="panel p-6"
-                      style={{ animation: 'fade-up 0.25s cubic-bezier(0.16,1,0.3,1) 0.2s both' }}
+                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.24s both' }}
                     >
                       <h3 className="text-sm font-semibold text-text-main mb-4">TAC Breakdown</h3>
                       <TACBreakdownBars data={stats.by_tac} />

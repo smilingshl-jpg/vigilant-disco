@@ -9,7 +9,7 @@ function makeToken(user) {
 // Auto-approve if the registering email matches ADMIN_EMAIL env var
 function isAdminEmail(email) {
   const adminEmail = process.env.ADMIN_EMAIL || '';
-  return adminEmail && email.toLowerCase() === adminEmail.toLowerCase();
+  return !!(adminEmail && email.toLowerCase() === adminEmail.toLowerCase());
 }
 
 async function register(req, res, next) {
