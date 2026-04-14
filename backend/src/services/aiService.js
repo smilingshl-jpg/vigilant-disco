@@ -30,7 +30,7 @@ const ROLE_MODELS = {
   extraction: 'gemini-2.5-flash',
   studyPlan: 'gemini-2.5-flash',
   chat: 'gemini-2.5-flash',
-  explanation: 'gemini-2.5-pro',
+  explanation: 'gemini-2.5-flash',
 };
 
 // ── Fallback chain: if primary model quota-exhausts, try these in order ───────

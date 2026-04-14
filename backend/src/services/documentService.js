@@ -126,6 +126,8 @@ async function processUpload(buffer, originalName, mimeType, userId) {
     const conceptNameList = (savedConcepts || conceptRows).map((c) => c.name);
     let extractedCount = 0;
     try {
+      // Small delay to spread API calls across key rotation window
+      await new Promise(r => setTimeout(r, 300));
       const extractedQs = await aiService.extractQuestions(text, conceptNameList);
       if (extractedQs.length > 0) {
         // Build concept name → id map for foreign key

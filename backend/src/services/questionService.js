@@ -100,6 +100,7 @@ async function getDiagnostic(conceptNames, userId) {
   for (let i = 0; i < Math.min(diagnosticPlan.length, conceptNames.length); i++) {
     const { difficulty, tacType } = diagnosticPlan[i];
     const concept = conceptNames[i % conceptNames.length];
+    if (i > 0) await new Promise(r => setTimeout(r, 250)); // Spread calls across key rotation window
     const q = await generate(concept, difficulty, tacType, userId, 'short_answer');
     questions.push(q);
   }
