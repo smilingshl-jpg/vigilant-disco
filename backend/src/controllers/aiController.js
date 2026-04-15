@@ -24,7 +24,7 @@ async function studyPlan(req, res, next) {
     const { concepts } = req.body;
     if (!concepts || !Array.isArray(concepts))
       return res.status(400).json({ error: 'concepts array is required' });
-    const plan = await aiService.generateStudyPlan(concepts);
+    const plan = await aiService.generateStudyPlan(concepts, req.user.id);
     res.json({ plan });
   } catch (err) { next(err); }
 }

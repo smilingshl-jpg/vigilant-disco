@@ -23,6 +23,20 @@ function setModel(id) {
 function getModel() { return activeModel; }
 function getAvailableModels() { return AVAILABLE_MODELS; }
 
+// ── Simple TTL cache for AI responses ─────────────────────────────────────────
+class TTLCache {
+  constructor(ttlMs) { this._store = new Map(); this._ttl = ttlMs; }
+  get(key) {
+    const e = this._store.get(key);
+    if (!e) return null;
+    if (Date.now() - e.ts > this._ttl) { this._store.delete(key); return null; }
+    return e.val;
+  }
+  set(key, val) { this._store.set(key, { val, ts: Date.now() }); }
+}
+const explainCache = new TTLCache(24 * 60 * 60 * 1000);    // 24h — concepts don't change
+const studyPlanCache = new TTLCache(10 * 60 * 1000);       // 10min — perf data changes slowly
+
 // ── Per-role model assignments ────────────────────────────────────────────────
 const ROLE_MODELS = {
   grading: 'gemini-2.5-flash-lite',
@@ -313,7 +327,11 @@ Field rules:
 
 // ── CONCEPT EXPLANATION ───────────────────────────────────────────────────────
 async function explainConcept(concept, context = '') {
-  return withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
+  const cacheKey = `${concept}::${context.slice(0, 50)}`;
+  const cached = explainCache.get(cacheKey);
+  if (cached) return cached;
+
+  const result = await withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
     const m = textModel(
       `You are a helpful tutor. Explain concepts simply and clearly.
 
@@ -334,6 +352,9 @@ Rules:
     );
     return result.response.text();
   });
+
+  explainCache.set(cacheKey, result);
+  return result;
 }
 
 // ── AI TUTOR CHAT ─────────────────────────────────────────────────────────────
@@ -362,8 +383,12 @@ Rules:
 }
 
 // ── STUDY PLAN GENERATION ─────────────────────────────────────────────────────
-async function generateStudyPlan(concepts) {
-  return withModelFallback(ROLE_MODELS.studyPlan, (model) => async () => {
+async function generateStudyPlan(concepts, userId = '') {
+  const cacheKey = `${userId}::${concepts.slice(0, 10).map(c => c.name).sort().join(',')}`;
+  const cached = studyPlanCache.get(cacheKey);
+  if (cached) return cached;
+
+  const result = await withModelFallback(ROLE_MODELS.studyPlan, (model) => async () => {
     const m = jsonModel(
       `You are a personalized academic coach. Analyse the student's performance data and create a prioritized study plan.
 
@@ -387,6 +412,9 @@ Prioritization rules:
     const parsed = parseJSON(result.response.text());
     return parsed.plan || [];
   });
+
+  studyPlanCache.set(cacheKey, result);
+  return result;
 }
 
 module.exports = { extractConcepts, extractQuestions, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, setModel, getModel, getAvailableModels };

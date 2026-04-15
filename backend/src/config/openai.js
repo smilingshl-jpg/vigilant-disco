@@ -16,7 +16,7 @@ if (rawKeys.length === 0) {
 }
 
 const clients = rawKeys.map((k) => new GoogleGenerativeAI(k));
-let currentIndex = 0;
+let currentIndex = clients.length > 0 ? Math.floor(Math.random() * clients.length) : 0;
 
 const keyManager = {
   get current() { return clients[currentIndex]; },

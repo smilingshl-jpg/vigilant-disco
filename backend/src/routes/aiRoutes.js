@@ -1,12 +1,23 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
 const { explain, chat, studyPlan, getModels, setModel } = require('../controllers/aiController');
 const auth = require('../middleware/authMiddleware');
 
+// Rate limiters for AI endpoints — keyed by user ID (routes are auth-protected)
+const aiLimiter = rateLimit({
+  windowMs: 60 * 1000,  // 1 minute
+  max: 15,
+  keyGenerator: (req) => req.user?.id || 'anonymous',
+  message: { error: 'Too many requests — wait a moment before trying again.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 router.use(auth);
-router.post('/explain', explain);
-router.post('/chat', chat);
-router.post('/study-plan', studyPlan);
+router.post('/explain', aiLimiter, explain);
+router.post('/chat', chat);  // Not rate-limited — real-time conversational
+router.post('/study-plan', aiLimiter, studyPlan);
 router.get('/models', getModels);
 router.post('/set-model', setModel);
 
