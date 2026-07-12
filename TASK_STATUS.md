@@ -1,5 +1,9 @@
 # Don's Den — Task Status
-> Generated: 2026-07-12 | Branch: dev | Head: df38bb9 | Remote: NONE (push needed!)
+> Generated: 2026-07-12 (updated same night) | Branch: dev | Head: de451f8 | Remote: NONE (push needed!)
+>
+> **Progress this loop:** V2 #9 Confidence (63dbea9) · V2 #8 Bookmarking (b3f7cb4) ·
+> V2 #7 Hint Ladder (b5d6cae) · Issue #19 Skip persistence (de451f8). All degrade
+> gracefully until `006_v2_features.sql` is run in Supabase (add it to blocker list).
 
 ---
 
@@ -20,6 +24,7 @@
 |---|---|---|
 | B1 | Run `004_lessons.sql` in Supabase SQL editor | Issue #5: lessons table missing → `/ai/lessons` crashes at runtime |
 | B2 | Run `005_password_resets.sql` in Supabase SQL editor | Issue #11: password_resets table needed for forgot-password flow |
+| B2b | Run `006_v2_features.sql` in Supabase SQL editor | Unlocks confidence tracking, bookmarking, hint storage, skip analytics (all shipped, degrading gracefully until applied) |
 | B3 | Re-apply `schema.sql` in Supabase (or confirm indexes exist) | Issue #14: indexes in schema.sql may not be applied to live DB |
 | B4 | `git remote add origin <url>` + `git push -u origin dev` | 21 commits on dev, zero pushes — total loss risk |
 | B5 | Decide: httpOnly-cookie JWT migration (Issue #6) | Needs behavior-change sign-off before implementing |
@@ -62,7 +67,7 @@
 | 16 | TypeScript migration incomplete | 🟡 Medium | 8+ hr | Mixed .ts/.js backend, all-JSX frontend — V3 |
 | 17 | No tests | 🟡 Medium | 8+ hr | Zero unit/integration/component tests — V3 |
 | 18 | No structured logging / observability | 🟡 Medium | 4 hr | console.log everywhere, no /health, no Sentry — V3 |
-| 19 | Skipped questions are ephemeral | 🟡 Medium | 1 hr | Skip data lives in React state only; lost on session end |
+| ~~19~~ | ~~Skipped questions ephemeral~~ | — | — | ✅ DONE `de451f8` — skips persisted as flagged attempts, excluded from averages, most-skipped Dashboard panel |
 
 ---
 
@@ -73,14 +78,14 @@
 | # | Feature | Commit | Notes |
 |---|---|---|---|
 | 1 | Full Adaptive Engine Wiring | `2ae09f6` | Adaptive pill in sidebar, engine picks difficulty+TAC, new_tac_type applied, manual overrides exit, TAC balance bar, session persistence. Zero backend changes — fallback already existed. |
+| 9 | Confidence Tracking | `63dbea9` | Pre-submit pills, attempts.confidence, Dashboard Confidence Check + overconfidence callout |
+| 8 | Question Bookmarking | `b3f7cb4` | Card toggle, bookmark endpoints, /saved page, practice-all session pool |
+| 7 | 3-Level Hint Ladder | `b5d6cae` | 3 progressive hints per generated question, score ceiling 100/80/70/60%, hints_used saved |
 
 ### ❌ Not Started (in recommended build order)
 
 | # | Feature | Difficulty | Est. | Depends On | Key Subtasks |
 |---|---|---|---|---|---|
-| 7 | 3-Level Hint Ladder | Easy | 2–3 hr | question gen | Extend gen prompt to produce `hint_1/2/3`; `HintPanel` component; track `hints_used` in attempts; adjust score 100→80→60% |
-| 8 | Question Bookmarking | Easy | 2–3 hr | nothing | `bookmarked` column on questions; bookmark toggle on `QuestionCard`; POST/DELETE `/questions/:id/bookmark`; "Saved Questions" view |
-| 9 | Confidence Tracking | Easy | 2–3 hr | nothing | 3-button confidence selector in `AnswerInput`; `confidence` column in attempts; Dashboard chart: confidence vs. score per concept |
 | 10 | Skill Heatmap | Medium | 3–4 hr | performance data | Daily aggregation query; `SkillHeatmap` component (calendar grid); add to Progress tab |
 | 5 | Question Saver from Notes | Medium | 4–5 hr | document upload | `QuestionDetectorAI` prompt; pipeline: chunk→detect→dedup→tag; `ExtractedQuestionsReviewUI`; `saved_questions` table |
 | 6 | Direct Note-Question Testing | Easy | 1–2 hr | Feature #5 | "Test from my notes" toggle; filter pool to `source: "notes"`; mix mode; separate skill tracking |
