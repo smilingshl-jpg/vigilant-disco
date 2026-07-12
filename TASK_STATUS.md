@@ -87,6 +87,12 @@
 | 6 | Direct Note-Question Testing | `c1ab11c` | Practice-all on the notes tab runs a notes-only session via the question pool |
 | — | Issue #12 Profile expansion | `d7bdb65` | PATCH /auth/profile, Preferences card, onboarding modal |
 | 2 | Custom Test Builder | `466bd75` | /test page (builder → timed session → report), POST /tests/generate (≤12 q), test_attempts via 007_tests.sql |
+| 3 | Model Routing Control | `bf9426f` | Core already existed (ROLE_MODELS + fallback chains) — added runtime set-role-model + AI Models panel on Profile |
+| 4 | Context Injection | `bf9426f` | Tutor chat now gets live weakest-3 skill summary per request; DB prompt versioning skipped as over-engineering |
+| — | Issue #13 Pagination | `7994a56` | /documents/list limit/offset; summary query capped |
+| — | Issue #8 closure | `7994a56` | OCR claim stale — tesseract createWorker already off-thread |
+
+**🎉 V2 COMPLETE — all 10 features shipped.**
 
 ### ❌ Not Started (in recommended build order)
 
