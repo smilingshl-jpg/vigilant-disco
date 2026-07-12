@@ -67,4 +67,16 @@ async function getLessons(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { explain, chat, studyPlan, getModels, setModel, workedExample, explainStructured, getLessons };
+async function saveLesson(req, res, next) {
+  try {
+    const { concept, difficulty, tacType, content } = req.body;
+    if (!concept || !content) return res.status(400).json({ error: 'concept and content are required' });
+    const d = Number(difficulty);
+    if (!Number.isInteger(d) || d < 1 || d > 5) return res.status(400).json({ error: 'difficulty must be an integer 1-5' });
+    if (!['K', 'A', 'T', 'C'].includes(tacType)) return res.status(400).json({ error: "tacType must be one of 'K','A','T','C'" });
+    const saved = await aiService.saveLesson(req.user.id, concept, d, tacType, content);
+    res.status(201).json({ id: saved.id });
+  } catch (err) { next(err); }
+}
+
+module.exports = { explain, chat, studyPlan, getModels, setModel, workedExample, explainStructured, getLessons, saveLesson };

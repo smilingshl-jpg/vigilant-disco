@@ -479,6 +479,23 @@ Rules:
   return result;
 }
 
+// ── SAVE A LESSON ──────────────────────────────────────────────────────────────
+// ponytail: re-saving an existing lesson overwrites content instead of bumping
+// view_count. Upgrade: RPC/raw SQL increment if view analytics ever matter.
+async function saveLesson(userId, conceptName, difficulty, tacType, content) {
+  const supabase = require('../config/supabase');
+  const { data, error } = await supabase
+    .from('lessons')
+    .upsert(
+      { user_id: userId, concept_name: conceptName, difficulty, tac_type: tacType, content },
+      { onConflict: 'user_id,concept_name,difficulty,tac_type' }
+    )
+    .select('id')
+    .single();
+  if (error) throw error;
+  return data;
+}
+
 // ── RETRIEVE SAVED LESSONS ─────────────────────────────────────────────────────
 async function getLessons(userId) {
   const supabase = require('../config/supabase');
@@ -491,4 +508,4 @@ async function getLessons(userId) {
   return data || [];
 }
 
-module.exports = { extractConcepts, extractQuestions, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, workedExample, explainStructured, getLessons, setModel, getModel, getAvailableModels };
+module.exports = { extractConcepts, extractQuestions, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, workedExample, explainStructured, getLessons, saveLesson, setModel, getModel, getAvailableModels };
