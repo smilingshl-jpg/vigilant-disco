@@ -76,6 +76,26 @@ async function setBookmark(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// Issue #19 — persist skips as zero-score attempt rows flagged skipped
+async function skip(req, res, next) {
+  try {
+    const { error } = await supabase.from('attempts').insert({
+      user_id: req.user.id,
+      question_id: req.params.id,
+      student_answer: '',
+      correct: false,
+      score: 0,
+      skipped: true,
+    });
+    if (error) {
+      // skipped column arrives with 006 — don't record ambiguous rows before then
+      console.error('skip save failed:', error.message);
+      return res.json({ saved: false });
+    }
+    res.json({ saved: true });
+  } catch (err) { next(err); }
+}
+
 async function getBookmarked(req, res, next) {
   try {
     const { data, error } = await supabase
@@ -90,4 +110,4 @@ async function getBookmarked(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { generate, submit, diagnostic, setBookmark, getBookmarked };
+module.exports = { generate, submit, diagnostic, setBookmark, getBookmarked, skip };

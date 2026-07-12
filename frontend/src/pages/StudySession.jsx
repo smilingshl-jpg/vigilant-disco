@@ -455,6 +455,10 @@ export default function StudySession() {
   function handleSkip() {
     if (!question) return;
     setSkippedQuestions((prev) => [...prev, question]);
+    // Persist the skip for analytics (Issue #19) — fire-and-forget, synthetic ids excluded
+    if (!String(question.id).startsWith('review_')) {
+      questionService.skip(question.id).catch(() => {});
+    }
     generateQuestion();
   }
 

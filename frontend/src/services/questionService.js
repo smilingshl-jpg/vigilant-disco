@@ -15,4 +15,7 @@ export const questionService = {
 
   getBookmarked: () =>
     api.get('/questions/bookmarked').then((r) => r.data),
+
+  skip: (id) =>
+    api.post(`/questions/${id}/skip`).then((r) => r.data),
 };

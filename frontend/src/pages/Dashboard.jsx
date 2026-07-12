@@ -404,6 +404,35 @@ export default function Dashboard() {
                       })()}
                     </div>
                   )}
+
+                  {/* Most-skipped concepts (Issue #19) */}
+                  {stats?.most_skipped?.length > 0 && (
+                    <div
+                      className="panel p-6"
+                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.44s both' }}
+                    >
+                      <h3 className="text-sm font-semibold text-text-main mb-1">Most Skipped</h3>
+                      <p className="text-text-muted/60 text-xs font-body mb-3">
+                        Concepts you skip most often — usually a sign they need attention
+                      </p>
+                      <div className="space-y-2">
+                        {stats.most_skipped.map((s) => (
+                          <div key={s.concept} className="flex items-center justify-between">
+                            <span className="text-sm text-text-main font-body truncate">{s.concept}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-text-muted font-body">{s.count}×</span>
+                              <button
+                                className="btn-outline text-xs px-2.5 py-1"
+                                onClick={() => navigate('/study', { state: { concept: s.concept } })}
+                              >
+                                Practice
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

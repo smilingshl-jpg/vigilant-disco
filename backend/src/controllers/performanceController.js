@@ -33,7 +33,27 @@ async function getStats(req, res, next) {
         }));
     }
 
-    res.json({ ...summary, confidence_summary });
+    // Most-skipped concepts (Issue #19) — same pre-migration guard
+    let most_skipped = [];
+    const { data: skipRows, error: skipErr } = await supabase
+      .from('attempts')
+      .select('questions(concept_name)')
+      .eq('user_id', req.user.id)
+      .eq('skipped', true)
+      .limit(500);
+    if (!skipErr && skipRows?.length) {
+      const counts = {};
+      for (const r of skipRows) {
+        const c = r.questions?.concept_name;
+        if (c) counts[c] = (counts[c] || 0) + 1;
+      }
+      most_skipped = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([concept, count]) => ({ concept, count }));
+    }
+
+    res.json({ ...summary, confidence_summary, most_skipped });
   } catch (err) { next(err); }
 }
 
@@ -105,12 +125,23 @@ async function updateAttempt(req, res, next) {
 async function getHistory(req, res, next) {
   try {
     const limit = Math.min(parseInt(req.query.limit) || 20, 50);
-    const { data: attempts, error } = await supabase
+    let { data: attempts, error } = await supabase
       .from('attempts')
-      .select('id, score, correct, created_at, questions(concept_name, tac_type)')
+      .select('id, score, correct, created_at, skipped, questions(concept_name, tac_type)')
       .eq('user_id', req.user.id)
       .order('created_at', { ascending: false })
       .limit(limit * 8);
+    if (error) {
+      // skipped column arrives with 006 — fall back to the legacy select
+      ({ data: attempts, error } = await supabase
+        .from('attempts')
+        .select('id, score, correct, created_at, questions(concept_name, tac_type)')
+        .eq('user_id', req.user.id)
+        .order('created_at', { ascending: false })
+        .limit(limit * 8));
+    } else {
+      attempts = (attempts || []).filter((a) => !a.skipped);
+    }
     if (error) throw error;
 
     const byDate = {};

@@ -96,11 +96,21 @@ async function updateSkillProfile(userId, conceptName, tacType, score, timeTaken
 
 // ── GET FULL PERFORMANCE SUMMARY ──────────────────────────────────────────────
 async function getPerformanceSummary(userId) {
-  const { data: attempts } = await supabase
+  // Exclude skipped rows from averages; column arrives with 006 — retry without it before then
+  let { data: attempts, error: attErr } = await supabase
     .from('attempts')
-    .select('score, correct, created_at, questions(concept_name, tac_type)')
+    .select('score, correct, created_at, skipped, questions(concept_name, tac_type)')
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
+  if (attErr) {
+    ({ data: attempts } = await supabase
+      .from('attempts')
+      .select('score, correct, created_at, questions(concept_name, tac_type)')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false }));
+  } else {
+    attempts = (attempts || []).filter((a) => !a.skipped);
+  }
 
   const { data: profile } = await supabase
     .from('skill_profile')

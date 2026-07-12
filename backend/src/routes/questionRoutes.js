@@ -1,7 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
-const { generate, submit, diagnostic, setBookmark, getBookmarked } = require('../controllers/questionController');
+const { generate, submit, diagnostic, setBookmark, getBookmarked, skip } = require('../controllers/questionController');
 const auth = require('../middleware/authMiddleware');
 
 // Rate limiters for question endpoints — keyed by user ID (routes are auth-protected)
@@ -29,6 +29,7 @@ router.post('/submit', submit);  // Not rate-limited — fast local grading for 
 router.post('/diagnostic', diagnosticLimiter, diagnostic);
 router.get('/bookmarked', getBookmarked);
 router.post('/:id/bookmark', setBookmark);
+router.post('/:id/skip', skip);
 router.delete('/:id/bookmark', setBookmark);
 
 module.exports = router;
