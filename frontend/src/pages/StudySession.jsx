@@ -13,6 +13,7 @@ import FeedbackPanel from '../components/learning/FeedbackPanel';
 import StudyPlanScreen from '../components/learning/StudyPlanScreen';
 import WorkedExample from '../components/learning/WorkedExample';
 import ConfidenceSelector from '../components/learning/ConfidenceSelector';
+import MathTools from '../components/tools/MathTools';
 import Modal from '../components/ui/Modal';
 
 // ── Inline error card (only used twice in this file) ─────────────────────────
@@ -121,6 +122,9 @@ export default function StudySession() {
   // Skip & session-end tracking
   const [skippedQuestions, setSkippedQuestions] = useState([]);
   const [showSessionEnd, setShowSessionEnd] = useState(false);
+
+  // Math tools panel (V3 #4)
+  const [showMathTools, setShowMathTools] = useState(false);
 
   function guardedNavigate(to) {
     if (sessionLog.length > 0 && !showPlan) {
@@ -559,6 +563,14 @@ export default function StudySession() {
                 )}
                 <button
                   className="flex items-center gap-1 text-xs text-text-muted hover:text-text-main transition-colors"
+                  onClick={() => setShowMathTools(true)}
+                  title="Math tools — quadratic solver & simplifier"
+                >
+                  <span className="material-symbols-outlined text-sm">calculate</span>
+                  Tools
+                </button>
+                <button
+                  className="flex items-center gap-1 text-xs text-text-muted hover:text-text-main transition-colors"
                   onClick={handleEndSession}
                 >
                   <span className="material-symbols-outlined text-sm">close</span>
@@ -703,6 +715,9 @@ export default function StudySession() {
           </div>
         }
       />
+
+      {/* ── Math tools (V3 #4) ──────────────────────────────────── */}
+      {showMathTools && <MathTools onClose={() => setShowMathTools(false)} />}
 
       {/* ── Leave modal ─────────────────────────────────────────── */}
       {showLeaveModal && (
