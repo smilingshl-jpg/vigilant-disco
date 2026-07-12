@@ -3,19 +3,60 @@ import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../layouts/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
 import { performanceService } from '../services/performanceService';
+import { authService } from '../services/authService';
 import PerformanceChart from '../components/analytics/PerformanceChart';
 import SkillRadar from '../components/analytics/SkillRadar';
 
 const TAC_COLORS = { K: '#60a5fa', A: '#34d399', T: '#f472b6', C: '#fbbf24' };
 
+// Common zones first; full IANA list when the browser supports it
+const TIMEZONES = (() => {
+  try { return Intl.supportedValuesOf('timeZone'); }
+  catch { return ['America/Toronto', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Europe/London', 'Asia/Kolkata', 'UTC']; }
+})();
+
 export default function Profile() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
 
+  // Preferences form (Issue #12)
+  const [form, setForm] = useState(null); // null until profile loads
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState(null);
+
   useEffect(() => {
     performanceService.getStats().then(setStats).catch(console.error);
+    authService.getProfile()
+      .then((p) => setForm({
+        name: p.name || '',
+        learning_goal: p.learning_goal || '',
+        timezone: p.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        daily_target: p.daily_target ?? 10,
+      }))
+      .catch(console.error);
   }, []);
+
+  async function handleSaveProfile(e) {
+    e.preventDefault();
+    setSaving(true);
+    setSaveMsg(null);
+    try {
+      const updated = await authService.updateProfile({
+        name: form.name,
+        learning_goal: form.learning_goal,
+        timezone: form.timezone,
+        daily_target: Number(form.daily_target),
+      });
+      updateUser({ name: updated.name });
+      setSaveMsg({ ok: true, text: 'Saved' });
+    } catch (err) {
+      setSaveMsg({ ok: false, text: err.response?.data?.error || 'Failed to save' });
+    } finally {
+      setSaving(false);
+      setTimeout(() => setSaveMsg(null), 4000);
+    }
+  }
 
   function handleLogout() {
     logout();
@@ -54,6 +95,80 @@ export default function Profile() {
               Sign out
             </button>
           </div>
+
+          {/* Preferences (Issue #12) */}
+          {form && (
+            <form
+              onSubmit={handleSaveProfile}
+              className="rounded-2xl p-6 space-y-4"
+              style={{ background: 'var(--card-hi-bg)', border: '1px solid var(--card-border)' }}
+            >
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary/70 text-base" style={{ fontVariationSettings: "'FILL' 1" }}>tune</span>
+                <h3 className="sidebar-label">Preferences</h3>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-text-muted text-xs font-body block mb-1.5">Display name</label>
+                  <input
+                    className="w-full bg-transparent text-text-main text-sm font-body outline-none border rounded-lg px-3 py-2"
+                    style={{ borderColor: 'var(--card-border)' }}
+                    value={form.name}
+                    maxLength={100}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-text-muted text-xs font-body block mb-1.5">Timezone</label>
+                  <select
+                    className="w-full text-text-main text-sm font-body outline-none border rounded-lg px-3 py-2"
+                    style={{ borderColor: 'var(--card-border)', background: 'var(--card-bg)' }}
+                    value={form.timezone}
+                    onChange={(e) => setForm({ ...form, timezone: e.target.value })}
+                  >
+                    {!TIMEZONES.includes(form.timezone) && form.timezone && <option value={form.timezone}>{form.timezone}</option>}
+                    {TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-text-muted text-xs font-body block mb-1.5">Learning goal</label>
+                <textarea
+                  className="w-full bg-transparent text-text-main text-sm font-body outline-none border rounded-lg px-3 py-2 h-20 resize-none"
+                  style={{ borderColor: 'var(--card-border)' }}
+                  placeholder="e.g. Get to 85% on Grade 11 Functions before the June exam"
+                  maxLength={500}
+                  value={form.learning_goal}
+                  onChange={(e) => setForm({ ...form, learning_goal: e.target.value })}
+                />
+              </div>
+
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <label className="text-text-muted text-xs font-body block mb-1.5">Daily question target</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    className="w-24 bg-transparent text-text-main text-sm font-body outline-none border rounded-lg px-3 py-2"
+                    style={{ borderColor: 'var(--card-border)' }}
+                    value={form.daily_target}
+                    onChange={(e) => setForm({ ...form, daily_target: e.target.value })}
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  {saveMsg && (
+                    <span className={`text-xs font-body ${saveMsg.ok ? 'text-emerald-400' : 'text-red-400'}`}>{saveMsg.text}</span>
+                  )}
+                  <button type="submit" className="btn-primary text-sm px-4 py-2" disabled={saving}>
+                    {saving ? 'Saving…' : 'Save preferences'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
 
           {/* Stat cards */}
           {stats && (

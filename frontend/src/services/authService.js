@@ -10,6 +10,9 @@ export const authService = {
   getProfile: () =>
     api.get('/auth/profile').then((r) => r.data),
 
+  updateProfile: (patch) =>
+    api.patch('/auth/profile', patch).then((r) => r.data),
+
   forgotPassword: (email) =>
     api.post('/auth/forgot-password', { email }).then((r) => r.data),
 

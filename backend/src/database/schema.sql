@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   name          VARCHAR(100) NOT NULL,
   approved      BOOLEAN NOT NULL DEFAULT false,
+  learning_goal TEXT,
+  timezone      VARCHAR(64),
+  daily_target  SMALLINT DEFAULT 10 CHECK (daily_target BETWEEN 1 AND 100),
+  onboarded     BOOLEAN DEFAULT FALSE,
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 

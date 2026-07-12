@@ -12,7 +12,15 @@ import SkillRadar from '../components/analytics/SkillRadar';
 import QuizHistoryList from '../components/analytics/QuizHistoryList';
 import { performanceService } from '../services/performanceService';
 import { uploadService } from '../services/uploadService';
+import { authService } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
+import Modal from '../components/ui/Modal';
+
+const ONBOARDING_STEPS = [
+  { icon: 'upload_file', title: 'Upload your notes', text: 'Drop in PDFs, images, or text — concepts are extracted automatically.' },
+  { icon: 'quiz', title: 'Start a study session', text: 'AI generates exam-quality questions from your own material, graded instantly.' },
+  { icon: 'auto_awesome', title: 'Turn on Adaptive', text: 'The engine tracks your skill per concept and picks the right difficulty for you.' },
+];
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -23,12 +31,18 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [conceptCount, setConceptCount] = useState(0);
   const [showPlanEditor, setShowPlanEditor] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   useEffect(() => {
     performanceService.getStats()
       .then(setStats)
       .catch(console.error)
       .finally(() => setLoading(false));
+
+    // First-visit welcome (Issue #12) — only when the profile explicitly says not onboarded
+    authService.getProfile()
+      .then((p) => { if (p.onboarded === false) setShowOnboarding(true); })
+      .catch(() => {});
 
     uploadService.list().then((r) => {
       const docs = r.documents || [];
@@ -453,6 +467,33 @@ export default function Dashboard() {
       }
     />
     {showPlanEditor && <LessonPlanEditor onClose={() => setShowPlanEditor(false)} />}
+
+    {showOnboarding && (
+      <Modal className="max-w-md">
+        <h2 className="font-display text-2xl font-bold text-text-main mb-1">Welcome to Don's Den, {user?.name?.split(' ')[0]} 👋</h2>
+        <p className="text-text-muted text-sm font-body mb-6">Three steps to get the most out of it:</p>
+        <div className="space-y-4 mb-8">
+          {ONBOARDING_STEPS.map((s, i) => (
+            <div key={i} className="flex gap-3 items-start">
+              <span className="material-symbols-outlined text-primary text-xl mt-0.5">{s.icon}</span>
+              <div>
+                <p className="text-text-main text-sm font-semibold">{s.title}</p>
+                <p className="text-text-muted text-xs font-body leading-relaxed">{s.text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <button
+          className="btn-primary w-full py-2.5 text-sm"
+          onClick={() => {
+            setShowOnboarding(false);
+            authService.updateProfile({ onboarded: true }).catch(() => {});
+          }}
+        >
+          Get started
+        </button>
+      </Modal>
+    )}
     </>
   );
 }

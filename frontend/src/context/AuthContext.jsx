@@ -28,8 +28,13 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  // Merge profile edits into the cached user (Issue #12)
+  function updateUser(patch) {
+    setUser((u) => (u ? { ...u, ...patch } : u));
+  }
+
   return (
-    <AuthContext.Provider value={{ token, user, login, logout }}>
+    <AuthContext.Provider value={{ token, user, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

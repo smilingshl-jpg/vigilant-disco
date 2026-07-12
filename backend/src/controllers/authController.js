@@ -75,11 +75,68 @@ async function login(req, res, next) {
   } catch (err) { next(err); }
 }
 
+const PROFILE_FIELDS = 'id, name, email, created_at, learning_goal, timezone, daily_target, onboarded';
+
 async function getProfile(req, res, next) {
   try {
-    const { data: user, error } = await supabase
-      .from('users').select('id, name, email, created_at').eq('id', req.user.id).single();
+    // Extended fields arrive with 006 — fall back to the legacy select before then
+    let { data: user, error } = await supabase
+      .from('users').select(PROFILE_FIELDS).eq('id', req.user.id).single();
+    if (error) {
+      ({ data: user, error } = await supabase
+        .from('users').select('id, name, email, created_at').eq('id', req.user.id).single());
+    }
     if (error || !user) return res.status(404).json({ error: 'User not found' });
+    res.json(user);
+  } catch (err) { next(err); }
+}
+
+// Issue #12 — whitelist-validated profile updates
+async function updateProfile(req, res, next) {
+  try {
+    const { name, learning_goal, timezone, daily_target, onboarded } = req.body;
+    const patch = {};
+
+    if (name !== undefined) {
+      if (typeof name !== 'string' || !name.trim() || name.trim().length > 100)
+        return res.status(400).json({ error: 'name must be 1-100 characters' });
+      patch.name = name.trim();
+    }
+    if (learning_goal !== undefined) {
+      if (typeof learning_goal !== 'string' || learning_goal.length > 500)
+        return res.status(400).json({ error: 'learning_goal must be at most 500 characters' });
+      patch.learning_goal = learning_goal.trim() || null;
+    }
+    if (timezone !== undefined) {
+      if (typeof timezone !== 'string' || timezone.length > 64)
+        return res.status(400).json({ error: 'timezone must be at most 64 characters' });
+      patch.timezone = timezone || null;
+    }
+    if (daily_target !== undefined) {
+      if (!Number.isInteger(daily_target) || daily_target < 1 || daily_target > 100)
+        return res.status(400).json({ error: 'daily_target must be an integer between 1 and 100' });
+      patch.daily_target = daily_target;
+    }
+    if (onboarded !== undefined) {
+      if (typeof onboarded !== 'boolean')
+        return res.status(400).json({ error: 'onboarded must be a boolean' });
+      patch.onboarded = onboarded;
+    }
+
+    if (Object.keys(patch).length === 0)
+      return res.status(400).json({ error: 'No valid fields to update' });
+
+    let { data: user, error } = await supabase
+      .from('users').update(patch).eq('id', req.user.id).select(PROFILE_FIELDS).single();
+
+    // Extended columns arrive with 006 — before then, only name can be saved
+    // (the extended select alone fails pre-migration, so retry even for name-only)
+    if (error && patch.name) {
+      ({ data: user, error } = await supabase
+        .from('users').update({ name: patch.name }).eq('id', req.user.id)
+        .select('id, name, email, created_at').single());
+    }
+    if (error) return res.status(400).json({ error: 'Profile update failed — extended fields need the 006 migration' });
     res.json(user);
   } catch (err) { next(err); }
 }
@@ -156,4 +213,4 @@ async function resetPassword(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { register, login, getProfile, forgotPassword, resetPassword };
+module.exports = { register, login, getProfile, updateProfile, forgotPassword, resetPassword };
