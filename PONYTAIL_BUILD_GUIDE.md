@@ -1,8 +1,8 @@
 # Ponytail Integration + Study Coach Build Complete Guide
 
-**Last updated:** 2026-07-12  
-**Status:** Ponytail installed globally. Study coach working-set pending commit (Issue #1).  
-**Next session:** Pick up at **Phase 2: Commit Working Set** below.
+**Last updated:** 2026-07-12 (evening)  
+**Status:** Phases 1–3 DONE + verified (commits `0fd8202`…`8298112`): working set committed (4 commits), README/env.example/gemini rename done, 62 dead stubs deleted (sweep found 62, not the 9 listed below — entire unused scaffold removed). Backend syntax + frontend build verified green.  
+**Next session:** Pick up at **Phase 4: Simplify Frontend Components** below. Note: `Modal.jsx` stub was deleted in Phase 3 — Phase 4a creates it fresh.
 
 ---
 
