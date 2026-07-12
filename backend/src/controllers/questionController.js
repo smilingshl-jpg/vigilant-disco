@@ -110,4 +110,35 @@ async function getBookmarked(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { generate, submit, diagnostic, setBookmark, getBookmarked, skip };
+// V2 #5/#6 — review + practice questions extracted from the user's notes
+async function getExtracted(req, res, next) {
+  try {
+    const { data, error } = await supabase
+      .from('questions')
+      .select('id, concept_name, question_text, answer, explanation, hint, difficulty, tac_type, question_type, options, correct_option, created_at')
+      .eq('user_id', req.user.id)
+      .eq('source', 'extracted')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    res.json({ questions: data || [] });
+  } catch (err) { next(err); }
+}
+
+// Discard an extracted question (review UI) — generated questions are kept for history
+async function removeExtracted(req, res, next) {
+  try {
+    const { data, error } = await supabase
+      .from('questions')
+      .delete()
+      .eq('id', req.params.id)
+      .eq('user_id', req.user.id)
+      .eq('source', 'extracted')
+      .select('id');
+    if (error) throw error;
+    if (!data?.length) return res.status(404).json({ error: 'Extracted question not found' });
+    res.json({ success: true });
+  } catch (err) { next(err); }
+}
+
+module.exports = { generate, submit, diagnostic, setBookmark, getBookmarked, skip, getExtracted, removeExtracted };

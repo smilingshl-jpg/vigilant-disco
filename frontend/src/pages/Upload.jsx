@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import DashboardLayout from '../layouts/DashboardLayout';
 import PageTransition from '../components/layout/PageTransition';
+import { useNavigate } from 'react-router-dom';
 import { uploadService } from '../services/uploadService';
 
 const STATUS_ICON  = { pending: 'schedule', processing: 'autorenew', done: 'check_circle', error: 'error' };
@@ -16,7 +17,9 @@ export default function Upload() {
   const [queue, setQueue] = useState([]);
   const [drag, setDrag]   = useState(false);
   const [error, setError] = useState('');
+  const [foundQs, setFoundQs] = useState(0); // V2 #5 — extracted-question count from this batch
   const fileRef = useRef();
+  const navigate = useNavigate();
 
   useEffect(() => {
     uploadService.list().then((d) => setDocs(d.documents || [])).catch(console.error);
@@ -35,6 +38,7 @@ export default function Upload() {
       setQueue((prev) => prev.map((q, idx) => idx === i ? { ...q, status: 'uploading' } : q));
       try {
         const { document: doc } = await uploadService.upload(fileList[i], () => {});
+        if (doc.extractedQuestions > 0) setFoundQs((n) => n + doc.extractedQuestions);
         setDocs((prev) => [doc, ...prev]);
         pollStatus(doc.id);
         setQueue((prev) => prev.map((q, idx) => idx === i ? { ...q, status: 'done' } : q));
@@ -73,6 +77,25 @@ export default function Upload() {
                 Upload your notes, textbooks, or slides. Don's Den extracts concepts and generates personalized questions.
               </p>
             </div>
+
+            {/* Extracted-question banner (V2 #5) */}
+            {foundQs > 0 && (
+              <div
+                className="flex items-center gap-3 px-5 py-3 rounded-xl border border-primary/20 bg-primary/5"
+                style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) both' }}
+              >
+                <span className="material-symbols-outlined text-primary text-xl">quiz</span>
+                <p className="flex-1 text-sm font-body text-text-main">
+                  Found <strong>{foundQs}</strong> practice question{foundQs > 1 ? 's' : ''} in your notes.
+                </p>
+                <button className="btn-primary py-1.5 px-3 text-xs rounded-full" onClick={() => navigate('/saved')}>
+                  Review them
+                </button>
+                <button className="text-text-muted/50 hover:text-text-main transition-colors" onClick={() => setFoundQs(0)}>
+                  <span className="material-symbols-outlined text-base leading-none">close</span>
+                </button>
+              </div>
+            )}
 
             {/* Drop zone */}
             <div

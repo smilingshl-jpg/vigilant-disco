@@ -18,4 +18,10 @@ export const questionService = {
 
   skip: (id) =>
     api.post(`/questions/${id}/skip`).then((r) => r.data),
+
+  getExtracted: () =>
+    api.get('/questions/extracted').then((r) => r.data),
+
+  discardExtracted: (id) =>
+    api.delete(`/questions/extracted/${id}`).then((r) => r.data),
 };
