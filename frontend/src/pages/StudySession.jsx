@@ -44,6 +44,7 @@ function weightedPick(pool) {
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SESSION_TARGET = 8;
+const TAC_BAR_COLORS = { K: '#60a5fa', T: '#f472b6', A: '#34d399', C: '#fbbf24' };
 
 // ── Session persistence (keyed by user ID to prevent cross-account bleed) ────
 function sessionKey(userId) { return `study_sessions_${userId}`; }
@@ -90,6 +91,9 @@ export default function StudySession() {
   // Master difficulty vs adaptive
   const manualDifficulty = useRef(2);
   const [isAdaptive, setIsAdaptive]           = useState(false);
+
+  // Adaptive mode: engine picks difficulty + TAC (params omitted from generate calls)
+  const [adaptiveMode, setAdaptiveMode]       = useState(false);
 
   // Session persistence
   const sessionId = useRef(`session_${Date.now()}`);
@@ -169,6 +173,7 @@ export default function StudySession() {
       concept: selectedConcept,
       tac: selectedTac,
       difficulty: manualDifficulty.current,
+      adaptive: adaptiveMode,
       startedAt: new Date().toISOString(),
       log: sessionLog,
       completed: false,
@@ -205,8 +210,9 @@ export default function StudySession() {
 
   async function generateQuestion(concept, tac, diff) {
     const c = concept || pickNextConcept() || selectedConcept || 'General knowledge';
-    const t = tac || selectedTac;
-    const d = diff ?? difficulty;
+    // In adaptive mode omit params — backend getNextParams picks from the skill profile
+    const t = adaptiveMode ? undefined : (tac || selectedTac);
+    const d = adaptiveMode ? undefined : (diff ?? difficulty);
     setLoadingQ(true);
     setFeedback(null);
     setExplanation('');
@@ -229,9 +235,16 @@ export default function StudySession() {
       }
       setQuestion(q);
       setGenError(null);
-      // Start prefetching the one after this, fire-and-forget
-      const nextConcept = pickNextConcept() || c;
-      prefetchNext(nextConcept, t, d, questionType);
+      if (adaptiveMode && q) {
+        // Reflect the engine's choice in the sidebar controls
+        if (q.difficulty) applyAdaptiveDifficulty(q.difficulty);
+        if (q.tac_type) setSelectedTac(q.tac_type);
+      }
+      // Prefetch only in manual mode — adaptive params go stale after every answer
+      if (!adaptiveMode) {
+        const nextConcept = pickNextConcept() || c;
+        prefetchNext(nextConcept, t, d, questionType);
+      }
     } catch (err) {
       console.error(err);
       setGenError(err.response?.data?.error || err.message || 'Failed to generate question');
@@ -275,6 +288,8 @@ export default function StudySession() {
   function handleResumeSession(session) {
     setSelectedConcept(session.concept);
     setSelectedTac(session.tac);
+    // First resumed question uses saved params; adaptive kicks in from the next one
+    setAdaptiveMode(!!session.adaptive);
     const d = Math.max(1, Math.min(5, session.difficulty));
     setDifficulty(d);
     manualDifficulty.current = d;
@@ -293,12 +308,19 @@ export default function StudySession() {
     setDifficulty(v);
     manualDifficulty.current = v;
     setIsAdaptive(false);
+    setAdaptiveMode(false); // manual override exits adaptive mode
     prefetchQueue.current = []; // stale prefetches when difficulty changes
   }
 
   function handleResetDifficulty() {
     setDifficulty(manualDifficulty.current);
     setIsAdaptive(false);
+    setAdaptiveMode(false);
+  }
+
+  function handleAdaptiveModeChange(on) {
+    setAdaptiveMode(on);
+    prefetchQueue.current = []; // params source changed either way
   }
 
   function applyAdaptiveDifficulty(newDiff) {
@@ -315,6 +337,7 @@ export default function StudySession() {
       const result = await questionService.submit(question.id, answer, timeTaken, question.concept_name);
       setFeedback(result);
       if (result.new_difficulty) applyAdaptiveDifficulty(result.new_difficulty);
+      if (adaptiveMode && result.new_tac_type) setSelectedTac(result.new_tac_type);
       setSessionLog((prev) => [
         ...prev,
         { question: question.question_text, score: result.score, concept: question.concept_name, tac: question.tac_type },
@@ -374,6 +397,7 @@ export default function StudySession() {
 
   const isViewingHistory = viewIndex !== null;
   const progressDenom = Math.max(SESSION_TARGET, sessionLog.length + (question ? 1 : 0));
+  const tacCounts = sessionLog.reduce((m, l) => { if (l.tac) m[l.tac] = (m[l.tac] || 0) + 1; return m; }, {});
   const displayQuestion = isViewingHistory ? history[viewIndex].question : question;
   const displayFeedback = isViewingHistory ? history[viewIndex].feedback : feedback;
   const displayOption   = isViewingHistory ? history[viewIndex].selectedOption : selectedOption;
@@ -409,7 +433,7 @@ export default function StudySession() {
   }
 
   function handleFinishSession() {
-    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed: true }, userId);
+    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, adaptive: adaptiveMode, startedAt: new Date().toISOString(), log: sessionLog, completed: true }, userId);
     navigate('/');
   }
 
@@ -423,7 +447,7 @@ export default function StudySession() {
   // ── Leave modal actions ─────────────────────────────────────────────────────
   // completed=true marks the session done (won't appear in "resume" list)
   function handleLeave(completed) {
-    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed }, userId);
+    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, adaptive: adaptiveMode, startedAt: new Date().toISOString(), log: sessionLog, completed }, userId);
     setShowLeaveModal(false);
     if (pendingNav.current) { pendingNav.current(); pendingNav.current = null; }
   }
@@ -437,15 +461,17 @@ export default function StudySession() {
           <LeftSidebar
             mode="session"
             tacType={selectedTac}
-            onTacChange={(v) => { setSelectedTac(v); prefetchQueue.current = []; }}
+            onTacChange={(v) => { setSelectedTac(v); setAdaptiveMode(false); prefetchQueue.current = []; }}
             questionType={questionType}
             onQuestionTypeChange={(v) => { setQuestionType(v); prefetchQueue.current = []; }}
             difficulty={difficulty}
             onDifficultyChange={handleDifficultyChange}
             isAdaptive={isAdaptive}
+            adaptiveMode={adaptiveMode}
+            onAdaptiveModeChange={handleAdaptiveModeChange}
             onResetDifficulty={handleResetDifficulty}
             onNavigate={guardedNavigate}
-            onGenerateQuiz={() => { setShowPlan(true); setQuestion(null); setFeedback(null); setSessionLog([]); sessionStarted.current = false; setIsMixed(false); setIsAdaptive(false); }}
+            onGenerateQuiz={() => { setShowPlan(true); setQuestion(null); setFeedback(null); setSessionLog([]); sessionStarted.current = false; setIsMixed(false); setIsAdaptive(false); setAdaptiveMode(false); }}
           />
         }
         right={
@@ -479,6 +505,20 @@ export default function StudySession() {
                     style={{ width: `${Math.min(100, (sessionLog.length / progressDenom) * 100)}%` }}
                   />
                 </div>
+                {sessionLog.length > 0 && (
+                  <div
+                    className="flex h-[3px] w-16 rounded-full overflow-hidden bg-surface-hi"
+                    title={'TAC balance — ' + ['K', 'T', 'A', 'C'].filter((k) => tacCounts[k]).map((k) => `${k}: ${tacCounts[k]}`).join(' · ')}
+                  >
+                    {['K', 'T', 'A', 'C'].map((k) => tacCounts[k] ? (
+                      <div
+                        key={k}
+                        className="h-full transition-all duration-350"
+                        style={{ width: `${(tacCounts[k] / sessionLog.length) * 100}%`, background: TAC_BAR_COLORS[k] }}
+                      />
+                    ) : null)}
+                  </div>
+                )}
                 <button
                   className="flex items-center gap-1 text-xs text-text-muted hover:text-text-main transition-colors"
                   onClick={handleEndSession}

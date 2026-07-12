@@ -231,6 +231,8 @@ export default function LeftSidebar({
   onDifficultyChange,
   onGenerateQuiz,
   isAdaptive = false,
+  adaptiveMode = false,
+  onAdaptiveModeChange,
   onResetDifficulty,
   onNavigate,
 }) {
@@ -629,14 +631,25 @@ export default function LeftSidebar({
           <div className="px-3 pb-2">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold" style={{ color: dColor }}>{difficulty}/5</span>
-              {isAdaptive && (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] text-primary/60 font-medium">Auto</span>
-                  <button onClick={onResetDifficulty} title="Reset to manual" className="text-text-muted/40 hover:text-primary transition-colors">
-                    <span className="material-symbols-outlined" style={{ fontSize: 13 }}>restart_alt</span>
-                  </button>
-                </div>
-              )}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => onAdaptiveModeChange && onAdaptiveModeChange(!adaptiveMode)}
+                  className="flex items-center gap-1 text-[9px] font-medium transition-colors"
+                  style={{ color: adaptiveMode ? 'var(--primary)' : 'rgba(107,122,153,0.5)' }}
+                  title={adaptiveMode ? 'Engine is choosing difficulty & category — click to take over' : 'Let the engine choose difficulty & category'}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: 13 }}>auto_awesome</span>
+                  Adaptive
+                </button>
+                {isAdaptive && !adaptiveMode && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[9px] text-primary/60 font-medium">Auto</span>
+                    <button onClick={onResetDifficulty} title="Reset to manual" className="text-text-muted/40 hover:text-primary transition-colors">
+                      <span className="material-symbols-outlined" style={{ fontSize: 13 }}>restart_alt</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
             <input
               type="range" min="1" max="5" step="1" value={difficulty}
@@ -645,6 +658,7 @@ export default function LeftSidebar({
               style={{
                 '--diff-fill': `${((difficulty - 1) / 4) * 100}%`,
                 '--diff-color': dColor,
+                opacity: adaptiveMode ? 0.5 : 1,
               }}
             />
             <div className="flex justify-between text-[9px] text-text-muted/40 mt-1">
