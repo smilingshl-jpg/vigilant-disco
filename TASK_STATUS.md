@@ -100,6 +100,8 @@
 |---|---|---|---|
 | 4 | Math Tools | `d1a86c7` | Tools button in session header: step-by-step quadratic solver (KaTeX) + simplify/expand/rationalize via lazy-loaded mathjs (note: mathjs was NOT already a dep — stale claim; now installed) |
 | 3 | Graphing Calculator | `24a0db1` | Graph button in session header: Desmos slide-over, lazy script load, VITE_DESMOS_API_KEY override, question.graph_expression auto-load |
+| 8 | Exam Mode | `8a2bb01` | Exam toggle → fullscreen session, review-after walkthrough, previous-tests trend chart |
+| 6 | Persistent Tutor Chat | `d08b09b` | chat_messages (008_chat.sql), history load/clear/export, skill-aware via V2 #4 injection |
 
 ### ❌ Not Started (in recommended build order)
 
