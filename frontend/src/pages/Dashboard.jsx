@@ -60,7 +60,7 @@ export default function Dashboard() {
   const displayConcepts = loading ? 0 : (conceptCount || weakConcepts.length);
 
   // Get top TAC type
-  const byTacEntries = stats?.by_tac ? Object.entries(stats.by_tac).map(([k, v]) => [k, v]) : [];
+  const byTacEntries = stats?.by_tac ? Object.entries(stats.by_tac) : [];
   const topTac = byTacEntries.length > 0 ? byTacEntries.sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] : '—';
   const tacLabels = { K: 'Knowledge', A: 'Application', T: 'Thinking', C: 'Communication' };
 

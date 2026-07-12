@@ -12,6 +12,23 @@ import AnswerInput from '../components/learning/AnswerInput';
 import FeedbackPanel from '../components/learning/FeedbackPanel';
 import StudyPlanScreen from '../components/learning/StudyPlanScreen';
 import WorkedExample from '../components/learning/WorkedExample';
+import Modal from '../components/ui/Modal';
+
+// ── Inline error card (only used twice in this file) ─────────────────────────
+function ErrorCard({ title, message, actionLabel, onAction }) {
+  return (
+    <div className="rounded-2xl p-5" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
+      <div className="flex items-start gap-3">
+        <span className="material-symbols-outlined text-red-400 text-xl flex-shrink-0">error</span>
+        <div className="flex-1">
+          <div className="text-sm font-semibold text-red-400 mb-1">{title}</div>
+          <div className="text-xs text-text-muted/70">{message}</div>
+        </div>
+      </div>
+      <button className="mt-3 btn-outline text-xs py-1.5 px-4" onClick={onAction}>{actionLabel}</button>
+    </div>
+  );
+}
 
 // ── Weighted random pick ──────────────────────────────────────────────────────
 function weightedPick(pool) {
@@ -290,30 +307,7 @@ export default function StudySession() {
     setIsAdaptive(clamped !== manualDifficulty.current);
   }
 
-  async function handleSelectOption(letter) {
-    if (selectedOption || !question) return;
-    setSelectedOption(letter);
-    setLoadingGrade(true);
-    setGradeError(null);
-    const timeTaken = Math.round((Date.now() - startTime.current) / 1000);
-    try {
-      const result = await questionService.submit(question.id, letter, timeTaken, question.concept_name);
-      setFeedback(result);
-      if (result.new_difficulty) applyAdaptiveDifficulty(result.new_difficulty);
-      setSessionLog((prev) => [
-        ...prev,
-        { question: question.question_text, score: result.score, concept: question.concept_name, tac: question.tac_type },
-      ]);
-      setHistory((prev) => [...prev, { question, feedback: result, selectedOption: letter }]);
-    } catch (err) {
-      console.error(err);
-      setGradeError(err.response?.data?.error || err.message || 'Failed to grade answer');
-    }
-    finally { setLoadingGrade(false); }
-  }
-
-  async function handleSubmit(answer) {
-    if (!question || !answer.trim()) return;
+  async function gradeAnswer(answer) {
     setLoadingGrade(true);
     setGradeError(null);
     const timeTaken = Math.round((Date.now() - startTime.current) / 1000);
@@ -331,6 +325,17 @@ export default function StudySession() {
       setGradeError(err.response?.data?.error || err.message || 'Failed to grade answer');
     }
     finally { setLoadingGrade(false); }
+  }
+
+  function handleSelectOption(letter) {
+    if (selectedOption || !question) return;
+    setSelectedOption(letter);
+    gradeAnswer(letter);
+  }
+
+  function handleSubmit(answer) {
+    if (!question || !answer.trim()) return;
+    gradeAnswer(answer);
   }
 
   async function handleExplainMistake() {
@@ -368,6 +373,7 @@ export default function StudySession() {
   }
 
   const isViewingHistory = viewIndex !== null;
+  const progressDenom = Math.max(SESSION_TARGET, sessionLog.length + (question ? 1 : 0));
   const displayQuestion = isViewingHistory ? history[viewIndex].question : question;
   const displayFeedback = isViewingHistory ? history[viewIndex].feedback : feedback;
   const displayOption   = isViewingHistory ? history[viewIndex].selectedOption : selectedOption;
@@ -415,14 +421,9 @@ export default function StudySession() {
   }
 
   // ── Leave modal actions ─────────────────────────────────────────────────────
-  function handleSaveAndLeave() {
-    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed: false }, userId);
-    setShowLeaveModal(false);
-    if (pendingNav.current) { pendingNav.current(); pendingNav.current = null; }
-  }
-
-  function handleDiscardAndLeave() {
-    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed: true }, userId);
+  // completed=true marks the session done (won't appear in "resume" list)
+  function handleLeave(completed) {
+    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed }, userId);
     setShowLeaveModal(false);
     if (pendingNav.current) { pendingNav.current(); pendingNav.current = null; }
   }
@@ -470,14 +471,12 @@ export default function StudySession() {
             {!showPlan && (
               <div className="flex items-center gap-3 mb-2">
                 <span className="font-mono text-xs text-text-muted">
-                  Q {sessionLog.length + 1} / {Math.max(SESSION_TARGET, sessionLog.length + (question ? 1 : 0))}
+                  Q {sessionLog.length + 1} / {progressDenom}
                 </span>
                 <div className="flex-1 h-[3px] rounded-full bg-surface-hi overflow-hidden">
                   <div
                     className="h-full bg-primary rounded-full transition-all duration-350"
-                    style={{
-                      width: `${Math.min(100, ((sessionLog.length) / Math.max(SESSION_TARGET, sessionLog.length + (question ? 1 : 0))) * 100)}%`
-                    }}
+                    style={{ width: `${Math.min(100, (sessionLog.length / progressDenom) * 100)}%` }}
                   />
                 </div>
                 <button
@@ -504,16 +503,7 @@ export default function StudySession() {
             )}
 
             {genError && !loadingQ && !question && !showPlan && (
-              <div className="rounded-2xl p-5" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
-                <div className="flex items-start gap-3">
-                  <span className="material-symbols-outlined text-red-400 text-xl flex-shrink-0">error</span>
-                  <div>
-                    <div className="text-sm font-semibold text-red-400 mb-1">Failed to generate question</div>
-                    <div className="text-xs text-text-muted/70">{genError}</div>
-                  </div>
-                </div>
-                <button className="mt-4 btn-outline text-xs py-1.5 px-4" onClick={() => generateQuestion()}>Try again</button>
-              </div>
+              <ErrorCard title="Failed to generate question" message={genError} actionLabel="Try again" onAction={() => generateQuestion()} />
             )}
 
             {displayQuestion && !loadingQ && (
@@ -596,16 +586,7 @@ export default function StudySession() {
                     )}
 
                     {gradeError && (
-                      <div className="rounded-2xl p-5" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
-                        <div className="flex items-start gap-3">
-                          <span className="material-symbols-outlined text-red-400 text-xl flex-shrink-0">error</span>
-                          <div className="flex-1">
-                            <div className="text-sm font-semibold text-red-400 mb-1">Failed to grade answer</div>
-                            <div className="text-xs text-text-muted/70">{gradeError}</div>
-                          </div>
-                        </div>
-                        <button className="mt-3 btn-outline text-xs py-1.5 px-4" onClick={() => setGradeError(null)}>Dismiss</button>
-                      </div>
+                      <ErrorCard title="Failed to grade answer" message={gradeError} actionLabel="Dismiss" onAction={() => setGradeError(null)} />
                     )}
                     <AnswerInput onSubmit={handleSubmit} loading={loadingGrade} questionType={displayQuestion.question_type} onSkip={handleSkip} />
                   </>
@@ -643,33 +624,30 @@ export default function StudySession() {
 
       {/* ── Leave modal ─────────────────────────────────────────── */}
       {showLeaveModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'var(--overlay)', backdropFilter: 'blur(6px)' }}>
-          <div className="panel p-8 max-w-sm w-full mx-4 animate-scale-in">
-            <div className="flex items-center gap-3 mb-4">
-              <span className="material-symbols-outlined text-2xl text-amber-400">warning</span>
-              <h2 className="text-base font-bold text-text-main">Active Session</h2>
-            </div>
-            <p className="text-sm text-text-muted mb-6">
-              You have <strong className="text-text-main">{sessionLog.length} question{sessionLog.length !== 1 ? 's' : ''}</strong> answered in this session. Save it so you can resume later?
-            </p>
-            <div className="flex flex-col gap-2">
-              <button className="btn-primary py-2.5 text-sm flex items-center justify-center gap-2" onClick={handleSaveAndLeave}>
-                <span className="material-symbols-outlined text-base">save</span>
-                Save & Leave
-              </button>
-              <button className="btn-outline py-2.5 text-sm" onClick={handleDiscardAndLeave}>Discard & Leave</button>
-              <button className="text-xs text-text-muted/50 hover:text-text-muted py-1 transition-colors" onClick={() => { setShowLeaveModal(false); pendingNav.current = null; }}>
-                Cancel — stay in session
-              </button>
-            </div>
+        <Modal>
+          <div className="flex items-center gap-3 mb-4">
+            <span className="material-symbols-outlined text-2xl text-amber-400">warning</span>
+            <h2 className="text-base font-bold text-text-main">Active Session</h2>
           </div>
-        </div>
+          <p className="text-sm text-text-muted mb-6">
+            You have <strong className="text-text-main">{sessionLog.length} question{sessionLog.length !== 1 ? 's' : ''}</strong> answered in this session. Save it so you can resume later?
+          </p>
+          <div className="flex flex-col gap-2">
+            <button className="btn-primary py-2.5 text-sm flex items-center justify-center gap-2" onClick={() => handleLeave(false)}>
+              <span className="material-symbols-outlined text-base">save</span>
+              Save & Leave
+            </button>
+            <button className="btn-outline py-2.5 text-sm" onClick={() => handleLeave(true)}>Discard & Leave</button>
+            <button className="text-xs text-text-muted/50 hover:text-text-muted py-1 transition-colors" onClick={() => { setShowLeaveModal(false); pendingNav.current = null; }}>
+              Cancel — stay in session
+            </button>
+          </div>
+        </Modal>
       )}
 
       {/* ── Session-end modal ───────────────────────────────────── */}
       {showSessionEnd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: 'var(--overlay)', backdropFilter: 'blur(6px)' }}>
-          <div className="panel p-8 max-w-sm w-full animate-scale-in max-h-[80vh] overflow-y-auto">
+        <Modal>
             <div className="flex items-center gap-3 mb-6">
               <span className="material-symbols-outlined text-2xl text-primary">check_circle</span>
               <h2 className="text-lg font-bold text-text-main">Session Summary</h2>
@@ -736,8 +714,7 @@ export default function StudySession() {
                 Continue Session
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </>
   );

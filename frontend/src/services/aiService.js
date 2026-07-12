@@ -10,6 +10,9 @@ export const aiService = {
   workedExample: (concept, difficulty = 2, tacType = 'K') =>
     api.post('/ai/worked-example', { concept, difficulty, tacType }).then((r) => r.data),
 
+  getLessons: () =>
+    api.get('/ai/lessons').then((r) => r.data),
+
   chat: (messages) =>
     api.post('/ai/chat', { messages }).then((r) => r.data),
 

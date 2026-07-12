@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 
-export default function FileViewer({ url, urlData, filename, onClose, onViewText }) {
-  // Handle both old (string URL) and new (response object) formats
-  const responseObj = (url && typeof url === 'object') ? url : (urlData || { url });
-  const signedUrl = responseObj?.url;
+export default function FileViewer({ url, filename, onClose, onViewText }) {
+  // url is the signed-URL response object ({ url }) or null while loading
+  const signedUrl = typeof url === 'object' ? url?.url : url;
   const [loading, setLoading] = useState(!signedUrl);
 
   useEffect(() => {

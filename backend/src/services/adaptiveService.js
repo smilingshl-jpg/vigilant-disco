@@ -1,5 +1,7 @@
 const supabase = require('../config/supabase');
 
+// ponytail: unindexed skill_profile scans per user.
+// Upgrade: migration adding index on (user_id, concept) if query latency > 50ms.
 const TAC_TYPES = ['K', 'A', 'T', 'C'];
 
 // ── GET NEXT QUESTION PARAMETERS ──────────────────────────────────────────────

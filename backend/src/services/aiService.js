@@ -23,6 +23,8 @@ function setModel(id) {
 function getModel() { return activeModel; }
 function getAvailableModels() { return AVAILABLE_MODELS; }
 
+// ponytail: in-memory TTL cache — lost on restart, per-process only.
+// Upgrade: Redis if cache must survive restarts or scale past 1 process.
 // ── Simple TTL cache for AI responses ─────────────────────────────────────────
 class TTLCache {
   constructor(ttlMs) { this._store = new Map(); this._ttl = ttlMs; }
