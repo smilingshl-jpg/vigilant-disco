@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export default function AnswerInput({ onSubmit, loading, questionType = 'short_answer' }) {
+export default function AnswerInput({ onSubmit, loading, questionType = 'short_answer', onSkip }) {
   const [answer, setAnswer] = useState('');
 
   // MCQ answers are submitted via option click in QuestionCard — no input needed
@@ -46,23 +46,36 @@ export default function AnswerInput({ onSubmit, loading, questionType = 'short_a
             : `${answer.length} chars`}
         </span>
 
-        <button
-          type="submit"
-          className="btn-primary flex items-center gap-2"
-          disabled={!answer.trim() || loading}
-        >
-          {loading ? (
-            <>
-              <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
-              Grading…
-            </>
-          ) : (
-            <>
-              Submit answer
-              <span className="material-symbols-outlined text-base leading-none">send</span>
-            </>
+        <div className="flex items-center gap-2">
+          {onSkip && (
+            <button
+              type="button"
+              className="btn-outline flex items-center gap-1.5 text-xs py-1.5 px-3"
+              onClick={onSkip}
+              disabled={loading}
+            >
+              Skip
+              <span className="material-symbols-outlined text-sm leading-none">skip_next</span>
+            </button>
           )}
-        </button>
+          <button
+            type="submit"
+            className="btn-primary flex items-center gap-2"
+            disabled={!answer.trim() || loading}
+          >
+            {loading ? (
+              <>
+                <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
+                Grading…
+              </>
+            ) : (
+              <>
+                Submit answer
+                <span className="material-symbols-outlined text-base leading-none">send</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </form>
   );

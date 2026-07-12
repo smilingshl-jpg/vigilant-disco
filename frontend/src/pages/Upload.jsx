@@ -65,13 +65,12 @@ export default function Upload() {
     <DashboardLayout
       center={
         <PageTransition>
-          <div className="max-w-2xl mx-auto space-y-6 px-2 py-2">
+          <div className="max-w-3xl mx-auto space-y-6 px-8 py-8">
             {/* Header */}
-            <div style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) both' }}>
-              <p className="sidebar-label mb-1">Upload</p>
-              <h2 className="font-display text-3xl text-text-main italic">Study material</h2>
-              <p className="text-text-muted text-sm font-body mt-1">
-                PDF, images, or plain text — AI extracts concepts automatically.
+            <div style={{ animation: 'fade-up 0.5s cubic-bezier(0.16,1,0.3,1) both' }}>
+              <h1 className="font-display text-4xl font-bold tracking-tight text-text-main mb-2">My Files</h1>
+              <p className="text-text-muted text-sm font-body">
+                Upload your notes, textbooks, or slides. Don's Den extracts concepts and generates personalized questions.
               </p>
             </div>
 
@@ -122,18 +121,26 @@ export default function Upload() {
                   <span
                     className="material-symbols-outlined block mb-4 transition-colors"
                     style={{
-                      fontSize: 44,
-                      color: drag ? 'var(--primary)' : 'var(--text-muted)',
-                      fontVariationSettings: "'FILL' 0, 'wght' 200",
+                      fontSize: 48,
+                      color: drag ? 'var(--primary)' : 'var(--primary)',
+                      fontVariationSettings: "'FILL' 1, 'wght' 300",
                       animation: drag ? 'none' : 'float 3s ease-in-out infinite',
+                      opacity: drag ? 1 : 0.8,
                     }}
                   >
-                    upload_file
+                    cloud_upload
                   </span>
-                  <p className="text-text-main text-sm font-body font-medium mb-1">
-                    {drag ? 'Drop files to upload' : 'Drop files or click to browse'}
+                  <p className="text-text-main text-base font-body font-medium mb-2">
+                    Drop files here, or click to browse
                   </p>
-                  <p className="text-text-muted/50 text-xs font-body">PDF · DOCX · XLSX · PPTX · PNG · JPG · TXT · Max 50MB each</p>
+                  <p className="text-text-muted text-xs font-body mb-5">PDF, DOCX, PPTX, XLSX, JPG, PNG · up to 20MB each</p>
+                  <button
+                    onClick={() => !isUploading && fileRef.current.click()}
+                    className="btn-primary flex items-center gap-2 inline-flex"
+                  >
+                    <span className="material-symbols-outlined text-base">add</span>
+                    Choose Files
+                  </button>
                 </>
               )}
             </div>
@@ -148,55 +155,96 @@ export default function Upload() {
 
             {/* Document list */}
             {docs.length > 0 && (
-              <div style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.1s both' }}>
-                <p className="sidebar-label mb-3">Your documents</p>
-                <div className="space-y-2">
-                  {docs.map((doc, i) => {
+              <div style={{ animation: 'fade-up 0.5s cubic-bezier(0.16,1,0.3,1) 0.1s both' }}>
+                <div className="flex items-center justify-between mb-4">
+                  <p className="sidebar-label">All Files ({docs.length})</p>
+                  <div className="flex gap-2">
+                    <button className="btn-outline flex items-center gap-1.5" style={{ padding: '6px 12px', fontSize: '12px' }}>
+                      <span className="material-symbols-outlined text-sm">filter_list</span>
+                      Subject
+                    </button>
+                    <button className="btn-outline flex items-center gap-1.5" style={{ padding: '6px 12px', fontSize: '12px' }}>
+                      <span className="material-symbols-outlined text-sm">sort</span>
+                      Newest
+                    </button>
+                  </div>
+                </div>
+                <div className="panel px-0 py-0">
+                  {docs.map((doc, idx) => {
                     const color = STATUS_COLOR[doc.status] || 'var(--text-muted)';
                     const icon  = STATUS_ICON[doc.status]  || 'description';
+                    let fileIcon = 'description';
+                    let fileColor = 'var(--text-muted)';
+                    if (doc.file_name?.endsWith('.pdf')) {
+                      fileIcon = 'picture_as_pdf';
+                      fileColor = '#f87171';
+                    } else if (doc.file_name?.endsWith('.docx') || doc.file_name?.endsWith('.txt')) {
+                      fileIcon = 'description';
+                      fileColor = '#818cf8';
+                    } else if (doc.file_name?.endsWith('.xlsx')) {
+                      fileIcon = 'table_chart';
+                      fileColor = '#34d399';
+                    } else if (doc.file_name?.match(/\.(jpg|png|webp|jpeg)$/i)) {
+                      fileIcon = 'image';
+                      fileColor = '#fbbf24';
+                    }
                     return (
                       <div
                         key={doc.id}
-                        className="panel px-5 py-4 flex items-center justify-between gap-4"
-                        style={{
-                          opacity: 0,
-                          animation: `fade-up 0.35s cubic-bezier(0.16,1,0.3,1) ${i * 50}ms both`,
-                        }}
+                        className="px-5 py-4 flex items-center gap-4 border-t border-card-border first:border-t-0 hover:bg-surface-hi/30 transition-colors"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span
-                            className="material-symbols-outlined text-lg shrink-0"
-                            style={{
-                              color,
-                              fontVariationSettings: doc.status === 'done'
-                                ? "'FILL' 1, 'wght' 400"
-                                : "'FILL' 0, 'wght' 300",
-                              animation: doc.status === 'processing' ? 'spin 1.5s linear infinite' : 'none',
-                            }}
-                          >
-                            {icon}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-text-main text-sm font-body truncate">{doc.file_name}</p>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-xs font-body" style={{ color }}>
-                                {doc.status === 'pending'    ? 'Queued'
-                                 : doc.status === 'processing' ? 'Analysing…'
-                                 : doc.status === 'done'       ? 'Ready'
-                                 : 'Failed'}
-                              </span>
-                              {doc.concepts?.length > 0 && (
-                                <span className="text-text-muted/40 text-xs">· {doc.concepts?.length} concepts</span>
-                              )}
-                            </div>
-                            {doc.error_message && (
-                              <p className="text-red-400 text-xs mt-1">{doc.error_message}</p>
+                        <span
+                          className="material-symbols-outlined text-xl shrink-0"
+                          style={{
+                            color: fileColor,
+                            fontVariationSettings: "'FILL' 1, 'wght' 300",
+                          }}
+                        >
+                          {fileIcon}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-text-main text-sm font-body truncate">{doc.file_name}</p>
+                          <div className="flex items-center gap-2 mt-1 text-xs">
+                            <span className="text-primary font-medium">{doc.subject || 'Untagged'}</span>
+                            <span className="text-text-muted">·</span>
+                            <span className="text-text-muted">{doc.file_size_mb || 'N/A'}</span>
+                            {doc.concepts?.length > 0 && (
+                              <>
+                                <span className="text-text-muted">·</span>
+                                <span className="text-text-muted">{doc.concepts?.length} concepts</span>
+                              </>
                             )}
                           </div>
+                          {doc.error_message && (
+                            <p className="text-red-400 text-xs mt-1">{doc.error_message}</p>
+                          )}
                         </div>
+                        {doc.status === 'processing' ? (
+                          <div className="w-32 flex-shrink-0">
+                            <div className="text-[10px] text-text-muted mb-1 flex justify-between">
+                              <span>Processing…</span>
+                              <span>{doc.progress_pct || 0}%</span>
+                            </div>
+                            <div className="h-1 rounded-full bg-surface-top overflow-hidden">
+                              <div
+                                className="h-full bg-primary rounded-full transition-all duration-300"
+                                style={{ width: `${doc.progress_pct || 0}%` }}
+                              />
+                            </div>
+                          </div>
+                        ) : doc.status === 'done' ? (
+                          <span className="text-xs text-emerald-400 font-medium flex items-center gap-1.5 flex-shrink-0">
+                            <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1, 'wght' 300" }}>check_circle</span>
+                            Ready
+                          </span>
+                        ) : doc.status === 'error' ? (
+                          <span className="text-xs text-red-400 font-medium">Failed</span>
+                        ) : (
+                          <span className="text-xs text-text-muted">Queued</span>
+                        )}
                         <button
                           onClick={() => handleDelete(doc.id)}
-                          className="shrink-0 text-text-muted/30 hover:text-red-400 transition-colors"
+                          className="shrink-0 text-text-muted/50 hover:text-red-400 transition-colors p-1"
                           title="Remove"
                         >
                           <span className="material-symbols-outlined text-base leading-none">delete</span>

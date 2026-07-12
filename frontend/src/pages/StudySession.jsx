@@ -11,6 +11,7 @@ import QuestionCard from '../components/learning/QuestionCard';
 import AnswerInput from '../components/learning/AnswerInput';
 import FeedbackPanel from '../components/learning/FeedbackPanel';
 import StudyPlanScreen from '../components/learning/StudyPlanScreen';
+import WorkedExample from '../components/learning/WorkedExample';
 
 // ── Weighted random pick ──────────────────────────────────────────────────────
 function weightedPick(pool) {
@@ -23,6 +24,9 @@ function weightedPick(pool) {
   }
   return pool[pool.length - 1].name;
 }
+
+// ── Constants ────────────────────────────────────────────────────────────────
+const SESSION_TARGET = 8;
 
 // ── Session persistence (keyed by user ID to prevent cross-account bleed) ────
 function sessionKey(userId) { return `study_sessions_${userId}`; }
@@ -57,6 +61,11 @@ export default function StudySession() {
   const [genError, setGenError]               = useState(null);
   const [gradeError, setGradeError]           = useState(null);
 
+  // Worked example
+  const [showExample, setShowExample]         = useState(false);
+  const [example, setExample]                 = useState(null);
+  const [loadingExample, setLoadingExample]   = useState(false);
+
   // Mixed bag / multi-concept
   const [conceptPool, setConceptPool]         = useState([]); // [{name, weight}]
   const [isMixed, setIsMixed]                 = useState(false);
@@ -81,6 +90,10 @@ export default function StudySession() {
   const location = useLocation();
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const pendingNav = useRef(null);
+
+  // Skip & session-end tracking
+  const [skippedQuestions, setSkippedQuestions] = useState([]);
+  const [showSessionEnd, setShowSessionEnd] = useState(false);
 
   function guardedNavigate(to) {
     if (sessionLog.length > 0 && !showPlan) {
@@ -183,6 +196,8 @@ export default function StudySession() {
     setQuestion(null);
     setSelectedOption(null);
     setViewIndex(null);
+    setShowExample(false);
+    setExample(null);
     startTime.current = Date.now();
     try {
       let q = null;
@@ -321,10 +336,24 @@ export default function StudySession() {
   async function handleExplainMistake() {
     if (!question) return;
     try {
-      const { explanation: exp } = await aiService.explain(question.concept_name);
+      const { explanation: exp } = await aiService.explainStructured(question.concept_name);
       setExplanation(exp);
       setShowExplainModal(true);
     } catch (err) { console.error(err); }
+  }
+
+  async function handleShowExample() {
+    if (!question) return;
+    setLoadingExample(true);
+    try {
+      const { example: ex } = await aiService.workedExample(question.concept_name, difficulty, selectedTac);
+      setExample(ex);
+      setShowExample(true);
+    } catch (err) {
+      console.error(err);
+      setExample(null);
+    }
+    finally { setLoadingExample(false); }
   }
 
   function handlePrevious() {
@@ -356,6 +385,33 @@ export default function StudySession() {
     });
     localStorage.setItem(key, JSON.stringify(deck));
     window.dispatchEvent(new CustomEvent('reviewDeckUpdated'));
+  }
+
+  // ── Skip & session-end handlers ──────────────────────────────────────────────
+  function handleSkip() {
+    if (!question) return;
+    setSkippedQuestions((prev) => [...prev, question]);
+    generateQuestion();
+  }
+
+  function handleEndSession() {
+    if (sessionLog.length === 0) {
+      setShowPlan(true);
+      return;
+    }
+    setShowSessionEnd(true);
+  }
+
+  function handleFinishSession() {
+    saveSession({ id: sessionId.current, concept: selectedConcept, tac: selectedTac, difficulty: manualDifficulty.current, startedAt: new Date().toISOString(), log: sessionLog, completed: true }, userId);
+    navigate('/');
+  }
+
+  function handlePracticeSkipped() {
+    if (skippedQuestions.length === 0) return;
+    setQuestion(skippedQuestions[0]);
+    setFeedback(null);
+    setShowSessionEnd(false);
   }
 
   // ── Leave modal actions ─────────────────────────────────────────────────────
@@ -409,6 +465,30 @@ export default function StudySession() {
         }
         center={
           <div className="max-w-2xl mx-auto px-6 py-6 space-y-4">
+
+            {/* Progress bar */}
+            {!showPlan && (
+              <div className="flex items-center gap-3 mb-2">
+                <span className="font-mono text-xs text-text-muted">
+                  Q {sessionLog.length + 1} / {Math.max(SESSION_TARGET, sessionLog.length + (question ? 1 : 0))}
+                </span>
+                <div className="flex-1 h-[3px] rounded-full bg-surface-hi overflow-hidden">
+                  <div
+                    className="h-full bg-primary rounded-full transition-all duration-350"
+                    style={{
+                      width: `${Math.min(100, ((sessionLog.length) / Math.max(SESSION_TARGET, sessionLog.length + (question ? 1 : 0))) * 100)}%`
+                    }}
+                  />
+                </div>
+                <button
+                  className="flex items-center gap-1 text-xs text-text-muted hover:text-text-main transition-colors"
+                  onClick={handleEndSession}
+                >
+                  <span className="material-symbols-outlined text-sm">close</span>
+                  End
+                </button>
+              </div>
+            )}
 
             {showPlan && !loadingQ && (
               <StudyPlanScreen onStart={handlePlanStart} onResume={handleResumeSession} />
@@ -481,8 +561,40 @@ export default function StudySession() {
                   </motion.div>
                 </AnimatePresence>
 
+                {/* MCQ skip button */}
+                {!displayFeedback && !isViewingHistory && displayQuestion?.question_type === 'mcq' && (
+                  <div className="flex justify-end mt-2">
+                    <button
+                      className="btn-outline text-xs py-1.5 px-3 flex items-center gap-1.5"
+                      onClick={handleSkip}
+                    >
+                      Skip
+                      <span className="material-symbols-outlined text-sm leading-none">skip_next</span>
+                    </button>
+                  </div>
+                )}
+
                 {!displayFeedback && !isViewingHistory && (
                   <>
+                    {!showExample && (
+                      <button
+                        onClick={handleShowExample}
+                        disabled={loadingExample}
+                        className="btn-outline w-full mb-3 text-xs py-2 flex items-center justify-center gap-2 opacity-60 hover:opacity-100 transition-opacity"
+                      >
+                        <span className="material-symbols-outlined text-sm">lightbulb</span>
+                        Show me an example first
+                      </button>
+                    )}
+
+                    {showExample && (
+                      <WorkedExample
+                        example={example}
+                        loading={loadingExample}
+                        onDismiss={() => setShowExample(false)}
+                      />
+                    )}
+
                     {gradeError && (
                       <div className="rounded-2xl p-5" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
                         <div className="flex items-start gap-3">
@@ -495,7 +607,7 @@ export default function StudySession() {
                         <button className="mt-3 btn-outline text-xs py-1.5 px-4" onClick={() => setGradeError(null)}>Dismiss</button>
                       </div>
                     )}
-                    <AnswerInput onSubmit={handleSubmit} loading={loadingGrade} questionType={displayQuestion.question_type} />
+                    <AnswerInput onSubmit={handleSubmit} loading={loadingGrade} questionType={displayQuestion.question_type} onSkip={handleSkip} />
                   </>
                 )}
 
@@ -517,6 +629,8 @@ export default function StudySession() {
                         showExplainModal={showExplainModal}
                         onCloseModal={() => setShowExplainModal(false)}
                         nextLabel={isViewingHistory ? 'Return to Current' : 'Next Question'}
+                        isSessionEnd={!isViewingHistory && feedback && sessionLog.length >= SESSION_TARGET}
+                        onFinish={handleEndSession}
                       />
                     </motion.div>
                   )}
@@ -546,6 +660,80 @@ export default function StudySession() {
               <button className="btn-outline py-2.5 text-sm" onClick={handleDiscardAndLeave}>Discard & Leave</button>
               <button className="text-xs text-text-muted/50 hover:text-text-muted py-1 transition-colors" onClick={() => { setShowLeaveModal(false); pendingNav.current = null; }}>
                 Cancel — stay in session
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Session-end modal ───────────────────────────────────── */}
+      {showSessionEnd && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: 'var(--overlay)', backdropFilter: 'blur(6px)' }}>
+          <div className="panel p-8 max-w-sm w-full animate-scale-in max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center gap-3 mb-6">
+              <span className="material-symbols-outlined text-2xl text-primary">check_circle</span>
+              <h2 className="text-lg font-bold text-text-main">Session Summary</h2>
+            </div>
+
+            {/* Stats row */}
+            <div className="space-y-3 mb-6">
+              <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-surface-hi">
+                <span className="text-sm text-text-muted">Questions Answered</span>
+                <span className="text-lg font-semibold text-text-main">{sessionLog.length}</span>
+              </div>
+              {sessionLog.length > 0 && (
+                <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-surface-hi">
+                  <span className="text-sm text-text-muted">Average Score</span>
+                  <span className="text-lg font-semibold text-text-main">
+                    {Math.round(sessionLog.reduce((sum, q) => sum + (q.score || 0), 0) / sessionLog.length)}%
+                  </span>
+                </div>
+              )}
+              {skippedQuestions.length > 0 && (
+                <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-surface-hi">
+                  <span className="text-sm text-text-muted">Questions Skipped</span>
+                  <span className="text-lg font-semibold text-accent">{skippedQuestions.length}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Skipped questions list */}
+            {skippedQuestions.length > 0 && (
+              <div className="mb-6">
+                <div className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-3 opacity-70">Skipped Questions</div>
+                <div className="max-h-48 overflow-y-auto space-y-2">
+                  {skippedQuestions.map((q, i) => (
+                    <div key={i} className="p-3 rounded-lg bg-surface-hi border border-card-border text-xs text-text-muted leading-relaxed">
+                      {q.question_text?.substring(0, 100)}...
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex flex-col gap-2">
+              {skippedQuestions.length > 0 && (
+                <button
+                  className="btn-outline py-2.5 text-sm flex items-center justify-center gap-2"
+                  onClick={handlePracticeSkipped}
+                >
+                  <span className="material-symbols-outlined text-base">play_circle</span>
+                  Practice Skipped
+                </button>
+              )}
+              <button
+                className="btn-primary py-2.5 text-sm flex items-center justify-center gap-2"
+                onClick={handleFinishSession}
+              >
+                <span className="material-symbols-outlined text-base">flag</span>
+                Finish Session
+              </button>
+              <button
+                className="text-xs text-text-muted/50 hover:text-text-muted py-1 transition-colors"
+                onClick={() => setShowSessionEnd(false)}
+              >
+                Continue Session
               </button>
             </div>
           </div>

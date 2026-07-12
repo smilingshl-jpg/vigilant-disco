@@ -17,19 +17,19 @@ export default function SkillRadar({ data }) {
   return (
     <ResponsiveContainer width="100%" height={160}>
       <RadarChart data={chartData} margin={{ top: 8, right: 20, left: 20, bottom: 8 }}>
-        <PolarGrid stroke="#2d3449" />
+        <PolarGrid stroke="var(--border)" />
         <PolarAngleAxis
           dataKey="tac"
-          tick={{ fill: '#c7c4d7', fontSize: 10, fontFamily: 'Work Sans' }}
+          tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'Plus Jakarta Sans' }}
         />
         <Tooltip
-          contentStyle={{ background: '#222a3d', border: 'none', borderRadius: 8, fontSize: 12, color: '#dae2fd' }}
+          contentStyle={{ background: 'var(--surface-top)', border: 'none', borderRadius: 8, fontSize: 12, color: 'var(--text)' }}
           formatter={(v) => [`${v}%`, 'Score']}
         />
         <Radar
           dataKey="score"
-          stroke="#c0c1ff"
-          fill="#c0c1ff"
+          stroke="var(--primary)"
+          fill="var(--primary)"
           fillOpacity={0.15}
           strokeWidth={1.5}
         />

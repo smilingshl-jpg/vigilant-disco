@@ -160,17 +160,25 @@ async function processUpload(buffer, originalName, mimeType, userId) {
     // Upload original file to Supabase Storage (non-fatal if it fails)
     try {
       const storagePath = `${userId}/${doc.id}/${originalName}`;
-      const { error: storageErr } = await supabaseAdmin.storage
+      console.log(`[DocumentService] Attempting to upload to storage: ${storagePath}`);
+      const { error: storageErr, data: uploadData } = await supabaseAdmin.storage
         .from('documents')
         .upload(storagePath, buffer, { contentType: mimeType, upsert: false });
       if (!storageErr) {
         await supabase.from('documents').update({ storage_path: storagePath }).eq('id', doc.id);
-        console.log(`[DocumentService] File uploaded to storage: ${storagePath}`);
+        console.log(`[DocumentService] ✓ File uploaded to storage: ${storagePath}`);
       } else {
-        console.warn('[DocumentService] Storage upload failed (non-fatal):', storageErr.message);
+        console.warn(`[DocumentService] ✗ Storage upload failed:`, {
+          message: storageErr.message,
+          status: storageErr.status,
+          statusCode: storageErr.statusCode,
+        });
       }
     } catch (storageEx) {
-      console.warn('[DocumentService] Storage upload error (non-fatal):', storageEx.message);
+      console.warn(`[DocumentService] ✗ Storage upload error:`, {
+        message: storageEx.message,
+        stack: storageEx.stack,
+      });
     }
 
     // Mark done
@@ -192,7 +200,7 @@ async function processUpload(buffer, originalName, mimeType, userId) {
 async function getAll(userId) {
   const { data, error } = await supabase
     .from('documents')
-    .select('id, file_name, file_type, status, error_message, subject, created_at')
+    .select('id, file_name, file_type, status, error_message, subject, created_at, text_content, storage_path')
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
 

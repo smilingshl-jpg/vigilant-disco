@@ -107,6 +107,19 @@ CREATE TABLE IF NOT EXISTS tickets (
 CREATE INDEX IF NOT EXISTS idx_tickets_user   ON tickets(user_id);
 CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
 
+-- LESSONS (AI-generated structured lessons)
+CREATE TABLE IF NOT EXISTS lessons (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  concept_name VARCHAR(255) NOT NULL,
+  difficulty   SMALLINT NOT NULL CHECK (difficulty BETWEEN 1 AND 5),
+  tac_type     CHAR(1) NOT NULL CHECK (tac_type IN ('K','A','T','C')),
+  content      JSONB NOT NULL,
+  view_count   INTEGER DEFAULT 1,
+  created_at   TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (user_id, concept_name, difficulty, tac_type)
+);
+
 -- INDEXES
 CREATE INDEX IF NOT EXISTS idx_documents_user   ON documents(user_id);
 CREATE INDEX IF NOT EXISTS idx_concepts_doc     ON concepts(document_id);
@@ -114,3 +127,4 @@ CREATE INDEX IF NOT EXISTS idx_concepts_user    ON concepts(user_id);
 CREATE INDEX IF NOT EXISTS idx_questions_user   ON questions(user_id);
 CREATE INDEX IF NOT EXISTS idx_attempts_user    ON attempts(user_id);
 CREATE INDEX IF NOT EXISTS idx_skill_user       ON skill_profile(user_id);
+CREATE INDEX IF NOT EXISTS idx_lessons_user_concept ON lessons(user_id, concept_name);

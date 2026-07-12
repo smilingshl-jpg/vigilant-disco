@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { uploadService } from '../../services/uploadService';
+import FileViewer from '../ui/FileViewer';
 
 function difficultyColor(d) {
   if (d <= 2) return '#34d399';
@@ -95,7 +96,7 @@ function FolderNode({ name, node, depth = 0, openFolders, toggleFolder, editingF
         <span className="material-symbols-outlined text-base text-text-muted/50">
           {isOpen ? 'expand_more' : 'chevron_right'}
         </span>
-        <span className="material-symbols-outlined text-base" style={{ color: isDragOver ? '#6366f1' : 'rgba(192,193,255,0.6)' }}>
+        <span className="material-symbols-outlined text-base" style={{ color: isDragOver ? 'var(--primary)' : 'var(--text-muted)' }}>
           {isDragOver ? 'folder_open' : 'folder'}
         </span>
 
@@ -176,7 +177,7 @@ function FolderNode({ name, node, depth = 0, openFolders, toggleFolder, editingF
               }}
               onClick={() => { setActiveUnit(doc.id); onOpenViewer(doc); }}
             >
-              <span className="material-symbols-outlined text-xs flex-shrink-0" style={{ color: 'rgba(148,163,184,0.3)' }}>drag_indicator</span>
+              <span className="material-symbols-outlined text-xs flex-shrink-0" style={{ color: 'var(--text-muted)' }}>drag_indicator</span>
               <span className="material-symbols-outlined text-xs flex-shrink-0">description</span>
               <span className="truncate flex-1">{doc.file_name}</span>
               <button
@@ -302,8 +303,8 @@ export default function LeftSidebar({
     setViewerUrl(null);
     setViewerLoading(true);
     try {
-      const url = await uploadService.getSignedUrl(doc.id);
-      setViewerUrl(url);
+      const result = await uploadService.getSignedUrl(doc.id);
+      setViewerUrl(result.url || null);
     } catch {
       setViewerUrl(null);
     } finally {
@@ -502,6 +503,7 @@ export default function LeftSidebar({
           { icon: 'layers',          label: 'My Files',      to: '/upload'    },
           { icon: 'quiz',            label: 'Study Session', to: '/study'     },
           { icon: 'forum',           label: 'AI Chat',       to: '/chat'      },
+          { icon: 'psychology',      label: 'Lessons',       to: '/lessons'   },
           { icon: 'rate_review',     label: 'Feedback',      to: '/feedback'  },
         ].map(({ icon, label, to }) => (
           <NavLink
@@ -711,31 +713,11 @@ export default function LeftSidebar({
 
     {/* ── Full-screen document viewer ──────────────────────────── */}
     {viewerDoc && (
-      <div className="fixed inset-0 z-50 flex flex-col" style={{ background: 'var(--bg)' }}>
-        <div className="flex items-center gap-3 px-4 py-3 flex-shrink-0" style={{ borderBottom: '1px solid var(--card-border)', background: 'var(--card-bg)' }}>
-          <span className="material-symbols-outlined text-primary/60" style={{ fontSize: 18 }}>description</span>
-          <span className="flex-1 font-medium text-text-main truncate">{viewerDoc.name}</span>
-          <button
-            onClick={() => { setViewerDoc(null); setViewerUrl(null); }}
-            className="text-text-muted/50 hover:text-text-main transition-colors"
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: 20 }}>close</span>
-          </button>
-        </div>
-        <div className="flex-1 overflow-hidden">
-          {viewerLoading ? (
-            <div className="flex items-center justify-center h-full">
-              <span className="text-text-muted/50 text-sm">Loading…</span>
-            </div>
-          ) : viewerUrl ? (
-            <iframe src={viewerUrl} className="w-full h-full border-0" title={viewerDoc.name} />
-          ) : (
-            <div className="flex items-center justify-center h-full">
-              <p className="text-text-muted/50 text-sm">File not available — only extracted text was saved for this document.</p>
-            </div>
-          )}
-        </div>
-      </div>
+      <FileViewer
+        url={viewerUrl}
+        filename={viewerDoc.name}
+        onClose={() => { setViewerDoc(null); setViewerUrl(null); }}
+      />
     )}
     </>
   );

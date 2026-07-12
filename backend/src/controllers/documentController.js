@@ -71,11 +71,12 @@ async function getSignedUrl(req, res, next) {
     const { supabaseAdmin } = require('../config/supabase');
     const { data: doc, error } = await supabase
       .from('documents')
-      .select('storage_path')
+      .select('storage_path, file_name')
       .eq('id', req.params.id)
       .eq('user_id', req.user.id)
       .single();
-    if (error || !doc?.storage_path) return res.status(404).json({ error: 'File not found in storage' });
+    if (error || !doc) return res.status(404).json({ error: 'Document not found' });
+    if (!doc.storage_path) return res.json({ url: null, reason: 'no_file', message: 'Original file was not saved. Text content is available.' });
     const { data, error: urlErr } = await supabaseAdmin.storage
       .from('documents')
       .createSignedUrl(doc.storage_path, 3600);

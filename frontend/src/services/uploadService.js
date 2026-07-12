@@ -26,5 +26,5 @@ export const uploadService = {
     api.get(`/documents/${id}/content`).then((r) => r.data.document),
 
   getSignedUrl: (id) =>
-    api.get(`/documents/${id}/signed-url`).then((r) => r.data.url),
+    api.get(`/documents/${id}/signed-url`).then((r) => r.data),
 };

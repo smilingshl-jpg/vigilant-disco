@@ -8,6 +8,7 @@ import PageTransition from '../components/layout/PageTransition';
 import AnimatedCounter from '../components/ui/AnimatedCounter';
 import ConceptProgressBar from '../components/analytics/ConceptProgressBar';
 import TACBreakdownBars from '../components/analytics/TACBreakdownBars';
+import SkillRadar from '../components/analytics/SkillRadar';
 import QuizHistoryList from '../components/analytics/QuizHistoryList';
 import { performanceService } from '../services/performanceService';
 import { uploadService } from '../services/uploadService';
@@ -349,6 +350,17 @@ export default function Dashboard() {
                     >
                       <h3 className="text-sm font-semibold text-text-main mb-4">TAC Breakdown</h3>
                       <TACBreakdownBars data={stats.by_tac} />
+                    </div>
+                  )}
+
+                  {/* TAC Skill Radar */}
+                  {stats?.by_tac && (
+                    <div
+                      className="panel p-6"
+                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.32s both' }}
+                    >
+                      <p className="sidebar-label mb-3">Skill Radar</p>
+                      <SkillRadar data={stats.by_tac} />
                     </div>
                   )}
                 </div>

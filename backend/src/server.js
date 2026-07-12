@@ -9,7 +9,11 @@ const app = require('./app');
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`\n🚀  AI Study Coach API`);
   console.log(`   http://localhost:${PORT}\n`);
 });
+
+// Graceful shutdown — ensures port is freed when nodemon restarts or terminal closes
+process.on('SIGTERM', () => server.close(() => process.exit(0)));
+process.on('SIGINT',  () => server.close(() => process.exit(0)));
