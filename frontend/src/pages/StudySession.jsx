@@ -14,6 +14,7 @@ import StudyPlanScreen from '../components/learning/StudyPlanScreen';
 import WorkedExample from '../components/learning/WorkedExample';
 import ConfidenceSelector from '../components/learning/ConfidenceSelector';
 import MathTools from '../components/tools/MathTools';
+import GraphingCalculator from '../components/tools/GraphingCalculator';
 import Modal from '../components/ui/Modal';
 
 // ── Inline error card (only used twice in this file) ─────────────────────────
@@ -123,8 +124,9 @@ export default function StudySession() {
   const [skippedQuestions, setSkippedQuestions] = useState([]);
   const [showSessionEnd, setShowSessionEnd] = useState(false);
 
-  // Math tools panel (V3 #4)
+  // Math tools panel (V3 #4) + graphing calculator (V3 #3)
   const [showMathTools, setShowMathTools] = useState(false);
+  const [showGrapher, setShowGrapher] = useState(false);
 
   function guardedNavigate(to) {
     if (sessionLog.length > 0 && !showPlan) {
@@ -571,6 +573,14 @@ export default function StudySession() {
                 </button>
                 <button
                   className="flex items-center gap-1 text-xs text-text-muted hover:text-text-main transition-colors"
+                  onClick={() => setShowGrapher(true)}
+                  title="Desmos graphing calculator"
+                >
+                  <span className="material-symbols-outlined text-sm">show_chart</span>
+                  Graph
+                </button>
+                <button
+                  className="flex items-center gap-1 text-xs text-text-muted hover:text-text-main transition-colors"
                   onClick={handleEndSession}
                 >
                   <span className="material-symbols-outlined text-sm">close</span>
@@ -718,6 +728,9 @@ export default function StudySession() {
 
       {/* ── Math tools (V3 #4) ──────────────────────────────────── */}
       {showMathTools && <MathTools onClose={() => setShowMathTools(false)} />}
+
+      {/* ── Graphing calculator (V3 #3) ─────────────────────────── */}
+      {showGrapher && <GraphingCalculator onClose={() => setShowGrapher(false)} initialExpression={question?.graph_expression} />}
 
       {/* ── Leave modal ─────────────────────────────────────────── */}
       {showLeaveModal && (
