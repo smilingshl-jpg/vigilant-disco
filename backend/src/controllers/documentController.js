@@ -1,4 +1,6 @@
 const multer = require('multer');
+const fs = require('fs/promises');
+const os = require('os');
 const documentService = require('../services/documentService');
 
 const ALLOWED_TYPES = [
@@ -11,8 +13,10 @@ const ALLOWED_TYPES = [
   'application/vnd.openxmlformats-officedocument.presentationml.presentation', // PPTX
 ];
 
+// Disk storage: slow concurrent uploads buffer to tmp files, not Node heap.
+// Only one buffer per request exists in memory, briefly, during processing.
 const upload = multer({
-  storage: multer.memoryStorage(),
+  storage: multer.diskStorage({ destination: os.tmpdir() }),
   limits: { fileSize: 50 * 1024 * 1024 }, // 50 MB
   fileFilter: (_req, file, cb) => {
     if (ALLOWED_TYPES.includes(file.mimetype)) cb(null, true);
@@ -26,14 +30,16 @@ async function uploadDoc(req, res, next) {
     if (!req.file) return res.status(400).json({ error: 'No file provided' });
 
     try {
+      const buffer = await fs.readFile(req.file.path);
       const result = await documentService.processUpload(
-        req.file.buffer,
+        buffer,
         req.file.originalname,
         req.file.mimetype,
         req.user.id
       );
       res.status(201).json({ document: result });
     } catch (e) { next(e); }
+    finally { fs.unlink(req.file.path).catch(() => {}); }
   });
 }
 

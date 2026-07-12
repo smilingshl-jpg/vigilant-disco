@@ -735,24 +735,27 @@ LATER — V3:
 
 ## Summary Table
 
+> Progress update 2026-07-12 (night): Issues 1–4 fully resolved; 5, 6, 8, 10 partially or
+> code-complete (see Status column). All fixes committed on `dev` (`0fd8202`…HEAD).
+
 | # | Issue | Severity | Est. Time | Status |
 |---|---|---|---|---|
-| 1 | Working-set not committed | 🔴 Critical | 10 min | Blocked |
-| 2 | README merge conflict | 🔴 Critical | 10 min | Blocked |
-| 3 | Phase 7 stub vs. adaptiveService split | 🔴 Critical | 15 min | Decision needed |
-| 4a | openai.js not renamed to gemini.js | 🟠 High | 5 min | Ready |
-| 4b | backend/.env.example missing | 🟠 High | 5 min | Ready |
-| 5 | Lessons DB migration not applied | 🔴 Critical | 35 min | Ready |
-| 6 | Auth/CORS/JWT security hardening | 🔴 Critical | 3 hr | Ready |
-| 7 | Input validation not applied | 🔴 Critical | 2 hr | Ready |
-| 8 | No timeout on Gemini calls | 🟠 High | 1 hr | Ready |
+| 1 | Working-set not committed | 🔴 Critical | 10 min | ✅ Done (4 commits) |
+| 2 | README merge conflict | 🔴 Critical | 10 min | ✅ Done |
+| 3 | Phase 7 stub vs. adaptiveService split | 🔴 Critical | 15 min | ✅ Done (Option A — 62 stubs deleted, not 3) |
+| 4a | openai.js not renamed to gemini.js | 🟠 High | 5 min | ✅ Done |
+| 4b | backend/.env.example missing | 🟠 High | 5 min | ✅ Done |
+| 5 | Lessons DB migration not applied | 🔴 Critical | 35 min | ⚠️ Code done (POST /ai/lessons/save added) — user must run 004_lessons.sql in Supabase |
+| 6 | Auth/CORS/JWT security hardening | 🔴 Critical | 3 hr | ⚠️ Partial — helmet, auth rate limit, CORS_ORIGIN env, JWT_SECRET check done; httpOnly-cookie migration needs sign-off |
+| 7 | Input validation not applied | 🔴 Critical | 2 hr | Ready (note: stub validationMiddleware was deleted; write fresh with Zod) |
+| 8 | No timeout on Gemini calls | 🟠 High | 1 hr | ⚠️ Mostly done — 30s SDK timeout on all calls; OCR worker thread deferred |
 | 9 | Inconsistent error handling | 🟠 High | 2 hr | Ready |
-| 10 | Multer memory storage OOM risk | 🟠 High | 1 hr | Ready |
-| 11 | Forgot password link broken | 🟠 High | 2-3 hr | Ready |
+| 10 | Multer memory storage OOM risk | 🟠 High | 1 hr | ✅ Done (disk storage + tmp cleanup; hash dedup not done) |
+| 11 | Forgot password link broken | 🟠 High | 2-3 hr | Ready (needs email service decision) |
 | 12 | User profile is minimal | 🟠 High | 3 hr | Ready |
 | 13 | No pagination on list endpoints | 🟡 Medium | 2 hr | V2 |
-| 14 | Missing DB indexes | 🟡 Medium | 30 min | Ready |
-| 15 | In-memory cache not persistent | 🟡 Medium | 3 hr | V2/V3 |
+| 14 | Missing DB indexes | 🟡 Medium | 30 min | ✅ Already in schema.sql (lines 124–130) — doc was stale; user must re-apply schema in Supabase |
+| 15 | In-memory cache not persistent | 🟡 Medium | 3 hr | V2/V3 (ponytail: comment marks it) |
 | 16 | TypeScript migration incomplete | 🟡 Medium | 8+ hr | V3 |
 | 17 | No tests | 🟡 Medium | 8+ hr | V3 |
 | 18 | No structured logging/observability | 🟡 Medium | 4 hr | V3 |
