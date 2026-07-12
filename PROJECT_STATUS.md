@@ -342,7 +342,12 @@ These are the next major capabilities from the PRD — not bugs, but new feature
 
 ---
 
-### V2 Feature #1 — Full Adaptive Engine (Phase 7 Completion)
+### V2 Feature #1 — Full Adaptive Engine (Phase 7 Completion) ✅ DONE
+**Shipped 2026-07-12 (commit `2ae09f6`).** Investigation showed the backend was already wired
+(getNextParams fallback in generate, updateSkillProfile in submit, Dashboard weakest-concept card,
+Progress tab on getPerformanceSummary) — the gap was frontend-only. Shipped: Adaptive pill in the
+session sidebar (omits difficulty/tac so the engine picks), new_tac_type applied in adaptive mode,
+manual overrides exit adaptive, session persistence of the flag, TAC balance bar in session header.
 **Difficulty: Medium | Depends on: Issue #3 resolution**
 
 `adaptiveService.js` is implemented but not fully wired into the question generation loop. Right now questions are generated with a static difficulty/TAC selection — the service runs but its output isn't being fed back as the source of truth for `getNextParams`.
