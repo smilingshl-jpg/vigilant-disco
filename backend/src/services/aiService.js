@@ -39,7 +39,9 @@ class TTLCache {
 const explainCache = new TTLCache(24 * 60 * 60 * 1000);    // 24h — concepts don't change
 const studyPlanCache = new TTLCache(10 * 60 * 1000);       // 10min — perf data changes slowly
 
-// ── Per-role model assignments ────────────────────────────────────────────────
+// ── Per-role model assignments (V2 #3 — runtime-configurable) ─────────────────
+// ponytail: in-memory — resets to these defaults on restart. DB persistence
+// only becomes worth it with multiple server processes.
 const ROLE_MODELS = {
   grading: 'gemini-2.5-flash-lite',
   question: 'gemini-2.5-flash-lite',
@@ -48,6 +50,14 @@ const ROLE_MODELS = {
   chat: 'gemini-2.5-flash',
   explanation: 'gemini-2.5-flash',
 };
+
+function setRoleModel(role, id) {
+  if (!(role in ROLE_MODELS) || !AVAILABLE_MODELS.find((m) => m.id === id)) return false;
+  ROLE_MODELS[role] = id;
+  console.log(`[AI] role "${role}" now routed to ${id}`);
+  return true;
+}
+function getRoleModels() { return { ...ROLE_MODELS }; }
 
 // ── Fallback chain: if primary model quota-exhausts, try these in order ───────
 const MODEL_FALLBACKS = {
@@ -368,7 +378,8 @@ Rules:
 }
 
 // ── AI TUTOR CHAT ─────────────────────────────────────────────────────────────
-async function chat(messages) {
+// studentContext (V2 #4): live skill-profile summary injected at runtime
+async function chat(messages, studentContext = '') {
   return withModelFallback(ROLE_MODELS.chat, (modelId) => async () => {
     const m = genAI.getGenerativeModel({
       model: modelId,
@@ -378,7 +389,10 @@ Rules:
 - Keep replies short and focused — don't dump everything at once
 - Ask a guiding question first to help the student think it through; if they're still stuck, explain it clearly
 - When a student is wrong, tell them directly but kindly and explain why
-- Use LaTeX for maths: $...$ inline, $$...$$ display`,
+- Use LaTeX for maths: $...$ inline, $$...$$ display${studentContext ? `
+
+Student context (use it to tailor guidance, never recite it back):
+${studentContext}` : ''}`,
       generationConfig: { temperature: 0.6 },
     }, REQUEST_OPTS);
     const history = messages.slice(0, -1).map((msg) => ({
@@ -516,4 +530,4 @@ async function getLessons(userId) {
   return data || [];
 }
 
-module.exports = { extractConcepts, extractQuestions, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, workedExample, explainStructured, getLessons, saveLesson, setModel, getModel, getAvailableModels };
+module.exports = { extractConcepts, extractQuestions, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, workedExample, explainStructured, getLessons, saveLesson, setModel, getModel, getAvailableModels, setRoleModel, getRoleModels };

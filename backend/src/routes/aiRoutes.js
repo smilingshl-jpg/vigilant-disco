@@ -1,7 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
-const { explain, chat, studyPlan, getModels, setModel, workedExample, explainStructured, getLessons, saveLesson } = require('../controllers/aiController');
+const { explain, chat, studyPlan, getModels, setModel, setRoleModel, workedExample, explainStructured, getLessons, saveLesson } = require('../controllers/aiController');
 const auth = require('../middleware/authMiddleware');
 
 // Rate limiters for AI endpoints — keyed by user ID (routes are auth-protected)
@@ -24,5 +24,6 @@ router.post('/chat', chat);  // Not rate-limited — real-time conversational
 router.post('/study-plan', aiLimiter, studyPlan);
 router.get('/models', getModels);
 router.post('/set-model', setModel);
+router.post('/set-role-model', setRoleModel);
 
 module.exports = router;

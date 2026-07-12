@@ -24,4 +24,7 @@ export const aiService = {
 
   setModel: (model) =>
     api.post('/ai/set-model', { model }).then((r) => r.data),
+
+  setRoleModel: (role, model) =>
+    api.post('/ai/set-role-model', { role, model }).then((r) => r.data),
 };

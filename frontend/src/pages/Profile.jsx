@@ -4,12 +4,22 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
 import { performanceService } from '../services/performanceService';
 import { authService } from '../services/authService';
+import { aiService } from '../services/aiService';
 import PerformanceChart from '../components/analytics/PerformanceChart';
 import SkillRadar from '../components/analytics/SkillRadar';
 
 const TAC_COLORS = { K: '#60a5fa', A: '#34d399', T: '#f472b6', C: '#fbbf24' };
 
 // Common zones first; full IANA list when the browser supports it
+const ROLE_LABELS = {
+  question: 'Question generation',
+  grading: 'Answer grading',
+  explanation: 'Explanations',
+  chat: 'Tutor chat',
+  extraction: 'Concept/question extraction',
+  studyPlan: 'Study plans',
+};
+
 const TIMEZONES = (() => {
   try { return Intl.supportedValuesOf('timeZone'); }
   catch { return ['America/Toronto', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Europe/London', 'Asia/Kolkata', 'UTC']; }
@@ -25,8 +35,12 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState(null);
 
+  // AI model routing (V2 #3)
+  const [modelInfo, setModelInfo] = useState(null); // { models, roles }
+
   useEffect(() => {
     performanceService.getStats().then(setStats).catch(console.error);
+    aiService.getModels().then(setModelInfo).catch(() => {});
     authService.getProfile()
       .then((p) => setForm({
         name: p.name || '',
@@ -36,6 +50,13 @@ export default function Profile() {
       }))
       .catch(console.error);
   }, []);
+
+  async function handleRoleModelChange(role, model) {
+    const prev = modelInfo;
+    setModelInfo((m) => ({ ...m, roles: { ...m.roles, [role]: model } })); // optimistic
+    try { await aiService.setRoleModel(role, model); }
+    catch { setModelInfo(prev); }
+  }
 
   async function handleSaveProfile(e) {
     e.preventDefault();
@@ -168,6 +189,35 @@ export default function Profile() {
                 </div>
               </div>
             </form>
+          )}
+
+          {/* AI model routing (V2 #3) */}
+          {modelInfo?.roles && (
+            <div
+              className="rounded-2xl p-6 space-y-4"
+              style={{ background: 'var(--card-hi-bg)', border: '1px solid var(--card-border)' }}
+            >
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary/70 text-base" style={{ fontVariationSettings: "'FILL' 1" }}>memory</span>
+                <h3 className="sidebar-label">AI Models</h3>
+                <span className="text-text-muted/40 text-[10px] font-body ml-auto">resets to defaults on server restart</span>
+              </div>
+              <div className="grid md:grid-cols-2 gap-3">
+                {Object.entries(modelInfo.roles).map(([role, model]) => (
+                  <div key={role}>
+                    <label className="text-text-muted text-xs font-body block mb-1.5">{ROLE_LABELS[role] || role}</label>
+                    <select
+                      className="w-full text-text-main text-sm font-body outline-none border rounded-lg px-3 py-2"
+                      style={{ borderColor: 'var(--card-border)', background: 'var(--card-bg)' }}
+                      value={model}
+                      onChange={(e) => handleRoleModelChange(role, e.target.value)}
+                    >
+                      {modelInfo.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           {/* Stat cards */}
