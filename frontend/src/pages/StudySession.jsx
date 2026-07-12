@@ -106,6 +106,9 @@ export default function StudySession() {
   // Preload queue — array of Promises<question>
   const prefetchQueue = useRef([]);
 
+  // Bookmarked-question session pool (V2 #8) — drained before any API generation
+  const bookmarkPool = useRef([]);
+
   const { user } = useAuth();
   const userId = user?.id ?? 'guest';
 
@@ -129,9 +132,19 @@ export default function StudySession() {
 
   // Handle navigation state — resume session or open review item
   useEffect(() => {
-    const { resumeSession, reviewItem } = location.state || {};
+    const { resumeSession, reviewItem, bookmarks } = location.state || {};
     if (resumeSession) {
       handleResumeSession(resumeSession);
+      navigate(location.pathname, { replace: true, state: {} });
+    } else if (bookmarks?.length) {
+      // Session from bookmarked questions — pool drains first, then falls back to AI generation
+      bookmarkPool.current = [...bookmarks];
+      sessionId.current = `session_${Date.now()}`;
+      sessionStarted.current = true;
+      setSessionLog([]);
+      setHistory([]);
+      setShowPlan(false);
+      generateQuestion(bookmarks[0].concept_name);
       navigate(location.pathname, { replace: true, state: {} });
     } else if (reviewItem) {
       // Show the saved question directly as a synthetic question object
@@ -227,8 +240,13 @@ export default function StudySession() {
     startTime.current = Date.now();
     try {
       let q = null;
+      // Bookmarked-question pool takes priority (V2 #8)
+      if (bookmarkPool.current.length > 0) {
+        q = bookmarkPool.current.shift();
+        setSelectedConcept(q.concept_name);
+      }
       // Try prefetch cache first — if already resolved, this is instant
-      if (prefetchQueue.current.length > 0) {
+      if (!q && prefetchQueue.current.length > 0) {
         q = await prefetchQueue.current.shift();
       }
       // Fallback to fresh fetch if prefetch failed or wasn't available
@@ -351,6 +369,17 @@ export default function StudySession() {
       setGradeError(err.response?.data?.error || err.message || 'Failed to grade answer');
     }
     finally { setLoadingGrade(false); }
+  }
+
+  async function handleToggleBookmark() {
+    if (!question || String(question.id).startsWith('review_')) return;
+    const next = !question.bookmarked;
+    setQuestion((q) => (q ? { ...q, bookmarked: next } : q)); // optimistic
+    try {
+      await questionService.bookmark(question.id, next);
+    } catch {
+      setQuestion((q) => (q ? { ...q, bookmarked: !next } : q));
+    }
   }
 
   function handleSelectOption(letter) {
@@ -590,6 +619,7 @@ export default function StudySession() {
                       onSelectOption={handleSelectOption}
                       selectedOption={displayOption}
                       disabled={isViewingHistory}
+                      onToggleBookmark={isViewingHistory ? undefined : handleToggleBookmark}
                     />
                   </motion.div>
                 </AnimatePresence>

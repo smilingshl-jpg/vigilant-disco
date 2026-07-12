@@ -9,4 +9,10 @@ export const questionService = {
 
   diagnostic: (concepts) =>
     api.post('/questions/diagnostic', { concepts }).then((r) => r.data),
+
+  bookmark: (id, on) =>
+    (on ? api.post(`/questions/${id}/bookmark`) : api.delete(`/questions/${id}/bookmark`)).then((r) => r.data),
+
+  getBookmarked: () =>
+    api.get('/questions/bookmarked').then((r) => r.data),
 };

@@ -57,4 +57,36 @@ async function diagnostic(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { generate, submit, diagnostic };
+// V2 #8 — bookmark toggle + list. Requires the 006_v2_features.sql migration.
+const supabase = require('../config/supabase');
+
+async function setBookmark(req, res, next) {
+  try {
+    const bookmarked = req.method === 'POST';
+    const { data, error } = await supabase
+      .from('questions')
+      .update({ bookmarked })
+      .eq('id', req.params.id)
+      .eq('user_id', req.user.id)
+      .select('id')
+      .single();
+    if (error || !data) return res.status(404).json({ error: 'Question not found' });
+    res.json({ bookmarked });
+  } catch (err) { next(err); }
+}
+
+async function getBookmarked(req, res, next) {
+  try {
+    const { data, error } = await supabase
+      .from('questions')
+      .select('id, concept_name, question_text, answer, explanation, hint, difficulty, tac_type, question_type, options, correct_option, created_at')
+      .eq('user_id', req.user.id)
+      .eq('bookmarked', true)
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    res.json({ questions: data || [] });
+  } catch (err) { next(err); }
+}
+
+module.exports = { generate, submit, diagnostic, setBookmark, getBookmarked };

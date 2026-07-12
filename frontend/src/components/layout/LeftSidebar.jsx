@@ -506,6 +506,7 @@ export default function LeftSidebar({
           { icon: 'quiz',            label: 'Study Session', to: '/study'     },
           { icon: 'forum',           label: 'AI Chat',       to: '/chat'      },
           { icon: 'psychology',      label: 'Lessons',       to: '/lessons'   },
+          { icon: 'bookmark',        label: 'Saved',         to: '/saved'     },
           { icon: 'rate_review',     label: 'Feedback',      to: '/feedback'  },
         ].map(({ icon, label, to }) => (
           <NavLink

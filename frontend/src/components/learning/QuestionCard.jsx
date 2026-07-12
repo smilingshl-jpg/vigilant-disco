@@ -11,7 +11,7 @@ const TAC_COLORS = {
   M: { text: '#a0aec0', bg: 'rgba(107,122,153,0.14)', border: 'rgba(107,122,153,0.28)' },
 };
 
-export default function QuestionCard({ question, onSelectOption, selectedOption }) {
+export default function QuestionCard({ question, onSelectOption, selectedOption, onToggleBookmark }) {
   const [hintOpen, setHintOpen] = useState(false);
   const tac  = (question.tac_type || 'M').toUpperCase();
   const diff = question.difficulty || 1;
@@ -55,6 +55,23 @@ export default function QuestionCard({ question, onSelectOption, selectedOption 
         <span className="text-text-muted/50 text-xs font-body ml-auto truncate max-w-[140px]">
           {question.concept_name}
         </span>
+
+        {/* Bookmark toggle (V2 #8) */}
+        {onToggleBookmark && (
+          <button
+            onClick={onToggleBookmark}
+            title={question.bookmarked ? 'Remove bookmark' : 'Bookmark this question'}
+            className="transition-colors duration-150"
+            style={{ color: question.bookmarked ? 'var(--primary)' : 'var(--text-muted)', opacity: question.bookmarked ? 1 : 0.5 }}
+          >
+            <span
+              className="material-symbols-outlined text-lg leading-none"
+              style={{ fontVariationSettings: question.bookmarked ? "'FILL' 1" : "'FILL' 0" }}
+            >
+              bookmark
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Question text */}
