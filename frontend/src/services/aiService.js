@@ -27,4 +27,10 @@ export const aiService = {
 
   setRoleModel: (role, model) =>
     api.post('/ai/set-role-model', { role, model }).then((r) => r.data),
+
+  getChatHistory: () =>
+    api.get('/ai/chat/history').then((r) => r.data),
+
+  clearChatHistory: () =>
+    api.delete('/ai/chat/history').then((r) => r.data),
 };

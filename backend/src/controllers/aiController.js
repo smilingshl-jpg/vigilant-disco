@@ -33,7 +33,37 @@ async function chat(req, res, next) {
       return res.status(400).json({ error: 'messages array is required' });
     const studentContext = await buildStudentContext(req.user.id);
     const reply = await aiService.chat(messages, studentContext);
+
+    // Persist the exchange (V3 #6) — non-fatal until 008 migration runs
+    const lastUser = messages[messages.length - 1];
+    supabase.from('chat_messages').insert([
+      { user_id: req.user.id, role: 'user', content: lastUser.content },
+      { user_id: req.user.id, role: 'assistant', content: reply },
+    ]).then(({ error }) => { if (error) console.warn('chat history save failed:', error.message); });
+
     res.json({ reply });
+  } catch (err) { next(err); }
+}
+
+// V3 #6 — chat history endpoints (empty/no-op until 008 migration runs)
+async function getChatHistory(req, res, next) {
+  try {
+    const limit = Math.min(parseInt(req.query.limit) || 50, 200);
+    const { data, error } = await supabase
+      .from('chat_messages')
+      .select('role, content, created_at')
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) return res.json({ messages: [] });
+    res.json({ messages: (data || []).reverse() });
+  } catch (err) { next(err); }
+}
+
+async function clearChatHistory(req, res, next) {
+  try {
+    const { error } = await supabase.from('chat_messages').delete().eq('user_id', req.user.id);
+    res.json({ success: !error });
   } catch (err) { next(err); }
 }
 
@@ -106,4 +136,4 @@ async function saveLesson(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { explain, chat, studyPlan, getModels, setModel, setRoleModel, workedExample, explainStructured, getLessons, saveLesson };
+module.exports = { explain, chat, getChatHistory, clearChatHistory, studyPlan, getModels, setModel, setRoleModel, workedExample, explainStructured, getLessons, saveLesson };

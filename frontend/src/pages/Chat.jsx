@@ -25,14 +25,35 @@ export default function Chat() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
 
-  // Auto-send ?q= param as first message
+  // Load persisted history (V3 #6), then auto-send ?q= param as first message
   useEffect(() => {
     const q = searchParams.get('q');
-    if (q && !didAutoSend.current) {
-      didAutoSend.current = true;
-      send(`Explain "${q}" to me in detail.`);
-    }
+    const autoSend = () => {
+      if (q && !didAutoSend.current) {
+        didAutoSend.current = true;
+        send(`Explain "${q}" to me in detail.`);
+      }
+    };
+    aiService.getChatHistory()
+      .then((r) => { if (r.messages?.length) setMessages(r.messages.map(({ role, content }) => ({ role, content }))); })
+      .catch(() => {})
+      .finally(autoSend);
   }, []);
+
+  function handleClear() {
+    setMessages([]);
+    aiService.clearChatHistory().catch(() => {});
+  }
+
+  function handleExport() {
+    const md = messages.map((m) => `**${m.role === 'user' ? 'You' : 'Tutor'}:** ${m.content}`).join('\n\n');
+    const blob = new Blob([`# Tutor chat — ${new Date().toLocaleString()}\n\n${md}\n`], { type: 'text/markdown' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tutor-chat.md';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
 
   // Auto-resize textarea
   useEffect(() => {
@@ -84,13 +105,23 @@ export default function Chat() {
               </div>
             </div>
             {messages.length > 0 && (
-              <button
-                onClick={() => setMessages([])}
-                className="text-xs text-text-muted/40 hover:text-text-muted transition-colors flex items-center gap-1"
-              >
-                <span className="material-symbols-outlined text-sm">delete_sweep</span>
-                Clear
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleExport}
+                  className="text-xs text-text-muted/40 hover:text-text-muted transition-colors flex items-center gap-1"
+                  title="Download chat as Markdown"
+                >
+                  <span className="material-symbols-outlined text-sm">download</span>
+                  Export
+                </button>
+                <button
+                  onClick={handleClear}
+                  className="text-xs text-text-muted/40 hover:text-text-muted transition-colors flex items-center gap-1"
+                >
+                  <span className="material-symbols-outlined text-sm">delete_sweep</span>
+                  Clear
+                </button>
+              </div>
             )}
           </div>
 

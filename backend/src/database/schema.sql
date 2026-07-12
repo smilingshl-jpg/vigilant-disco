@@ -154,6 +154,16 @@ CREATE TABLE IF NOT EXISTS test_attempts (
 );
 CREATE INDEX IF NOT EXISTS idx_test_attempts_user ON test_attempts(user_id);
 
+-- CHAT MESSAGES (persistent tutor chat — V3 #6)
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role        TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+  content     TEXT NOT NULL,
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_user ON chat_messages(user_id, created_at);
+
 -- PASSWORD RESETS (hashed token, 1h expiry, single-use)
 CREATE TABLE IF NOT EXISTS password_resets (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
