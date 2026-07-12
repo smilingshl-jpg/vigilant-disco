@@ -81,6 +81,10 @@
 | 9 | Confidence Tracking | `63dbea9` | Pre-submit pills, attempts.confidence, Dashboard Confidence Check + overconfidence callout |
 | 8 | Question Bookmarking | `b3f7cb4` | Card toggle, bookmark endpoints, /saved page, practice-all session pool |
 | 7 | 3-Level Hint Ladder | `b5d6cae` | 3 progressive hints per generated question, score ceiling 100/80/70/60%, hints_used saved |
+| 10 | Skill Heatmap | `63b35b9` | GET /performance/heatmap (42d), calendar grid on Progress tab |
+| 5 | Question Saver from Notes | `c1ab11c` | Pipeline already existed — added review UI (From-my-notes tab), discard endpoint, Upload banner |
+| 6 | Direct Note-Question Testing | `c1ab11c` | Practice-all on the notes tab runs a notes-only session via the question pool |
+| — | Issue #12 Profile expansion | `d7bdb65` | PATCH /auth/profile, Preferences card, onboarding modal |
 
 ### ❌ Not Started (in recommended build order)
 
