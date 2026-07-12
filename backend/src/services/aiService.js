@@ -126,13 +126,17 @@ async function withRetry(fn, retries = 3, maxRotations = 5) {
   throw new Error('All retry attempts exhausted without a successful response');
 }
 
+// Abort any Gemini call that hangs past 30s — otherwise the HTTP request
+// (and the user's loading spinner) waits forever
+const REQUEST_OPTS = { timeout: 30 * 1000 };
+
 // ── Helper: model for plain-text responses ────────────────────────────────────
 function textModel(systemInstruction, temperature = 0.4, model = activeModel) {
   return genAI.getGenerativeModel({
     model,
     systemInstruction,
     generationConfig: { temperature },
-  });
+  }, REQUEST_OPTS);
 }
 
 // ── Helper: model that returns JSON ──────────────────────────────────────────
@@ -141,7 +145,7 @@ function jsonModel(systemInstruction, temperature = 0.3, model = activeModel) {
     model,
     systemInstruction,
     generationConfig: { temperature, responseMimeType: 'application/json' },
-  });
+  }, REQUEST_OPTS);
 }
 
 // ── CONCEPT EXTRACTION ────────────────────────────────────────────────────────
@@ -372,7 +376,7 @@ Rules:
 - When a student is wrong, tell them directly but kindly and explain why
 - Use LaTeX for maths: $...$ inline, $$...$$ display`,
       generationConfig: { temperature: 0.6 },
-    });
+    }, REQUEST_OPTS);
     const history = messages.slice(0, -1).map((msg) => ({
       role: msg.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: msg.content }],
