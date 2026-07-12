@@ -24,7 +24,8 @@
 |---|---|---|
 | B1 | Run `004_lessons.sql` in Supabase SQL editor | Issue #5: lessons table missing → `/ai/lessons` crashes at runtime |
 | B2 | Run `005_password_resets.sql` in Supabase SQL editor | Issue #11: password_resets table needed for forgot-password flow |
-| B2b | Run `006_v2_features.sql` in Supabase SQL editor | Unlocks confidence tracking, bookmarking, hint storage, skip analytics (all shipped, degrading gracefully until applied) |
+| B2b | Run `006_v2_features.sql` in Supabase SQL editor | Unlocks confidence tracking, bookmarking, hint storage, skip analytics, profile fields (all shipped, degrading gracefully until applied) |
+| B2c | Run `007_tests.sql` in Supabase SQL editor | Unlocks test-result history for the Test Builder (tests work now; results just aren't saved) |
 | B3 | Re-apply `schema.sql` in Supabase (or confirm indexes exist) | Issue #14: indexes in schema.sql may not be applied to live DB |
 | B4 | `git remote add origin <url>` + `git push -u origin dev` | 21 commits on dev, zero pushes — total loss risk |
 | B5 | Decide: httpOnly-cookie JWT migration (Issue #6) | Needs behavior-change sign-off before implementing |
@@ -85,6 +86,7 @@
 | 5 | Question Saver from Notes | `c1ab11c` | Pipeline already existed — added review UI (From-my-notes tab), discard endpoint, Upload banner |
 | 6 | Direct Note-Question Testing | `c1ab11c` | Practice-all on the notes tab runs a notes-only session via the question pool |
 | — | Issue #12 Profile expansion | `d7bdb65` | PATCH /auth/profile, Preferences card, onboarding modal |
+| 2 | Custom Test Builder | `466bd75` | /test page (builder → timed session → report), POST /tests/generate (≤12 q), test_attempts via 007_tests.sql |
 
 ### ❌ Not Started (in recommended build order)
 
