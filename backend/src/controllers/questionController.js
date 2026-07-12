@@ -24,10 +24,11 @@ async function generate(req, res, next) {
 
 async function submit(req, res, next) {
   try {
-    const { question_id, answer, time_taken, concept } = req.body;
+    const { question_id, answer, time_taken, concept, confidence } = req.body;
     if (!question_id || !answer) return res.status(400).json({ error: 'question_id and answer are required' });
 
-    const result = await gradingService.grade(question_id, answer, req.user.id);
+    const conf = ['low', 'medium', 'high'].includes(confidence) ? confidence : null;
+    const result = await gradingService.grade(question_id, answer, req.user.id, conf);
 
     // Update adaptive skill profile
     let adaptive = {};

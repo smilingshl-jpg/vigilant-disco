@@ -4,7 +4,36 @@ const supabase = require('../config/supabase');
 async function getStats(req, res, next) {
   try {
     const summary = await adaptiveService.getPerformanceSummary(req.user.id);
-    res.json(summary);
+
+    // Confidence vs. actual performance (V2 #9). Guarded: before the 006 migration
+    // runs, the confidence column doesn't exist — just omit the breakdown.
+    let confidence_summary = [];
+    const { data: confRows, error: confErr } = await supabase
+      .from('attempts')
+      .select('confidence, score, correct')
+      .eq('user_id', req.user.id)
+      .not('confidence', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(500);
+    if (!confErr && confRows?.length) {
+      const byLevel = {};
+      for (const r of confRows) {
+        const b = byLevel[r.confidence] || (byLevel[r.confidence] = { count: 0, total: 0, wrong: 0 });
+        b.count += 1;
+        b.total += r.score || 0;
+        if (!r.correct) b.wrong += 1;
+      }
+      confidence_summary = ['low', 'medium', 'high']
+        .filter((l) => byLevel[l])
+        .map((level) => ({
+          level,
+          count: byLevel[level].count,
+          avg_score: Math.round(byLevel[level].total / byLevel[level].count),
+          wrong: byLevel[level].wrong,
+        }));
+    }
+
+    res.json({ ...summary, confidence_summary });
   } catch (err) { next(err); }
 }
 

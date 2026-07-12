@@ -363,6 +363,47 @@ export default function Dashboard() {
                       <SkillRadar data={stats.by_tac} />
                     </div>
                   )}
+
+                  {/* Confidence vs. performance (V2 #9) */}
+                  {stats?.confidence_summary?.length > 0 && (
+                    <div
+                      className="panel p-6"
+                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.4s both' }}
+                    >
+                      <h3 className="text-sm font-semibold text-text-main mb-1">Confidence Check</h3>
+                      <p className="text-text-muted/60 text-xs font-body mb-4">
+                        How your confidence ratings compare to actual scores
+                      </p>
+                      <div className="space-y-3">
+                        {stats.confidence_summary.map((c) => (
+                          <div key={c.level}>
+                            <div className="flex justify-between text-xs font-body mb-1">
+                              <span className="text-text-main capitalize">{c.level} ({c.count})</span>
+                              <span className="text-text-muted">{c.avg_score}% avg</span>
+                            </div>
+                            <div className="h-1.5 rounded-full" style={{ background: 'var(--card-border)' }}>
+                              <div
+                                className="h-full rounded-full transition-all"
+                                style={{
+                                  width: `${c.avg_score}%`,
+                                  background: c.avg_score >= 70 ? '#34d399' : c.avg_score >= 45 ? '#fbbf24' : '#f87171',
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      {(() => {
+                        const high = stats.confidence_summary.find((c) => c.level === 'high');
+                        if (!high || high.count < 3 || high.wrong / high.count <= 0.3) return null;
+                        return (
+                          <p className="text-xs font-body mt-3 text-amber-400/90">
+                            ⚠ You were wrong on {high.wrong} of {high.count} answers you felt certain about — worth reviewing those concepts.
+                          </p>
+                        );
+                      })()}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

@@ -6,7 +6,7 @@ const aiService = require('./aiService');
 // 2. Send question + correct answer + student answer to GPT-4o
 // 3. Save attempt record
 // 4. Return grading result
-async function grade(questionId, studentAnswer, userId) {
+async function grade(questionId, studentAnswer, userId, confidence = null) {
   const { data: question, error } = await supabase
     .from('questions')
     .select('*')
@@ -33,6 +33,7 @@ async function grade(questionId, studentAnswer, userId) {
     correct: result.correct,
     score: result.score,
     feedback: result.feedback,
+    ...(confidence ? { confidence } : {}),
   });
 
   if (attemptErr) console.error('Failed to save attempt:', attemptErr.message);

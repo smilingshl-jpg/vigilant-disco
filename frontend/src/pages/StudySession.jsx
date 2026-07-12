@@ -12,6 +12,7 @@ import AnswerInput from '../components/learning/AnswerInput';
 import FeedbackPanel from '../components/learning/FeedbackPanel';
 import StudyPlanScreen from '../components/learning/StudyPlanScreen';
 import WorkedExample from '../components/learning/WorkedExample';
+import ConfidenceSelector from '../components/learning/ConfidenceSelector';
 import Modal from '../components/ui/Modal';
 
 // ── Inline error card (only used twice in this file) ─────────────────────────
@@ -67,6 +68,7 @@ export default function StudySession() {
   const [difficulty, setDifficulty]           = useState(2);
   const [questionType, setQuestionType]       = useState('short_answer');
   const [selectedOption, setSelectedOption]   = useState(null);
+  const [confidence, setConfidence]           = useState(null);
   const [question, setQuestion]               = useState(null);
   const [feedback, setFeedback]               = useState(null);
   const [loadingQ, setLoadingQ]               = useState(false);
@@ -218,6 +220,7 @@ export default function StudySession() {
     setExplanation('');
     setQuestion(null);
     setSelectedOption(null);
+    setConfidence(null);
     setViewIndex(null);
     setShowExample(false);
     setExample(null);
@@ -334,7 +337,7 @@ export default function StudySession() {
     setGradeError(null);
     const timeTaken = Math.round((Date.now() - startTime.current) / 1000);
     try {
-      const result = await questionService.submit(question.id, answer, timeTaken, question.concept_name);
+      const result = await questionService.submit(question.id, answer, timeTaken, question.concept_name, confidence);
       setFeedback(result);
       if (result.new_difficulty) applyAdaptiveDifficulty(result.new_difficulty);
       if (adaptiveMode && result.new_tac_type) setSelectedTac(result.new_tac_type);
@@ -606,6 +609,7 @@ export default function StudySession() {
 
                 {!displayFeedback && !isViewingHistory && (
                   <>
+                    <ConfidenceSelector value={confidence} onChange={setConfidence} disabled={loadingGrade} />
                     {!showExample && (
                       <button
                         onClick={handleShowExample}

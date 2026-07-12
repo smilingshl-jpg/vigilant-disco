@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS questions (
   options       JSONB,
   correct_option CHAR(1),
   source        VARCHAR(20) NOT NULL DEFAULT 'generated' CHECK (source IN ('generated','extracted')),
+  bookmarked    BOOLEAN DEFAULT FALSE,
+  hints         JSONB,
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -75,6 +77,9 @@ CREATE TABLE IF NOT EXISTS attempts (
   score          SMALLINT NOT NULL CHECK (score BETWEEN 0 AND 100),
   time_taken     INTEGER,
   feedback       TEXT,
+  confidence     TEXT CHECK (confidence IN ('low', 'medium', 'high')),
+  hints_used     SMALLINT DEFAULT 0 CHECK (hints_used BETWEEN 0 AND 3),
+  skipped        BOOLEAN DEFAULT FALSE,
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -128,6 +133,7 @@ CREATE INDEX IF NOT EXISTS idx_questions_user   ON questions(user_id);
 CREATE INDEX IF NOT EXISTS idx_attempts_user    ON attempts(user_id);
 CREATE INDEX IF NOT EXISTS idx_skill_user       ON skill_profile(user_id);
 CREATE INDEX IF NOT EXISTS idx_lessons_user_concept ON lessons(user_id, concept_name);
+CREATE INDEX IF NOT EXISTS idx_questions_bookmarked ON questions(user_id) WHERE bookmarked;
 
 -- PASSWORD RESETS (hashed token, 1h expiry, single-use)
 CREATE TABLE IF NOT EXISTS password_resets (

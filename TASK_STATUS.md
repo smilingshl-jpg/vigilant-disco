@@ -1,0 +1,144 @@
+# Don's Den — Task Status
+> Generated: 2026-07-12 | Branch: dev | Head: df38bb9 | Remote: NONE (push needed!)
+
+---
+
+## Quick Summary
+
+| Phase | Total | Done | Partial | Blocked | Remaining |
+|---|---|---|---|---|---|
+| V1 Issues (#1–#19) | 19 | 12 | 3 | 2 | 2 |
+| V2 Features (#1–#10) | 10 | 1 | 0 | 0 | 9 |
+| V3 Features (#1–#8) | 8 | 0 | 0 | 0 | 8 |
+| V4 Features | 8 | 0 | 0 | 0 | 8 |
+
+---
+
+## 🔴 User-Gated Blockers (Nothing to Code — User Must Act)
+
+| # | Action Required | Why |
+|---|---|---|
+| B1 | Run `004_lessons.sql` in Supabase SQL editor | Issue #5: lessons table missing → `/ai/lessons` crashes at runtime |
+| B2 | Run `005_password_resets.sql` in Supabase SQL editor | Issue #11: password_resets table needed for forgot-password flow |
+| B3 | Re-apply `schema.sql` in Supabase (or confirm indexes exist) | Issue #14: indexes in schema.sql may not be applied to live DB |
+| B4 | `git remote add origin <url>` + `git push -u origin dev` | 21 commits on dev, zero pushes — total loss risk |
+| B5 | Decide: httpOnly-cookie JWT migration (Issue #6) | Needs behavior-change sign-off before implementing |
+| B6 | Optionally set `RESEND_API_KEY` in root `.env` | Forgot-password works now (logs link to console) but emails won't deliver without this |
+
+---
+
+## V1 Issues
+
+### ✅ Completed
+
+| # | Issue | Commit |
+|---|---|---|
+| 1 | 57 days of working-set committed | 4 commits (phase 1) |
+| 2 | README merge conflict resolved | `380b533` |
+| 3 | Phase 7 stubs deleted (62 files, not 3) | `8298112` |
+| 4a | `config/openai.js` renamed to `gemini.js` + imports fixed | `380b533` |
+| 4b | `backend/.env.example` created | `380b533` |
+| 7 | Input validation — every POST already validates; added password min-8 + email regex on register | `b724d32` |
+| 9 | Error handling — 5xx messages masked in prod; typed-error hierarchy skipped (over-engineering) | `3099189` |
+| 10 | Multer → disk storage + tmp cleanup | `72904c6` |
+| 11 | Forgot-password + reset-password — full flow (Resend via fetch, console fallback) | `66aef63` |
+| 14 | DB indexes already in schema.sql lines 124–130 — doc was stale | (schema.sql; user must re-apply) |
+
+### ⚠️ Partially Done
+
+| # | Issue | What's Done | What's Left |
+|---|---|---|---|
+| 5 | Lessons DB migration | `POST /ai/lessons/save` endpoint + `saveLesson` service built and committed | **User must run `004_lessons.sql` in Supabase (blocker B1)** |
+| 6 | Auth/Security hardening | helmet, auth rate-limiting (20/15min/IP), CORS_ORIGIN env-driven, JWT_SECRET boot check | httpOnly-cookie JWT migration — needs user sign-off (blocker B5) |
+| 8 | Gemini timeout | 30s SDK timeout on all 3 `getGenerativeModel` calls | OCR Worker thread (Tesseract.js still blocks event loop during uploads) — deferred |
+
+### ❌ Not Started
+
+| # | Issue | Severity | Est. | Notes |
+|---|---|---|---|---|
+| 12 | User Profile page is minimal | 🟠 High | 3 hr | No learning goals, study targets, timezone, notification prefs, or onboarding modal |
+| 13 | No pagination on list endpoints | 🟡 Medium | 2 hr | `/documents`, `/questions`, `/attempts` return all rows — V2 priority |
+| 15 | In-memory cache not persistent | 🟡 Medium | 3 hr | Cache lost on restart; Redis needed — V2/V3 |
+| 16 | TypeScript migration incomplete | 🟡 Medium | 8+ hr | Mixed .ts/.js backend, all-JSX frontend — V3 |
+| 17 | No tests | 🟡 Medium | 8+ hr | Zero unit/integration/component tests — V3 |
+| 18 | No structured logging / observability | 🟡 Medium | 4 hr | console.log everywhere, no /health, no Sentry — V3 |
+| 19 | Skipped questions are ephemeral | 🟡 Medium | 1 hr | Skip data lives in React state only; lost on session end |
+
+---
+
+## V2 Features
+
+### ✅ Done
+
+| # | Feature | Commit | Notes |
+|---|---|---|---|
+| 1 | Full Adaptive Engine Wiring | `2ae09f6` | Adaptive pill in sidebar, engine picks difficulty+TAC, new_tac_type applied, manual overrides exit, TAC balance bar, session persistence. Zero backend changes — fallback already existed. |
+
+### ❌ Not Started (in recommended build order)
+
+| # | Feature | Difficulty | Est. | Depends On | Key Subtasks |
+|---|---|---|---|---|---|
+| 7 | 3-Level Hint Ladder | Easy | 2–3 hr | question gen | Extend gen prompt to produce `hint_1/2/3`; `HintPanel` component; track `hints_used` in attempts; adjust score 100→80→60% |
+| 8 | Question Bookmarking | Easy | 2–3 hr | nothing | `bookmarked` column on questions; bookmark toggle on `QuestionCard`; POST/DELETE `/questions/:id/bookmark`; "Saved Questions" view |
+| 9 | Confidence Tracking | Easy | 2–3 hr | nothing | 3-button confidence selector in `AnswerInput`; `confidence` column in attempts; Dashboard chart: confidence vs. score per concept |
+| 10 | Skill Heatmap | Medium | 3–4 hr | performance data | Daily aggregation query; `SkillHeatmap` component (calendar grid); add to Progress tab |
+| 5 | Question Saver from Notes | Medium | 4–5 hr | document upload | `QuestionDetectorAI` prompt; pipeline: chunk→detect→dedup→tag; `ExtractedQuestionsReviewUI`; `saved_questions` table |
+| 6 | Direct Note-Question Testing | Easy | 1–2 hr | Feature #5 | "Test from my notes" toggle; filter pool to `source: "notes"`; mix mode; separate skill tracking |
+| 19 | Skipped Questions Persistence | Medium | 1–2 hr | attempts table | Add `skipped: boolean` to attempts; API call on skip; analytics on most-skipped concepts |
+| 2 | Custom Test Builder | Medium | 6–8 hr | question gen | `TestBuilderPage` (qty/type/TAC/difficulty/timer); `TestGenerationService` (batch Gemini); `TestSession` timer+lock; `TestResultsPage` score report; `test_attempts` table |
+| 3 | Agent & Model Routing Control | Hard | 6–8 hr | nothing | `ModelRegistry` config; `ModelRouter.call(taskType, prompt)`; refactor aiService.js; `ModelControlPanel` in settings |
+| 4 | Per-Model Context Injection | Hard | 6–8 hr | Feature #3 | `SystemPromptLibrary` per role; `ContextInjector` (skill level, recent mistakes, subject); `PromptBuilder`; version-control prompts in DB |
+
+---
+
+## V3 Features (All Not Started)
+
+| # | Feature | Difficulty | Depends On | Description |
+|---|---|---|---|---|
+| 1 | RAG Vector System | Hard | pgvector in Supabase | Enable pgvector; embed chunks on upload; `vectorSearch(userId, query, k)` using cosine distance; replace keyword concept lookup |
+| 2 | RAG-Locked Explanations | Hard | V3 #1 | `sourceOnly: true` flag; inject top-3 note chunks as `[SOURCE CONTEXT]`; "This is not in your notes" fallback; "Sourced from notes" badge |
+| 3 | Graphing Calculator | Medium | nothing | Desmos API wrapper `GraphingCalculator` component; collapsible panel in `StudySession`; questions can supply `graph_expression` |
+| 4 | Math Tools | Medium | nothing | `QuadraticSolverComponent` (KaTeX step-by-step); `SimplifierComponent` via math.js (already a dep) |
+| 5 | External Question Sourcing | Medium | V3 #1 | `TopicExtractor`; `WebQuestionSearchService` (Khan Academy/OpenStax via Custom Search); AI filtering pass; dedup via vector similarity |
+| 6 | Upgraded AI Tutor Chat | Medium | V3 #1 | `chat_messages` table; persistent history; skill profile + RAG injected into tutor prompt; streaming responses |
+| 7 | Learning Path Generator | Hard | skill profile + concept graph | Concept dependency graph; `LearningPathService` (weighted by weaknesses); visual `LearningPathView` |
+| 8 | Exam Mode | Medium | V2 #2 | `ExamMode` flag in `TestConfigSchema`; locked answers, no hints, full-screen focus UI; countdown; post-exam report; compare past attempts |
+
+---
+
+## V4 Features (Long-Term Vision, All Not Started)
+
+| Feature | Description |
+|---|---|
+| Spaced Repetition Engine | SM-2 or FSRS — schedule reviews at optimal intervals based on memory decay |
+| Mistake Pattern Clustering | ML clustering to name mistake patterns ("always forgets negative signs") |
+| Performance Prediction | Given exam date + skill profile → predict score + flag at-risk concepts |
+| Study Planner AI | Given topics + exam date → generate day-by-day study schedule |
+| Gamification | XP, streaks, badges, opt-in weekly leaderboard |
+| Interactive Step-by-Step Solutions | Worked solutions revealed one step at a time; confirm understanding before next |
+| Offline / PWA Support | Service worker, local question cache, install-to-home-screen |
+| Concept Dependency Graph UI | Interactive visual graph; completed concepts unlock next ones |
+
+---
+
+## Recommended Next Actions
+
+```
+IMMEDIATELY (user-gated):
+  1. git remote add origin <url> && git push -u origin dev   ← 21 commits unprotected
+  2. Run 004_lessons.sql in Supabase SQL editor              ← /ai/lessons crashes without it
+  3. Run 005_password_resets.sql in Supabase SQL editor      ← forgot-password crashes without it
+
+CODE — easy V2 wins (pick any, all independent):
+  4. V2 #9 Confidence Tracking    — 1 file each in frontend + DB (2–3 hr)
+  5. V2 #8 Bookmarking            — 1 icon, 2 endpoints, 1 view (2–3 hr)
+  6. V2 #7 Hint Ladder            — extends gen prompt + HintPanel component (2–3 hr)
+
+CODE — medium V1 finish:
+  7. Issue #12 User Profile        — expand Profile page, add onboarding modal (3 hr)
+  8. Issue #19 Skip persistence    — add skipped flag to attempts table (1–2 hr)
+  9. Issue #8 OCR worker thread    — move Tesseract to Worker to unblock event loop (deferred item)
+
+CODE — V2 substantial:
+  10. V2 #2 Custom Test Builder   — biggest V2 feature, unlocks V3 Exam Mode
+```
