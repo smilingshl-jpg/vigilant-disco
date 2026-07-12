@@ -417,4 +417,76 @@ Prioritization rules:
   return result;
 }
 
-module.exports = { extractConcepts, extractQuestions, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, setModel, getModel, getAvailableModels };
+// ── WORKED EXAMPLE GENERATION ──────────────────────────────────────────────────
+async function workedExample(concept, difficulty, tacType) {
+  return withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
+    const difficultyDesc = ['', 'very easy', 'easy', 'medium', 'hard', 'very hard'][difficulty] || 'medium';
+    const m = jsonModel(
+      `You are an expert tutor. Generate a worked example that is distinct from test problems.
+
+Output ONLY valid JSON:
+{"problem": "string", "steps": [{"step": "string", "annotation": "string"}], "takeaway": "string"}
+
+Rules:
+- problem: A concrete problem statement (not the same as common test questions on this topic)
+- steps: Exactly 3 steps showing the solution process. Each step is one sentence of action; annotation explains why.
+- takeaway: 1 sentence summarizing the key insight or technique demonstrated
+- Use LaTeX for maths: $...$ inline, $$...$$ display
+- Be concise — this is a teaching aid, not a full lesson`,
+      0.6, model
+    );
+    const result = await m.generateContent(
+      `Generate a worked example for "${concept}" at ${difficultyDesc} level (${difficulty}/5).
+The example should teach the core technique in a clear, step-by-step way that a student can learn from.`
+    );
+    return parseJSON(result.response.text());
+  });
+}
+
+// ── STRUCTURED EXPLANATION ────────────────────────────────────────────────────
+async function explainStructured(concept, context = '') {
+  const cacheKey = `struct_${concept}::${context.slice(0, 50)}`;
+  const cached = explainCache.get(cacheKey);
+  if (cached) return cached;
+
+  const result = await withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
+    const m = jsonModel(
+      `You are a clear, student-friendly tutor. Explain a concept in 5 structured sections.
+
+Output ONLY valid JSON:
+{"what": "string", "why": "string", "how": "string", "example": {"problem": "string", "solution": "string"}, "pitfall": "string"}
+
+Rules:
+- what: 1-2 sentences defining the concept clearly
+- why: 1-2 sentences explaining why it matters or a real-world hook
+- how: 2-3 sentences explaining the core mechanism or key steps
+- example.problem: A concrete worked problem
+- example.solution: The step-by-step solution
+- pitfall: 1-2 sentences on the single most common student mistake
+- Use LaTeX for maths: $...$ inline, $$...$$ display
+- Plain language, no jargon unless defined`,
+      0.5, model
+    );
+    const result = await m.generateContent(
+      `Explain "${concept}" in 5 sections.${context ? ` Context: ${context.slice(0, 500)}` : ''}`
+    );
+    return parseJSON(result.response.text());
+  });
+
+  explainCache.set(cacheKey, result);
+  return result;
+}
+
+// ── RETRIEVE SAVED LESSONS ─────────────────────────────────────────────────────
+async function getLessons(userId) {
+  const supabase = require('../config/supabase');
+  const { data, error } = await supabase
+    .from('lessons')
+    .select('id, concept_name, difficulty, tac_type, content, view_count, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+module.exports = { extractConcepts, extractQuestions, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, workedExample, explainStructured, getLessons, setModel, getModel, getAvailableModels };

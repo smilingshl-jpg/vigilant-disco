@@ -29,6 +29,24 @@ async function studyPlan(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function workedExample(req, res, next) {
+  try {
+    const { concept, difficulty, tacType } = req.body;
+    if (!concept) return res.status(400).json({ error: 'concept is required' });
+    const example = await aiService.workedExample(concept, difficulty || 2, tacType || 'K');
+    res.json({ example });
+  } catch (err) { next(err); }
+}
+
+async function explainStructured(req, res, next) {
+  try {
+    const { concept, context } = req.body;
+    if (!concept) return res.status(400).json({ error: 'concept is required' });
+    const explanation = await aiService.explainStructured(concept, context || '');
+    res.json({ explanation });
+  } catch (err) { next(err); }
+}
+
 function getModels(req, res) {
   res.json({ models: aiService.getAvailableModels(), active: aiService.getModel() });
 }
@@ -41,4 +59,12 @@ function setModel(req, res) {
   res.json({ active: model });
 }
 
-module.exports = { explain, chat, studyPlan, getModels, setModel };
+async function getLessons(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const lessons = await aiService.getLessons(userId);
+    res.json({ lessons });
+  } catch (err) { next(err); }
+}
+
+module.exports = { explain, chat, studyPlan, getModels, setModel, workedExample, explainStructured, getLessons };
