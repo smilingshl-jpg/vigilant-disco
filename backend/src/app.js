@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 
 const authRoutes = require('./routes/authRoutes');
 const documentRoutes = require('./routes/documentRoutes');
@@ -12,8 +13,13 @@ const errorMiddleware = require('./middleware/errorMiddleware');
 
 const app = express();
 
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' }, // frontend served from a different origin
+}));
+
+// Set CORS_ORIGIN (comma-separated) in production; unset = allow any origin (dev)
 app.use(cors({
-  origin: true,
+  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true,
   credentials: true,
 }));
 

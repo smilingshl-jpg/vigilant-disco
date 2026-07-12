@@ -1,10 +1,20 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
 const { register, login, getProfile } = require('../controllers/authController');
 const auth = require('../middleware/authMiddleware');
 
-router.post('/register', register);
-router.post('/login', login);
+// Brute-force protection — keyed by IP (these routes are unauthenticated)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { error: 'Too many attempts — try again in a few minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+router.post('/register', authLimiter, register);
+router.post('/login', authLimiter, login);
 router.get('/profile', auth, getProfile);
 
 module.exports = router;
