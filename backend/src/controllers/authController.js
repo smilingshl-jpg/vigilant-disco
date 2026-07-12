@@ -17,6 +17,10 @@ async function register(req, res, next) {
     const { name, email, password } = req.body;
     if (!name || !email || !password)
       return res.status(400).json({ error: 'name, email, and password are required' });
+    if (typeof password !== 'string' || password.length < 8)
+      return res.status(400).json({ error: 'password must be at least 8 characters' });
+    if (!/^\S+@\S+\.\S+$/.test(email))
+      return res.status(400).json({ error: 'email is not valid' });
 
     const { data: existing } = await supabase
       .from('users').select('id').eq('email', email).maybeSingle();

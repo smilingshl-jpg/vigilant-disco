@@ -747,9 +747,9 @@ LATER — V3:
 | 4b | backend/.env.example missing | 🟠 High | 5 min | ✅ Done |
 | 5 | Lessons DB migration not applied | 🔴 Critical | 35 min | ⚠️ Code done (POST /ai/lessons/save added) — user must run 004_lessons.sql in Supabase |
 | 6 | Auth/CORS/JWT security hardening | 🔴 Critical | 3 hr | ⚠️ Partial — helmet, auth rate limit, CORS_ORIGIN env, JWT_SECRET check done; httpOnly-cookie migration needs sign-off |
-| 7 | Input validation not applied | 🔴 Critical | 2 hr | Ready (note: stub validationMiddleware was deleted; write fresh with Zod) |
+| 7 | Input validation not applied | 🔴 Critical | 2 hr | ✅ Done (right-sized: audit found every POST route already validates required fields — doc was stale; added the two real gaps: password min-8 + email format on register. Zod dependency unnecessary) |
 | 8 | No timeout on Gemini calls | 🟠 High | 1 hr | ⚠️ Mostly done — 30s SDK timeout on all calls; OCR worker thread deferred |
-| 9 | Inconsistent error handling | 🟠 High | 2 hr | Ready |
+| 9 | Inconsistent error handling | 🟠 High | 2 hr | ✅ Done (right-sized: 5xx messages masked in prod; stack-leak claim was stale — already log-only; typed-error hierarchy skipped) |
 | 10 | Multer memory storage OOM risk | 🟠 High | 1 hr | ✅ Done (disk storage + tmp cleanup; hash dedup not done) |
 | 11 | Forgot password link broken | 🟠 High | 2-3 hr | Ready (needs email service decision) |
 | 12 | User profile is minimal | 🟠 High | 3 hr | Ready |
