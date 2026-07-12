@@ -14,6 +14,7 @@ import Chat from '../pages/Chat';
 import Feedback from '../pages/Feedback';
 import Lessons from '../pages/Lessons';
 import SavedQuestions from '../pages/SavedQuestions';
+import TestMode from '../pages/TestMode';
 import Admin from '../pages/Admin';
 
 function PrivateRoute({ children }) {
@@ -38,6 +39,7 @@ export default function AppRoutes() {
         <Route path="/feedback" element={<PrivateRoute><Feedback /></PrivateRoute>} />
         <Route path="/lessons" element={<PrivateRoute><Lessons /></PrivateRoute>} />
         <Route path="/saved" element={<PrivateRoute><SavedQuestions /></PrivateRoute>} />
+        <Route path="/test" element={<PrivateRoute><TestMode /></PrivateRoute>} />
         <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

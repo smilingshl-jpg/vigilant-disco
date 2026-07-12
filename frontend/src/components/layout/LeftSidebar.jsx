@@ -504,6 +504,7 @@ export default function LeftSidebar({
           { icon: 'space_dashboard', label: 'Dashboard',     to: '/'          },
           { icon: 'layers',          label: 'My Files',      to: '/upload'    },
           { icon: 'quiz',            label: 'Study Session', to: '/study'     },
+          { icon: 'timer',           label: 'Test Mode',     to: '/test'      },
           { icon: 'forum',           label: 'AI Chat',       to: '/chat'      },
           { icon: 'psychology',      label: 'Lessons',       to: '/lessons'   },
           { icon: 'bookmark',        label: 'Saved',         to: '/saved'     },

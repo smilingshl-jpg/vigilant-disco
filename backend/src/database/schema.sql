@@ -139,6 +139,21 @@ CREATE INDEX IF NOT EXISTS idx_skill_user       ON skill_profile(user_id);
 CREATE INDEX IF NOT EXISTS idx_lessons_user_concept ON lessons(user_id, concept_name);
 CREATE INDEX IF NOT EXISTS idx_questions_bookmarked ON questions(user_id) WHERE bookmarked;
 
+-- TEST ATTEMPTS (Custom Test Builder — V2 #2)
+CREATE TABLE IF NOT EXISTS test_attempts (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  config      JSONB NOT NULL,
+  total       SMALLINT NOT NULL,
+  correct     SMALLINT NOT NULL,
+  score       SMALLINT NOT NULL CHECK (score BETWEEN 0 AND 100),
+  by_type     JSONB,
+  by_tac      JSONB,
+  time_taken  INTEGER,
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_test_attempts_user ON test_attempts(user_id);
+
 -- PASSWORD RESETS (hashed token, 1h expiry, single-use)
 CREATE TABLE IF NOT EXISTS password_resets (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
