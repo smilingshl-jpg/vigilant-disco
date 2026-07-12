@@ -102,6 +102,11 @@
 | 3 | Graphing Calculator | `24a0db1` | Graph button in session header: Desmos slide-over, lazy script load, VITE_DESMOS_API_KEY override, question.graph_expression auto-load |
 | 8 | Exam Mode | `8a2bb01` | Exam toggle → fullscreen session, review-after walkthrough, previous-tests trend chart |
 | 6 | Persistent Tutor Chat | `d08b09b` | chat_messages (008_chat.sql), history load/clear/export, skill-aware via V2 #4 injection |
+| 1+2 | RAG + Grounded Explanations | `559e391` | 009_rag.sql (pgvector, document_chunks, match_chunks), gemini-embedding-001 (text-embedding-004 retired!), auto-index on upload, GET /documents/search, /ai/explain locks to notes + grounded badge |
+
+Remaining V3: #5 External Question Sourcing (**user-gated** — needs a Google/Bing Custom Search API key),
+#7 Learning Path Generator, and the infra trio (Issues #16 TypeScript / #17 tests / #18 observability).
+New migration for the queue: **009_rag.sql** (also enables pgvector).
 
 ### ❌ Not Started (in recommended build order)
 
