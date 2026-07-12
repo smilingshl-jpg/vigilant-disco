@@ -1,8 +1,8 @@
 # Ponytail Integration + Study Coach Build Complete Guide
 
-**Last updated:** 2026-07-12 (evening)  
-**Status:** Phases 1–3 DONE + verified (commits `0fd8202`…`8298112`): working set committed (4 commits), README/env.example/gemini rename done, 62 dead stubs deleted (sweep found 62, not the 9 listed below — entire unused scaffold removed). Backend syntax + frontend build verified green.  
-**Next session:** Pick up at **Phase 4: Simplify Frontend Components** below. Note: `Modal.jsx` stub was deleted in Phase 3 — Phase 4a creates it fresh.
+**Last updated:** 2026-07-12 (night)  
+**Status:** ALL PHASES (1–5) DONE + verified (commits `0fd8202`…`578f829`). Phase 4 notes: `explain` export was NOT dead (TutorMe.jsx uses it) — kept; ErrorBanner's "18 sites" claim was wrong — only 2 real duplicates, replaced with a local ErrorCard in StudySession; Modal.jsx created fresh, 3 call sites.  
+**Next session:** Pick from "What Still Needs to be Done" — start with Issue #5 (POST /ai/lessons/save endpoint is pure code; applying 004_lessons.sql to Supabase needs the user's SQL editor access).
 
 ---
 
