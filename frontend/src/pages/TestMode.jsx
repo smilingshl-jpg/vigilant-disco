@@ -22,6 +22,7 @@ export default function TestMode() {
   const [tac, setTac] = useState('mixed');
   const [difficulty, setDifficulty] = useState(3);
   const [timeLimit, setTimeLimit] = useState('');          // minutes, '' = none
+  const [examMode, setExamMode] = useState(false);         // V3 #8 — full-screen exam conditions
   const [error, setError] = useState(null);
 
   // Session state
@@ -35,6 +36,8 @@ export default function TestMode() {
   const startedAt = useRef(null);
   const timerRef = useRef(null);
   const [saved, setSaved] = useState(null);
+  const [pastTests, setPastTests] = useState(null);        // V3 #8 — trend vs previous attempts
+  const [showReview, setShowReview] = useState(false);     // V3 #8 — full post-exam walkthrough
 
   useEffect(() => {
     performanceService.getConcepts()
@@ -56,6 +59,7 @@ export default function TestMode() {
         difficulty,
         time_limit: timeLimit ? parseInt(timeLimit) : null,
       });
+      if (examMode) r.config.exam = true;
       setQuestions(r.questions);
       setConfig(r.config);
       setResults([]);
@@ -132,6 +136,9 @@ export default function TestMode() {
       time_taken: timeTaken,
     };
     testService.saveResult(summary).then(setSaved).catch(() => setSaved({ saved: false }));
+    // Trend vs previous attempts (V3 #8) — list is pre-save, so it's strictly "previous"
+    testService.list().then((r) => setPastTests(r.tests || [])).catch(() => setPastTests([]));
+    setShowReview(false);
     setPhase('results');
   }
 
@@ -148,6 +155,46 @@ export default function TestMode() {
   }
 
   const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+  // Session UI shared between the normal layout and the exam full-screen overlay (V3 #8)
+  const sessionUI = phase === 'session' && questions[index] && (
+    <>
+      <div className="flex items-center justify-between">
+        <p className="text-text-muted text-sm font-body">
+          {examMode && <span className="text-primary font-semibold mr-2">EXAM</span>}
+          Question {index + 1} of {questions.length}
+        </p>
+        {secondsLeft !== null && (
+          <span className={`text-sm font-semibold font-body ${secondsLeft < 300 ? 'text-red-400' : 'text-text-main'}`}>
+            ⏱ {fmt(secondsLeft)}
+          </span>
+        )}
+      </div>
+      <div className="h-1 rounded-full" style={{ background: 'var(--card-border)' }}>
+        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(index / questions.length) * 100}%` }} />
+      </div>
+
+      <QuestionCard
+        question={questions[index]}
+        onSelectOption={(letter) => { if (!selectedOption) { setSelectedOption(letter); answerCurrent(letter); } }}
+        selectedOption={selectedOption}
+      />
+      {/* No hints, no feedback until the end — test conditions */}
+      {questions[index].question_type !== 'mcq' && (
+        <AnswerInput onSubmit={answerCurrent} loading={grading} questionType={questions[index].question_type} />
+      )}
+      {grading && <p className="text-text-muted/60 text-xs font-body text-center">Recording answer…</p>}
+    </>
+  );
+
+  // Exam sessions take over the whole screen — no sidebars, no distractions
+  if (examMode && phase === 'session') {
+    return (
+      <div className="fixed inset-0 z-40 overflow-y-auto" style={{ background: 'var(--bg, #0b0d14)' }}>
+        <div className="max-w-3xl mx-auto space-y-6 px-8 py-10">{sessionUI}</div>
+      </div>
+    );
+  }
 
   return (
     <DashboardLayout
@@ -245,6 +292,15 @@ export default function TestMode() {
                   </div>
                 </div>
 
+                {/* Exam mode toggle (V3 #8) */}
+                <label className="panel p-4 flex items-center gap-3 cursor-pointer">
+                  <input type="checkbox" checked={examMode} onChange={(e) => setExamMode(e.target.checked)} />
+                  <div>
+                    <p className="text-text-main text-sm font-semibold">Exam mode</p>
+                    <p className="text-text-muted/60 text-xs font-body">Full-screen, no distractions — replicate real test conditions. Review answers after submission.</p>
+                  </div>
+                </label>
+
                 <button
                   className="btn-primary w-full py-3 text-sm flex items-center justify-center gap-2"
                   disabled={selected.length === 0 || totalRequested === 0 || totalRequested > 12}
@@ -264,32 +320,7 @@ export default function TestMode() {
               </div>
             )}
 
-            {phase === 'session' && questions[index] && (
-              <>
-                <div className="flex items-center justify-between">
-                  <p className="text-text-muted text-sm font-body">Question {index + 1} of {questions.length}</p>
-                  {secondsLeft !== null && (
-                    <span className={`text-sm font-semibold font-body ${secondsLeft < 300 ? 'text-red-400' : 'text-text-main'}`}>
-                      ⏱ {fmt(secondsLeft)}
-                    </span>
-                  )}
-                </div>
-                <div className="h-1 rounded-full" style={{ background: 'var(--card-border)' }}>
-                  <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(index / questions.length) * 100}%` }} />
-                </div>
-
-                <QuestionCard
-                  question={questions[index]}
-                  onSelectOption={(letter) => { if (!selectedOption) { setSelectedOption(letter); answerCurrent(letter); } }}
-                  selectedOption={selectedOption}
-                />
-                {/* No hints, no feedback until the end — test conditions */}
-                {questions[index].question_type !== 'mcq' && (
-                  <AnswerInput onSubmit={answerCurrent} loading={grading} questionType={questions[index].question_type} />
-                )}
-                {grading && <p className="text-text-muted/60 text-xs font-body text-center">Recording answer…</p>}
-              </>
-            )}
+            {sessionUI}
 
             {phase === 'results' && (
               <>
@@ -351,7 +382,59 @@ export default function TestMode() {
                   </div>
                 )}
 
+                {/* Trend vs previous tests (V3 #8) */}
+                {pastTests?.length > 0 && (
+                  <div className="panel p-6">
+                    <p className="sidebar-label mb-3">Previous tests</p>
+                    <div className="flex items-end gap-3">
+                      {pastTests.slice(0, 8).reverse().map((t) => (
+                        <div key={t.id} className="flex flex-col items-center gap-1" title={new Date(t.created_at).toLocaleDateString()}>
+                          <div
+                            className="w-6 rounded-t"
+                            style={{
+                              height: `${Math.max(6, t.score * 0.6)}px`,
+                              background: t.score >= 70 ? '#34d399' : t.score >= 45 ? '#fbbf24' : '#f87171',
+                            }}
+                          />
+                          <span className="text-text-muted/60 text-[10px] font-body">{t.score}%</span>
+                        </div>
+                      ))}
+                      <span className="text-text-muted/40 text-xs font-body ml-2 mb-1">← this test is rightmost after refresh</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Full review walkthrough (V3 #8) */}
+                {showReview && (
+                  <div className="panel p-6">
+                    <p className="sidebar-label mb-3">Full review</p>
+                    <div className="space-y-5">
+                      {results.map((r, i) => (
+                        <div key={i} className="pb-4 border-b last:border-0" style={{ borderColor: 'var(--card-border)' }}>
+                          <div className="flex items-center gap-2 mb-1.5">
+                            <span className={`material-symbols-outlined text-base leading-none ${r.result?.correct ? 'text-emerald-400' : 'text-red-400'}`}>
+                              {r.result?.correct ? 'check_circle' : 'cancel'}
+                            </span>
+                            <span className="text-text-muted/60 text-xs font-body">Q{i + 1} · {TAC_LABELS[r.question.tac_type] || r.question.tac_type} · {r.result?.score ?? 0}%</span>
+                          </div>
+                          <p className="text-text-main text-sm font-body mb-1"><LatexText>{r.question.question_text}</LatexText></p>
+                          <p className={`text-xs font-body ${r.result?.correct ? 'text-emerald-400/80' : 'text-red-400/80'}`}>Your answer: {r.answer}</p>
+                          {!r.result?.correct && (
+                            <p className="text-emerald-400/80 text-xs font-body">Correct: <LatexText>{r.question.answer}</LatexText></p>
+                          )}
+                          {r.question.explanation && (
+                            <p className="text-text-muted text-xs font-body mt-1.5"><LatexText>{r.question.explanation}</LatexText></p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex gap-3">
+                  <button className="btn-outline flex-1 py-2.5 text-sm" onClick={() => setShowReview((s) => !s)}>
+                    {showReview ? 'Hide review' : 'Review test'}
+                  </button>
                   {results.some((r) => r.result && !r.result.correct) && (
                     <button className="btn-outline flex-1 py-2.5 text-sm" onClick={retryMissed}>Retry missed</button>
                   )}
