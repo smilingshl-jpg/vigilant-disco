@@ -751,7 +751,7 @@ LATER — V3:
 | 8 | No timeout on Gemini calls | 🟠 High | 1 hr | ⚠️ Mostly done — 30s SDK timeout on all calls; OCR worker thread deferred |
 | 9 | Inconsistent error handling | 🟠 High | 2 hr | ✅ Done (right-sized: 5xx messages masked in prod; stack-leak claim was stale — already log-only; typed-error hierarchy skipped) |
 | 10 | Multer memory storage OOM risk | 🟠 High | 1 hr | ✅ Done (disk storage + tmp cleanup; hash dedup not done) |
-| 11 | Forgot password link broken | 🟠 High | 2-3 hr | Ready (needs email service decision) |
+| 11 | Forgot password link broken | 🟠 High | 2-3 hr | ✅ Done — full flow built (Resend via REST, console-link fallback when no key). User: apply 005_password_resets.sql in Supabase; optionally set RESEND_API_KEY |
 | 12 | User profile is minimal | 🟠 High | 3 hr | Ready |
 | 13 | No pagination on list endpoints | 🟡 Medium | 2 hr | V2 |
 | 14 | Missing DB indexes | 🟡 Medium | 30 min | ✅ Already in schema.sql (lines 124–130) — doc was stale; user must re-apply schema in Supabase |
