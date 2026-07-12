@@ -1,4 +1,4 @@
-const { genAI, keyManager } = require('../config/openai');
+const { genAI, keyManager } = require('../config/gemini');
 const { createWorker } = require('tesseract.js');
 
 // ── Model selection (can be changed at runtime via /ai/set-model) ─────────────

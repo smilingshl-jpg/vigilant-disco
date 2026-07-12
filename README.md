@@ -1,26 +1,29 @@
-<<<<<<< HEAD
-# AI Study Coach
+# Don's Den — AI Study Coach
 
 An adaptive AI-powered study tool that generates TAC-categorised questions
 from uploaded documents, grades answers, and tracks performance over time.
 
 ## Features
-- Document upload & AI concept extraction
-- Adaptive question generation (TAC framework)
-- Real-time answer grading & explanations
-- Performance analytics dashboard
+- Document upload & AI concept extraction (PDF, images via OCR)
+- Adaptive question generation (TAC framework: Knowledge / Application / Thinking / Communication)
+- Real-time answer grading & structured explanations
+- Worked examples & lessons library
+- Performance analytics dashboard (skill radar, quiz history)
 
 ## Tech Stack
-- Frontend: React + Vite + Tailwind + KaTeX
-- Backend: Node + Express
-- AI: OpenAI / Claude API
-- Database: Supabase / PostgreSQL
+- Frontend: React 18 + Vite + Tailwind + KaTeX
+- Backend: Node.js + Express
+- AI: Google Gemini (`gemini-2.0-flash`)
+- Database: Supabase (PostgreSQL)
 
 ## Setup
-1. `cp .env.example .env` and fill in keys
-2. `cd backend && npm install && npm run dev`
-3. `cd frontend && npm install && npm run dev`
-=======
-# vigilant-disco
-All Documentation for an AI Study Tool I made
->>>>>>> cb574a7d5472c5cab16f980bc41e6e3a30e74f3c
+Requires Node.js 18+.
+
+1. `cp backend/.env.example backend/.env` and fill in keys (Gemini API keys, JWT secret, Supabase credentials)
+2. Apply the SQL in `backend/src/database/schema.sql` and `backend/src/database/migrations/` to your Supabase project
+3. `cd backend && npm install && npm run dev` (port 5000)
+4. `cd frontend && npm install && npm run dev` (Vite dev server)
+
+## Docs
+- [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) — full roadmap & architecture
+- [PROJECT_STATUS.md](PROJECT_STATUS.md) — current state, issues, build order
