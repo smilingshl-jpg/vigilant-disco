@@ -26,6 +26,8 @@ export default function FeedbackPanel({
   showExplainModal,
   onCloseModal,
   nextLabel = 'Next Question',
+  isSessionEnd,
+  onFinish,
 }) {
   const isSaved = feedback.verdict === 'saved';
   const [showAnswer, setShowAnswer] = useState(isSaved);
@@ -175,47 +177,112 @@ export default function FeedbackPanel({
         </div>
       )}
 
-      {/* ── AI explanation modal ─────────────────────────────────── */}
+      {/* ── Structured explainer inline ─────────────────────────── */}
       {showExplainModal && explanation && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center px-4"
-          style={{ background: 'var(--overlay)', backdropFilter: 'blur(8px)' }}
-          onClick={onCloseModal}
-        >
-          <div
-            className="panel p-6 max-w-lg w-full max-h-[70vh] overflow-y-auto animate-scale-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <span
-                  className="material-symbols-outlined text-primary text-lg"
-                  style={{ fontVariationSettings: "'FILL' 1" }}
-                >
-                  psychology
-                </span>
-                <h3 className="font-display text-lg text-text-main">Mini-Lesson: {concept}</h3>
-              </div>
-              <button className="text-text-muted/50 hover:text-text-main transition-colors" onClick={onCloseModal}>
-                <span className="material-symbols-outlined">close</span>
-              </button>
+        <div className="rounded-2xl p-5 space-y-4 animate-fade-up" style={{ background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span
+                className="material-symbols-outlined text-primary text-lg"
+                style={{ fontVariationSettings: "'FILL' 1" }}
+              >
+                psychology
+              </span>
+              <h3 className="font-semibold text-text-main">Concept Breakdown: {concept}</h3>
             </div>
-            <p className="text-sm text-text-muted leading-relaxed whitespace-pre-wrap">
-              <LatexText>{explanation}</LatexText>
-            </p>
+            <button className="text-text-muted/50 hover:text-text-main transition-colors" onClick={onCloseModal}>
+              <span className="material-symbols-outlined">close</span>
+            </button>
           </div>
+
+          {/* Render structured explanation if available */}
+          {typeof explanation === 'object' && explanation ? (
+            <div className="space-y-4">
+              {/* What */}
+              {explanation.what && (
+                <div className="rounded-lg p-4" style={{ background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.2)' }}>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 mb-2">What It Is</div>
+                  <p className="text-sm text-text-muted leading-relaxed"><LatexText>{explanation.what}</LatexText></p>
+                </div>
+              )}
+
+              {/* Why */}
+              {explanation.why && (
+                <div className="rounded-lg p-4" style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)' }}>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-2">Why It Matters</div>
+                  <p className="text-sm text-text-muted leading-relaxed"><LatexText>{explanation.why}</LatexText></p>
+                </div>
+              )}
+
+              {/* How */}
+              {explanation.how && (
+                <div className="rounded-lg p-4" style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)' }}>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-blue-400 mb-2">How It Works</div>
+                  <p className="text-sm text-text-muted leading-relaxed"><LatexText>{explanation.how}</LatexText></p>
+                </div>
+              )}
+
+              {/* Example */}
+              {explanation.example && (
+                <div className="rounded-lg p-4" style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-violet-400 mb-2">Example</div>
+                  {explanation.example.problem && (
+                    <div className="mb-3">
+                      <p className="text-xs font-semibold text-text-main mb-1">Problem:</p>
+                      <p className="text-sm text-text-muted"><LatexText>{explanation.example.problem}</LatexText></p>
+                    </div>
+                  )}
+                  {explanation.example.solution && (
+                    <div>
+                      <p className="text-xs font-semibold text-text-main mb-1">Solution:</p>
+                      <p className="text-sm text-text-muted"><LatexText>{explanation.example.solution}</LatexText></p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Pitfall */}
+              {explanation.pitfall && (
+                <div className="rounded-lg p-4" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-red-400 mb-2">Common Pitfall</div>
+                  <p className="text-sm text-text-muted leading-relaxed"><LatexText>{explanation.pitfall}</LatexText></p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-text-muted leading-relaxed"><LatexText>{explanation}</LatexText></p>
+          )}
         </div>
       )}
 
       {/* ── Actions row ──────────────────────────────────────────── */}
       <div className="flex gap-3 animate-fade-up" style={{ animationDelay: '0.1s' }}>
-        <button
-          className="btn-primary flex-1 flex items-center justify-center gap-2"
-          onClick={onNext}
-        >
-          {nextLabel}
-          <span className="material-symbols-outlined text-base">arrow_forward</span>
-        </button>
+        {isSessionEnd && onFinish ? (
+          <>
+            <button
+              className="btn-outline flex-1 flex items-center justify-center gap-2"
+              onClick={onNext}
+            >
+              {nextLabel}
+              <span className="material-symbols-outlined text-base">arrow_forward</span>
+            </button>
+            <button
+              className="btn-primary flex items-center justify-center gap-2 px-4"
+              onClick={onFinish}
+            >
+              Finish Session
+              <span className="material-symbols-outlined text-base">flag</span>
+            </button>
+          </>
+        ) : (
+          <button
+            className="btn-primary flex-1 flex items-center justify-center gap-2"
+            onClick={onNext}
+          >
+            {nextLabel}
+            <span className="material-symbols-outlined text-base">arrow_forward</span>
+          </button>
+        )}
       </div>
     </div>
   );

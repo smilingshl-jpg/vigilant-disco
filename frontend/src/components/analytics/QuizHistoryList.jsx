@@ -46,11 +46,10 @@ export default function QuizHistoryList({ sessions, loading }) {
 
         return (
           <div
-            key={idx}
-            className="flex items-center gap-4 px-6 py-4"
+            key={session.date}
+            className="flex items-center gap-4 px-6 py-4 animate-fade-up"
             style={{
               borderBottom: idx < sessions.length - 1 ? '1px solid var(--surface-hi)' : 'none',
-              animation: `fade-up 0.25s cubic-bezier(0.16,1,0.3,1) ${idx * 0.04}s both`,
             }}
           >
             {/* Date */}
