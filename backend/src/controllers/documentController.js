@@ -45,8 +45,10 @@ async function uploadDoc(req, res, next) {
 
 async function list(req, res, next) {
   try {
-    const docs = await documentService.getAll(req.user.id);
-    res.json({ documents: docs });
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 100, 1), 200);
+    const offset = Math.max(parseInt(req.query.offset) || 0, 0);
+    const docs = await documentService.getAll(req.user.id, limit, offset);
+    res.json({ documents: docs, limit, offset });
   } catch (err) { next(err); }
 }
 

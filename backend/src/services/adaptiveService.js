@@ -101,13 +101,15 @@ async function getPerformanceSummary(userId) {
     .from('attempts')
     .select('score, correct, created_at, skipped, questions(concept_name, tac_type)')
     .eq('user_id', userId)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(2000);
   if (attErr) {
     ({ data: attempts } = await supabase
       .from('attempts')
       .select('score, correct, created_at, questions(concept_name, tac_type)')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false }));
+      .order('created_at', { ascending: false })
+      .limit(2000));
   } else {
     attempts = (attempts || []).filter((a) => !a.skipped);
   }

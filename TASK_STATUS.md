@@ -56,14 +56,14 @@
 |---|---|---|---|
 | 5 | Lessons DB migration | `POST /ai/lessons/save` endpoint + `saveLesson` service built and committed | **User must run `004_lessons.sql` in Supabase (blocker B1)** |
 | 6 | Auth/Security hardening | helmet, auth rate-limiting (20/15min/IP), CORS_ORIGIN env-driven, JWT_SECRET boot check | httpOnly-cookie JWT migration — needs user sign-off (blocker B5) |
-| 8 | Gemini timeout | 30s SDK timeout on all 3 `getGenerativeModel` calls | OCR Worker thread (Tesseract.js still blocks event loop during uploads) — deferred |
+| ~~8~~ | ~~Gemini timeout~~ | ✅ FULLY DONE — 30s SDK timeout on all calls; OCR "blocks event loop" claim was stale: tesseract.js `createWorker` already runs recognition in its own worker thread (comment added in aiService) | — |
 
 ### ❌ Not Started
 
 | # | Issue | Severity | Est. | Notes |
 |---|---|---|---|---|
 | 12 | User Profile page is minimal | 🟠 High | 3 hr | No learning goals, study targets, timezone, notification prefs, or onboarding modal |
-| 13 | No pagination on list endpoints | 🟡 Medium | 2 hr | `/documents`, `/questions`, `/attempts` return all rows — V2 priority |
+| ~~13~~ | ~~No pagination~~ | — | — | ✅ DONE — /documents/list takes limit/offset (default 100, cap 200); history was already capped; summary attempts capped at 2000; bookmarked/extracted capped at 200 |
 | 15 | In-memory cache not persistent | 🟡 Medium | 3 hr | Cache lost on restart; Redis needed — V2/V3 |
 | 16 | TypeScript migration incomplete | 🟡 Medium | 8+ hr | Mixed .ts/.js backend, all-JSX frontend — V3 |
 | 17 | No tests | 🟡 Medium | 8+ hr | Zero unit/integration/component tests — V3 |

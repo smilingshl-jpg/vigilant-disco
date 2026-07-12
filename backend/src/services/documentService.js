@@ -197,12 +197,13 @@ async function processUpload(buffer, originalName, mimeType, userId) {
   }
 }
 
-async function getAll(userId) {
+async function getAll(userId, limit = 100, offset = 0) {
   const { data, error } = await supabase
     .from('documents')
     .select('id, file_name, file_type, status, error_message, subject, created_at, text_content, storage_path')
     .eq('user_id', userId)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1);
 
   if (error) throw error;
   return data;

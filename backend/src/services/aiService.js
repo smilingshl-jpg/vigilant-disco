@@ -203,6 +203,8 @@ Strict rules — follow exactly:
 }
 
 // ── LOCAL OCR via tesseract.js ────────────────────────────────────────────────
+// createWorker runs recognition in its own worker thread — the event loop is
+// NOT blocked during OCR (Issue #8's worker-thread item was already satisfied).
 async function extractTextFromImage(buffer, mimeType) {
   const worker = await createWorker('eng');
   try {
