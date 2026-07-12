@@ -94,6 +94,13 @@
 
 **🎉 V2 COMPLETE — all 10 features shipped.**
 
+### V3 progress
+
+| # | Feature | Commit | Notes |
+|---|---|---|---|
+| 4 | Math Tools | `d1a86c7` | Tools button in session header: step-by-step quadratic solver (KaTeX) + simplify/expand/rationalize via lazy-loaded mathjs (note: mathjs was NOT already a dep — stale claim; now installed) |
+| 3 | Graphing Calculator | `24a0db1` | Graph button in session header: Desmos slide-over, lazy script load, VITE_DESMOS_API_KEY override, question.graph_expression auto-load |
+
 ### ❌ Not Started (in recommended build order)
 
 | # | Feature | Difficulty | Est. | Depends On | Key Subtasks |
