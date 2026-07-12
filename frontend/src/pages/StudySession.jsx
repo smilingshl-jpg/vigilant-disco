@@ -69,6 +69,7 @@ export default function StudySession() {
   const [questionType, setQuestionType]       = useState('short_answer');
   const [selectedOption, setSelectedOption]   = useState(null);
   const [confidence, setConfidence]           = useState(null);
+  const [hintsUsed, setHintsUsed]             = useState(0);
   const [question, setQuestion]               = useState(null);
   const [feedback, setFeedback]               = useState(null);
   const [loadingQ, setLoadingQ]               = useState(false);
@@ -234,6 +235,7 @@ export default function StudySession() {
     setQuestion(null);
     setSelectedOption(null);
     setConfidence(null);
+    setHintsUsed(0);
     setViewIndex(null);
     setShowExample(false);
     setExample(null);
@@ -355,7 +357,7 @@ export default function StudySession() {
     setGradeError(null);
     const timeTaken = Math.round((Date.now() - startTime.current) / 1000);
     try {
-      const result = await questionService.submit(question.id, answer, timeTaken, question.concept_name, confidence);
+      const result = await questionService.submit(question.id, answer, timeTaken, question.concept_name, confidence, hintsUsed);
       setFeedback(result);
       if (result.new_difficulty) applyAdaptiveDifficulty(result.new_difficulty);
       if (adaptiveMode && result.new_tac_type) setSelectedTac(result.new_tac_type);
@@ -620,6 +622,8 @@ export default function StudySession() {
                       selectedOption={displayOption}
                       disabled={isViewingHistory}
                       onToggleBookmark={isViewingHistory ? undefined : handleToggleBookmark}
+                      hintsUsed={isViewingHistory ? 3 : hintsUsed}
+                      onRevealHint={isViewingHistory ? undefined : () => setHintsUsed((n) => Math.min(3, n + 1))}
                     />
                   </motion.div>
                 </AnimatePresence>

@@ -245,6 +245,7 @@ Quality rules:
 - The question text must NOT simply restate the concept name — it must require actual thinking
 - Explanation: max 3 steps, each one sentence. Cover only what's essential to understand the answer.
 - Hint must be a single actionable clue (not the answer itself)
+- ALSO include "hints": an array of exactly 3 progressively more revealing hints — [gentle nudge, narrower clue, strong pointer]. None may state the answer.
 - For multi_step: number each step, max 3 steps, each ≤1 sentence
 - For written: model answer should demonstrate strong reasoning, not just a list of facts
 - Use LaTeX for ALL maths: $...$ for inline, $$...$$ for display equations
@@ -265,6 +266,7 @@ ${context ? `Context from study material:\n${context.slice(0, 2000)}` : ''}`
       answer: parsed.answer,
       explanation: parsed.explanation,
       hint: parsed.hint || 'Review the core definition of this concept.',
+      hints: Array.isArray(parsed.hints) && parsed.hints.length ? parsed.hints.slice(0, 3) : null,
       tacType: resolvedTac,
       questionType: resolvedType,
     };

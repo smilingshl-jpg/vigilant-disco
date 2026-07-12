@@ -11,8 +11,10 @@ const TAC_COLORS = {
   M: { text: '#a0aec0', bg: 'rgba(107,122,153,0.14)', border: 'rgba(107,122,153,0.28)' },
 };
 
-export default function QuestionCard({ question, onSelectOption, selectedOption, onToggleBookmark }) {
+export default function QuestionCard({ question, onSelectOption, selectedOption, onToggleBookmark, hintsUsed = 0, onRevealHint }) {
   const [hintOpen, setHintOpen] = useState(false);
+  // Hint ladder (V2 #7) — 3 progressive hints; falls back to the legacy single hint
+  const ladder = Array.isArray(question.hints) && question.hints.length > 0 ? question.hints.slice(0, 3) : null;
   const tac  = (question.tac_type || 'M').toUpperCase();
   const diff = question.difficulty || 1;
 
@@ -131,8 +133,36 @@ export default function QuestionCard({ question, onSelectOption, selectedOption,
         </div>
       )}
 
-      {/* Hint — smooth expand via grid-template-rows */}
-      {question.hint && (
+      {/* Hint ladder (V2 #7) — each reveal lowers the score ceiling */}
+      {ladder && (
+        <div className="mt-5 space-y-2">
+          {ladder.slice(0, hintsUsed).map((h, i) => (
+            <p
+              key={i}
+              className="text-text-muted text-sm pl-3 border-l leading-relaxed animate-fade-up"
+              style={{ borderLeftColor: 'rgba(99,102,241,0.3)' }}
+            >
+              <span className="text-primary/70 text-xs font-semibold mr-1.5">Hint {i + 1}</span>
+              <LatexText>{h}</LatexText>
+            </p>
+          ))}
+          {hintsUsed < ladder.length && onRevealHint && (
+            <button
+              className="flex items-center gap-1.5 text-text-muted/60 text-xs font-body cursor-pointer hover:text-primary transition-colors select-none"
+              onClick={onRevealHint}
+            >
+              <span className="material-symbols-outlined text-sm leading-none">lightbulb</span>
+              {hintsUsed === 0 ? 'Show hint' : `Show hint ${hintsUsed + 1}`}
+              <span className="text-text-muted/40">
+                (score ceiling {[100, 80, 70, 60][hintsUsed + 1]}%)
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Legacy single hint — smooth expand via grid-template-rows */}
+      {!ladder && question.hint && (
         <div className="mt-5">
           <button
             className="flex items-center gap-1.5 text-text-muted/60 text-xs font-body cursor-pointer hover:text-primary transition-colors select-none"

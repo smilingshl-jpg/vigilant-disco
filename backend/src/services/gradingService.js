@@ -6,7 +6,10 @@ const aiService = require('./aiService');
 // 2. Send question + correct answer + student answer to GPT-4o
 // 3. Save attempt record
 // 4. Return grading result
-async function grade(questionId, studentAnswer, userId, confidence = null) {
+// Hint ladder (V2 #7): each revealed hint lowers the score ceiling
+const HINT_MULTIPLIER = [1, 0.8, 0.7, 0.6];
+
+async function grade(questionId, studentAnswer, userId, confidence = null, hintsUsed = 0) {
   const { data: question, error } = await supabase
     .from('questions')
     .select('*')
@@ -25,21 +28,26 @@ async function grade(questionId, studentAnswer, userId, confidence = null) {
     question.correct_option || null
   );
 
+  const adjustedScore = Math.round(result.score * HINT_MULTIPLIER[hintsUsed]);
+
   // Save attempt to DB
   const { error: attemptErr } = await supabase.from('attempts').insert({
     user_id: userId,
     question_id: questionId,
     student_answer: studentAnswer,
     correct: result.correct,
-    score: result.score,
+    score: adjustedScore,
     feedback: result.feedback,
     ...(confidence ? { confidence } : {}),
+    ...(hintsUsed ? { hints_used: hintsUsed } : {}),
   });
 
   if (attemptErr) console.error('Failed to save attempt:', attemptErr.message);
 
   return {
-    score: result.score,
+    score: adjustedScore,
+    raw_score: result.score,
+    hints_used: hintsUsed,
     correct: result.correct,
     verdict: result.verdict,
     gap: result.gap,

@@ -61,25 +61,30 @@ async function generate(conceptName, difficulty, tacType, userId, questionType =
 
   const generated = await aiService.generateQuestion(conceptName, difficulty, tacType, context, questionType);
 
-  const { data: question, error } = await supabase
-    .from('questions')
-    .insert({
-      user_id: userId,
-      concept_id: conceptRow?.id || null,
-      concept_name: conceptName,
-      question_text: generated.text,
-      answer: generated.answer,
-      explanation: generated.explanation,
-      hint: generated.hint,
-      difficulty,
-      tac_type: generated.tacType || tacType,
-      question_type: generated.questionType || questionType,
-      options: generated.options || null,
-      correct_option: generated.correct_option || null,
-      source: 'generated',
-    })
-    .select()
-    .single();
+  const payload = {
+    user_id: userId,
+    concept_id: conceptRow?.id || null,
+    concept_name: conceptName,
+    question_text: generated.text,
+    answer: generated.answer,
+    explanation: generated.explanation,
+    hint: generated.hint,
+    hints: generated.hints || null,
+    difficulty,
+    tac_type: generated.tacType || tacType,
+    question_type: generated.questionType || questionType,
+    options: generated.options || null,
+    correct_option: generated.correct_option || null,
+    source: 'generated',
+  };
+
+  let { data: question, error } = await supabase.from('questions').insert(payload).select().single();
+
+  // hints column arrives with the 006 migration — degrade to hint-less insert until then
+  if (error && /hints/i.test(error.message || '')) {
+    delete payload.hints;
+    ({ data: question, error } = await supabase.from('questions').insert(payload).select().single());
+  }
 
   if (error) throw error;
   return question;
