@@ -346,8 +346,10 @@ Field rules:
 }
 
 // ── CONCEPT EXPLANATION ───────────────────────────────────────────────────────
-async function explainConcept(concept, context = '') {
-  const cacheKey = `${concept}::${context.slice(0, 50)}`;
+async function explainConcept(concept, context = '', sources = null) {
+  // sources (V3 #2): note chunks from vector search — locks the answer to them
+  const grounded = Array.isArray(sources) && sources.length > 0;
+  const cacheKey = `${grounded ? 'g:' : ''}${concept}::${(grounded ? sources[0] : context).slice(0, 50)}`;
   const cached = explainCache.get(cacheKey);
   if (cached) return cached;
 
@@ -364,11 +366,15 @@ Use this structure, each section strictly concise:
 Rules:
 - Plain language, no jargon unless defined
 - Get to the point — no filler
-- Use LaTeX for maths: $...$ inline, $$...$$ display`,
+- Use LaTeX for maths: $...$ inline, $$...$$ display${grounded ? `
+- Answer ONLY using the [SOURCE CONTEXT] from the student's own notes. Do not use outside knowledge.
+- If the source context does not cover something, say plainly: "This is not covered in your notes."` : ''}`,
       0.5, model
     );
     const result = await m.generateContent(
-      `Explain "${concept}".${context ? ` Context: ${context.slice(0, 500)}` : ''}`
+      grounded
+        ? `Explain "${concept}".\n\n[SOURCE CONTEXT]\n${sources.join('\n---\n').slice(0, 4000)}`
+        : `Explain "${concept}".${context ? ` Context: ${context.slice(0, 500)}` : ''}`
     );
     return result.response.text();
   });

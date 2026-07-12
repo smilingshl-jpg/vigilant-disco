@@ -1,4 +1,5 @@
 const aiService = require('../services/aiService');
+const ragService = require('../services/ragService');
 const supabase = require('../config/supabase');
 
 // V2 #4 — live skill summary injected into the tutor's system prompt
@@ -21,8 +22,14 @@ async function explain(req, res, next) {
   try {
     const { concept, context } = req.body;
     if (!concept) return res.status(400).json({ error: 'concept is required' });
-    const explanation = await aiService.explainConcept(concept, context || '');
-    res.json({ explanation });
+    // RAG grounding (V3 #2) — lock to the student's notes when they cover the concept
+    const chunks = await ragService.search(req.user.id, concept, 3);
+    const explanation = await aiService.explainConcept(
+      concept,
+      context || '',
+      chunks.length ? chunks.map((c) => c.content) : null
+    );
+    res.json({ explanation, grounded: chunks.length > 0 });
   } catch (err) { next(err); }
 }
 

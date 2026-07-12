@@ -1,6 +1,7 @@
 const supabase = require('../config/supabase');
 const { supabaseAdmin } = require('../config/supabase');
 const aiService = require('./aiService');
+const ragService = require('./ragService');
 
 // Steps:
 //   1. Create document record (status = pending)
@@ -180,6 +181,9 @@ async function processUpload(buffer, originalName, mimeType, userId) {
         stack: storageEx.stack,
       });
     }
+
+    // Embed chunks for RAG (V3 #1) — fire-and-forget, never blocks the upload
+    ragService.indexDocument(doc.id, userId, text).catch(() => {});
 
     // Mark done
     await supabase

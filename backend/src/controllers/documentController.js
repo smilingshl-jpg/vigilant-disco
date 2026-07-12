@@ -52,6 +52,17 @@ async function list(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// V3 #1 — semantic search over the user's notes (empty until 009_rag.sql runs)
+async function search(req, res, next) {
+  try {
+    const q = (req.query.q || '').trim();
+    if (!q) return res.status(400).json({ error: 'q query parameter is required' });
+    const ragService = require('../services/ragService');
+    const results = await ragService.search(req.user.id, q, Math.min(parseInt(req.query.k) || 3, 10));
+    res.json({ results });
+  } catch (err) { next(err); }
+}
+
 async function status(req, res, next) {
   try {
     const data = await documentService.getStatus(req.params.id, req.user.id);
@@ -107,4 +118,4 @@ async function getContent(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { uploadDoc, list, status, remove, updateSubject, getContent, getSignedUrl };
+module.exports = { uploadDoc, list, status, remove, updateSubject, getContent, getSignedUrl, search };

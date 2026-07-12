@@ -18,8 +18,8 @@ export default function TutorMe({ concept = '' }) {
     setCurrentQuery(q);
     setInput('');
     try {
-      const { explanation: exp } = await aiService.explain(q);
-      setHistory((prev) => [{ asked: q, explanation: exp }, ...prev]);
+      const { explanation: exp, grounded } = await aiService.explain(q);
+      setHistory((prev) => [{ asked: q, explanation: exp, grounded }, ...prev]);
     } catch (err) {
       setHistory((prev) => [{ asked: q, explanation: 'Could not load explanation. Please try again.' }, ...prev]);
     } finally {
@@ -100,6 +100,12 @@ export default function TutorMe({ concept = '' }) {
               </button>
               {!collapsed[i] && (
                 <div className="px-4 pb-3">
+                  {item.grounded && (
+                    <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400/80 mb-1.5">
+                      <span className="material-symbols-outlined text-xs leading-none">verified</span>
+                      Sourced from your notes
+                    </span>
+                  )}
                   <div className="text-xs text-text-muted leading-relaxed max-h-48 overflow-y-auto pr-1">
                     <LatexText>{item.explanation}</LatexText>
                   </div>
