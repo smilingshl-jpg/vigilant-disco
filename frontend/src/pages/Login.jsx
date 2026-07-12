@@ -93,7 +93,7 @@ export default function Login() {
                 <div>
                   <div className="flex items-center justify-between mb-0">
                     <label className="panel-label" style={{ marginTop: 0 }}>Password</label>
-                    <a className="text-xs text-primary hover:underline" href="#">Forgot password?</a>
+                    <Link className="text-xs text-primary hover:underline" to="/forgot-password">Forgot password?</Link>
                   </div>
                   <input
                     type="password"
