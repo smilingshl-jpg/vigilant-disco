@@ -9,6 +9,7 @@ import AnimatedCounter from '../components/ui/AnimatedCounter';
 import ConceptProgressBar from '../components/analytics/ConceptProgressBar';
 import TACBreakdownBars from '../components/analytics/TACBreakdownBars';
 import SkillRadar from '../components/analytics/SkillRadar';
+import SkillHeatmap from '../components/analytics/SkillHeatmap';
 import QuizHistoryList from '../components/analytics/QuizHistoryList';
 import { performanceService } from '../services/performanceService';
 import { uploadService } from '../services/uploadService';
@@ -49,6 +50,16 @@ export default function Dashboard() {
       setConceptCount(docs.filter((d) => d.status === 'done').length * 6);
     }).catch(() => {});
   }, []);
+
+  // Lazy load heatmap on progress tab activation (V2 #10)
+  const [heatmap, setHeatmap] = useState(null);
+  useEffect(() => {
+    if (tab === 'progress' && heatmap === null) {
+      performanceService.getHeatmap()
+        .then(setHeatmap)
+        .catch(() => setHeatmap({ concepts: [] }));
+    }
+  }, [tab]);
 
   // Lazy load history on tab activation
   useEffect(() => {
@@ -353,6 +364,18 @@ export default function Dashboard() {
                             </div>
                           ))}
                       </div>
+                    </div>
+                  )}
+
+                  {/* Skill Heatmap (V2 #10) */}
+                  {heatmap?.concepts?.length > 0 && (
+                    <div
+                      className="panel p-6"
+                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.2s both' }}
+                    >
+                      <h3 className="text-sm font-semibold text-text-main mb-1">Skill Heatmap</h3>
+                      <p className="text-text-muted/60 text-xs font-body mb-4">Daily average score per concept</p>
+                      <SkillHeatmap data={heatmap} />
                     </div>
                   )}
 

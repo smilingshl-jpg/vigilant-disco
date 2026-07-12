@@ -12,4 +12,7 @@ export const performanceService = {
 
   getHistory: (limit = 20) =>
     api.get(`/performance/history?limit=${limit}`).then((r) => r.data),
+
+  getHeatmap: () =>
+    api.get('/performance/heatmap').then((r) => r.data),
 };

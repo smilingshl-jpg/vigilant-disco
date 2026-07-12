@@ -168,4 +168,55 @@ async function getHistory(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { getStats, getConcepts, updateAttempt, getHistory };
+// V2 #10 — daily per-concept aggregation for the skill heatmap (last 42 days)
+async function getHeatmap(req, res, next) {
+  try {
+    const since = new Date(Date.now() - 42 * 24 * 60 * 60 * 1000).toISOString();
+    let { data: attempts, error } = await supabase
+      .from('attempts')
+      .select('score, created_at, skipped, questions(concept_name)')
+      .eq('user_id', req.user.id)
+      .gte('created_at', since);
+    if (error) {
+      ({ data: attempts, error } = await supabase
+        .from('attempts')
+        .select('score, created_at, questions(concept_name)')
+        .eq('user_id', req.user.id)
+        .gte('created_at', since));
+    } else {
+      attempts = (attempts || []).filter((a) => !a.skipped);
+    }
+    if (error) throw error;
+
+    // cells[concept][date] = { total, count }
+    const cells = {};
+    const conceptTotals = {};
+    for (const a of attempts || []) {
+      const concept = a.questions?.concept_name;
+      if (!concept) continue;
+      const day = a.created_at.slice(0, 10);
+      cells[concept] = cells[concept] || {};
+      cells[concept][day] = cells[concept][day] || { total: 0, count: 0 };
+      cells[concept][day].total += a.score;
+      cells[concept][day].count += 1;
+      conceptTotals[concept] = (conceptTotals[concept] || 0) + 1;
+    }
+
+    // Top 8 concepts by activity, each with per-day averages
+    const concepts = Object.entries(conceptTotals)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([name]) => ({
+        concept: name,
+        days: Object.entries(cells[name]).map(([date, c]) => ({
+          date,
+          avg_score: Math.round(c.total / c.count),
+          count: c.count,
+        })),
+      }));
+
+    res.json({ since: since.slice(0, 10), concepts });
+  } catch (err) { next(err); }
+}
+
+module.exports = { getStats, getConcepts, updateAttempt, getHistory, getHeatmap };
