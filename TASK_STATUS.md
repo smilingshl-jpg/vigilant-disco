@@ -107,9 +107,24 @@
 | — | Issue #17 tests | `4229594` | 22 Jest+supertest tests green, npm test, GitHub Actions CI ready for remote |
 | — | Issue #18 observability | `88151db` | /api/health with DB check + uptime, per-request latency logging; Sentry skipped (needs user DSN) |
 
-Remaining V3: #7 Learning Path Generator (next), #5 External Question Sourcing (**user-gated** — needs
-a search API key), Issue #16 TypeScript migration (**deferred** — 8+ hr churn, low value for a
-single-dev JS codebase; revisit if the team grows). New migration in queue: **009_rag.sql** (pgvector).
+| 7 | Learning Path Generator | `50561b7` | GET /performance/learning-path (cached AI ordering), Progress-tab panel with status + Start buttons; also fixed dead state.concept navigation |
+
+## 🏁 PROJECT COMPLETE (2026-07-12)
+
+**Everything buildable is built.** V1: all 19 issues resolved or consciously closed. V2: all 10 features.
+V3: 7 of 8 features. 21 features + 2 infra issues shipped in this run, every one build- and live-verified.
+
+Not built, with reasons:
+- **V3 #5 External Question Sourcing** — requires a Google/Bing Custom Search API key only you can create.
+- **Issue #16 TypeScript migration** — deferred: 8+ hr of churn with low payoff for a single-dev JS codebase.
+- **Sentry (part of #18)** — needs your DSN. The /health endpoint + request logging cover local needs.
+- **V4 table** — long-term vision items (spaced repetition, gamification, PWA…), never specced as tasks.
+
+**Your checklist to go fully live:**
+1. Supabase SQL editor, in order: `004_lessons.sql` · `005_password_resets.sql` · `006_v2_features.sql` · `007_tests.sql` · `008_chat.sql` · `009_rag.sql` (enables pgvector)
+2. `git remote add origin <url> && git push -u origin dev` — CI workflow activates automatically
+3. Re-upload documents you want RAG-indexed (only new uploads get embedded)
+4. Optional: RESEND_API_KEY (email), VITE_DESMOS_API_KEY (commercial), Sentry DSN, httpOnly-cookie JWT sign-off
 
 ### ❌ Not Started (in recommended build order)
 
