@@ -4,10 +4,11 @@ const app = require('../src/app');
 // Contract tests — auth walls, validation, and health. No DB writes:
 // every request here is rejected before touching Supabase.
 describe('API contracts', () => {
-  test('GET /api/health → 200 ok', async () => {
+  test('GET /api/health reports status + db connectivity', async () => {
     const res = await request(app).get('/api/health');
-    expect(res.status).toBe(200);
-    expect(res.body.status).toBe('ok');
+    expect([200, 503]).toContain(res.status); // 503 = degraded (e.g. CI dummy creds)
+    expect(['ok', 'degraded']).toContain(res.body.status);
+    expect(res.body).toHaveProperty('db');
   });
 
   describe('auth walls (401 without token)', () => {

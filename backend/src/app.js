@@ -27,6 +27,15 @@ app.use(cors({
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
+// Request log — one line per request with latency (Issue #18)
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`);
+  });
+  next();
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/questions', questionRoutes);
@@ -36,7 +45,16 @@ app.use('/api/tickets', ticketRoutes);
 app.use('/api/tests', testRoutes);
 app.use('/api/admin', adminRoutes);
 
-app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+// Health with DB connectivity (Issue #18)
+app.get('/api/health', async (_req, res) => {
+  let db = 'ok';
+  try {
+    const supabase = require('./config/supabase');
+    const { error } = await supabase.from('users').select('id').limit(1);
+    if (error) db = 'error';
+  } catch { db = 'error'; }
+  res.status(db === 'ok' ? 200 : 503).json({ status: db === 'ok' ? 'ok' : 'degraded', db, uptime: Math.round(process.uptime()) });
+});
 
 app.use(errorMiddleware);
 
