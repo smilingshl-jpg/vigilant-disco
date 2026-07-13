@@ -159,6 +159,11 @@ export default function FeedbackPanel({
         </div>
       )}
 
+      {/* AI-accuracy disclaimer */}
+      <p className="text-text-muted/40 text-[10px] font-body text-center">
+        Grading and explanations are AI-generated and can contain mistakes — verify important answers.
+      </p>
+
       {/* ── 4. Quick Refresher ───────────────────────────────────── */}
       {concept && (
         <div className="refresher-pill animate-fade-up">

@@ -101,7 +101,7 @@ export default function Chat() {
               </div>
               <div>
                 <div className="text-sm font-bold text-text-main">AI Tutor Chat</div>
-                <div className="text-[10px] text-text-muted/50">Ask anything about your studies</div>
+                <div className="text-[10px] text-text-muted/50">AI-generated — can make mistakes, verify important answers</div>
               </div>
             </div>
             {messages.length > 0 && (

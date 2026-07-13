@@ -176,6 +176,11 @@ export default function Login() {
                 Create one
               </Link>
             </p>
+            <p className="text-center text-text-muted/40 text-xs font-body mt-3">
+              <Link to="/terms" className="hover:text-text-muted hover:underline">Terms</Link>
+              {' · '}
+              <Link to="/privacy" className="hover:text-text-muted hover:underline">Privacy</Link>
+            </p>
           </div>
         </div>
 
