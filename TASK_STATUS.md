@@ -104,9 +104,12 @@
 | 6 | Persistent Tutor Chat | `d08b09b` | chat_messages (008_chat.sql), history load/clear/export, skill-aware via V2 #4 injection |
 | 1+2 | RAG + Grounded Explanations | `559e391` | 009_rag.sql (pgvector, document_chunks, match_chunks), gemini-embedding-001 (text-embedding-004 retired!), auto-index on upload, GET /documents/search, /ai/explain locks to notes + grounded badge |
 
-Remaining V3: #5 External Question Sourcing (**user-gated** — needs a Google/Bing Custom Search API key),
-#7 Learning Path Generator, and the infra trio (Issues #16 TypeScript / #17 tests / #18 observability).
-New migration for the queue: **009_rag.sql** (also enables pgvector).
+| — | Issue #17 tests | `4229594` | 22 Jest+supertest tests green, npm test, GitHub Actions CI ready for remote |
+| — | Issue #18 observability | `88151db` | /api/health with DB check + uptime, per-request latency logging; Sentry skipped (needs user DSN) |
+
+Remaining V3: #7 Learning Path Generator (next), #5 External Question Sourcing (**user-gated** — needs
+a search API key), Issue #16 TypeScript migration (**deferred** — 8+ hr churn, low value for a
+single-dev JS codebase; revisit if the team grows). New migration in queue: **009_rag.sql** (pgvector).
 
 ### ❌ Not Started (in recommended build order)
 
