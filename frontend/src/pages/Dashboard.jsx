@@ -51,13 +51,17 @@ export default function Dashboard() {
     }).catch(() => {});
   }, []);
 
-  // Lazy load heatmap on progress tab activation (V2 #10)
+  // Lazy load heatmap + learning path on progress tab activation (V2 #10, V3 #7)
   const [heatmap, setHeatmap] = useState(null);
+  const [learningPath, setLearningPath] = useState(null);
   useEffect(() => {
     if (tab === 'progress' && heatmap === null) {
       performanceService.getHeatmap()
         .then(setHeatmap)
         .catch(() => setHeatmap({ concepts: [] }));
+      performanceService.getLearningPath()
+        .then(setLearningPath)
+        .catch(() => setLearningPath({ path: [] }));
     }
   }, [tab]);
 
@@ -363,6 +367,55 @@ export default function Dashboard() {
                               </button>
                             </div>
                           ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Learning Path (V3 #7) */}
+                  {learningPath?.path?.length > 0 && (
+                    <div
+                      className="panel p-6"
+                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.16s both' }}
+                    >
+                      <h3 className="text-sm font-semibold text-text-main mb-1">Learning Path</h3>
+                      <p className="text-text-muted/60 text-xs font-body mb-4">
+                        Recommended order — prerequisites first, your weak spots prioritized. 80%+ marks a concept complete.
+                      </p>
+                      <div className="space-y-1">
+                        {learningPath.path.map((step, i) => (
+                          <div
+                            key={step.concept}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl ${step.status === 'current' ? 'bg-primary/5 border border-primary/20' : ''}`}
+                          >
+                            <span
+                              className="material-symbols-outlined text-lg leading-none flex-shrink-0"
+                              style={{
+                                color: step.status === 'complete' ? '#34d399' : step.status === 'current' ? 'var(--primary)' : 'var(--text-muted)',
+                                opacity: step.status === 'pending' ? 0.4 : 1,
+                                fontVariationSettings: step.status === 'complete' ? "'FILL' 1" : "'FILL' 0",
+                              }}
+                            >
+                              {step.status === 'complete' ? 'check_circle' : step.status === 'current' ? 'play_circle' : 'circle'}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <p className={`text-sm font-body truncate ${step.status === 'pending' ? 'text-text-muted/60' : 'text-text-main'}`}>
+                                {i + 1}. {step.concept}
+                                {step.avg_score !== null && <span className="text-text-muted/50 text-xs ml-2">{step.avg_score}%</span>}
+                              </p>
+                              {step.reason && step.status === 'current' && (
+                                <p className="text-text-muted/50 text-xs font-body truncate">{step.reason}</p>
+                              )}
+                            </div>
+                            {step.status !== 'complete' && (
+                              <button
+                                className="btn-outline text-xs px-3 py-1 flex-shrink-0"
+                                onClick={() => navigate('/study', { state: { concept: step.concept } })}
+                              >
+                                Start
+                              </button>
+                            )}
+                          </div>
+                        ))}
                       </div>
                     </div>
                   )}

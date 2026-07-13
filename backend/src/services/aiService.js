@@ -38,6 +38,7 @@ class TTLCache {
 }
 const explainCache = new TTLCache(24 * 60 * 60 * 1000);    // 24h — concepts don't change
 const studyPlanCache = new TTLCache(10 * 60 * 1000);       // 10min — perf data changes slowly
+const learningPathCache = new TTLCache(10 * 60 * 1000);    // 10min — same cadence as plans
 
 // ── Per-role model assignments (V2 #3 — runtime-configurable) ─────────────────
 // ponytail: in-memory — resets to these defaults on restart. DB persistence
@@ -412,6 +413,39 @@ ${studentContext}` : ''}`,
   });
 }
 
+// ── LEARNING PATH (V3 #7) ─────────────────────────────────────────────────────
+// One call orders the user's concepts pedagogically (prerequisites first),
+// weighted toward current weaknesses. conceptStats: [{ concept, avg_score, attempts }]
+async function generateLearningPath(conceptStats) {
+  const cacheKey = conceptStats.map((c) => `${c.concept}:${c.avg_score ?? 'n'}`).sort().join('|').slice(0, 300);
+  const cached = learningPathCache.get(cacheKey);
+  if (cached) return cached;
+
+  const result = await withModelFallback(ROLE_MODELS.studyPlan, (model) => async () => {
+    const m = jsonModel(
+      `You are a curriculum planner. Order the given concepts into the best learning sequence.
+
+Output ONLY valid JSON: {"path":[{"concept":"exact name from input","reason":"one short sentence"}]}
+
+Rules:
+- Include EVERY input concept exactly once, names copied verbatim
+- Prerequisites before dependents (e.g. linear equations before quadratics)
+- Among peers, put the student's weakest concepts earlier
+- reason: one plain-language sentence on why it sits at that position`,
+      0.3, model
+    );
+    const lines = conceptStats
+      .map((c) => `- ${c.concept} (avg score: ${c.avg_score ?? 'not attempted'}, attempts: ${c.attempts})`)
+      .join('\n');
+    const res = await m.generateContent(`Concepts with the student's performance:\n${lines}`);
+    const parsed = parseJSON(res.response.text());
+    return Array.isArray(parsed?.path) ? parsed.path : [];
+  });
+
+  learningPathCache.set(cacheKey, result);
+  return result;
+}
+
 // ── STUDY PLAN GENERATION ─────────────────────────────────────────────────────
 async function generateStudyPlan(concepts, userId = '') {
   const cacheKey = `${userId}::${concepts.slice(0, 10).map(c => c.name).sort().join(',')}`;
@@ -536,4 +570,4 @@ async function getLessons(userId) {
   return data || [];
 }
 
-module.exports = { extractConcepts, extractQuestions, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, workedExample, explainStructured, getLessons, saveLesson, setModel, getModel, getAvailableModels, setRoleModel, getRoleModels };
+module.exports = { extractConcepts, extractQuestions, extractTextFromImage, generateQuestion, gradeAnswer, explainConcept, chat, generateStudyPlan, generateLearningPath, workedExample, explainStructured, getLessons, saveLesson, setModel, getModel, getAvailableModels, setRoleModel, getRoleModels };

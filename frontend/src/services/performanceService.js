@@ -15,4 +15,7 @@ export const performanceService = {
 
   getHeatmap: () =>
     api.get('/performance/heatmap').then((r) => r.data),
+
+  getLearningPath: () =>
+    api.get('/performance/learning-path').then((r) => r.data),
 };

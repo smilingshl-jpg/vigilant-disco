@@ -219,4 +219,54 @@ async function getHeatmap(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { getStats, getConcepts, updateAttempt, getHistory, getHeatmap };
+// V3 #7 — AI-ordered learning path over the user's concepts, weighted by weakness.
+// Concepts averaging >= 80% are marked complete; the first incomplete one is current.
+async function getLearningPath(req, res, next) {
+  try {
+    const [{ data: concepts }, { data: profile }] = await Promise.all([
+      supabase.from('concepts').select('name').eq('user_id', req.user.id),
+      supabase.from('skill_profile').select('concept, accuracy, attempt_count').eq('user_id', req.user.id),
+    ]);
+
+    const names = [...new Set((concepts || []).map((c) => c.name))];
+    if (names.length === 0) return res.json({ path: [] });
+
+    const byName = {};
+    for (const p of (profile || [])) {
+      const b = byName[p.concept] || (byName[p.concept] = { total: 0, count: 0, attempts: 0 });
+      b.total += p.accuracy;
+      b.count += 1;
+      b.attempts += p.attempt_count;
+    }
+    const stats = names.slice(0, 20).map((concept) => ({
+      concept,
+      avg_score: byName[concept] ? Math.round(byName[concept].total / byName[concept].count) : null,
+      attempts: byName[concept]?.attempts || 0,
+    }));
+
+    const aiService = require('../services/aiService');
+    const ordered = await aiService.generateLearningPath(stats);
+
+    // Merge status; append any concepts the model dropped so nothing is lost
+    const statFor = Object.fromEntries(stats.map((s) => [s.concept, s]));
+    const seen = new Set();
+    const path = [];
+    for (const step of ordered) {
+      const s = statFor[step.concept];
+      if (!s || seen.has(step.concept)) continue;
+      seen.add(step.concept);
+      path.push({ ...step, avg_score: s.avg_score, status: s.avg_score !== null && s.avg_score >= 80 ? 'complete' : 'pending' });
+    }
+    for (const s of stats) {
+      if (!seen.has(s.concept)) {
+        path.push({ concept: s.concept, reason: '', avg_score: s.avg_score, status: s.avg_score !== null && s.avg_score >= 80 ? 'complete' : 'pending' });
+      }
+    }
+    const current = path.find((p) => p.status === 'pending');
+    if (current) current.status = 'current';
+
+    res.json({ path });
+  } catch (err) { next(err); }
+}
+
+module.exports = { getStats, getConcepts, updateAttempt, getHistory, getHeatmap, getLearningPath };

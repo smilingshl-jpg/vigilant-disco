@@ -139,7 +139,13 @@ export default function StudySession() {
 
   // Handle navigation state — resume session or open review item
   useEffect(() => {
-    const { resumeSession, reviewItem, bookmarks } = location.state || {};
+    const { resumeSession, reviewItem, bookmarks, concept: stateConcept } = location.state || {};
+    if (stateConcept && !resumeSession && !reviewItem && !bookmarks) {
+      // Direct concept launch (Dashboard Practice / Learning Path Start buttons)
+      handlePlanStart([stateConcept], 'K', 2);
+      navigate(location.pathname, { replace: true, state: {} });
+      return;
+    }
     if (resumeSession) {
       handleResumeSession(resumeSession);
       navigate(location.pathname, { replace: true, state: {} });
