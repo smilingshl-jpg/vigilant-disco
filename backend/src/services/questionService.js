@@ -1,5 +1,6 @@
 const supabase = require('../config/supabase');
 const aiService = require('./aiService');
+const ragService = require('./ragService');
 
 // ── GENERATE ONE QUESTION ─────────────────────────────────────────────────────
 // Checks for extracted questions from the student's notes first.
@@ -40,22 +41,32 @@ async function generate(conceptName, difficulty, tacType, userId, questionType =
       .single();
     context = doc?.text_content || '';
   } else {
-    // Custom topic — keyword-search across all user docs for relevant content
-    const { data: docs } = await supabase
-      .from('documents')
-      .select('text_content')
-      .eq('user_id', userId)
-      .eq('status', 'done')
-      .not('text_content', 'is', null);
+    // Custom topic — try semantic RAG search first (E6), fall back to keyword scan
+    try {
+      const chunks = await ragService.search(userId, conceptName, 3);
+      if (chunks.length > 0) {
+        context = chunks.map((c) => c.content).join('\n').slice(0, 2000);
+      }
+    } catch { /* RAG unavailable — fall through */ }
 
-    if (docs && docs.length > 0) {
-      const keywords = conceptName.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-      const relevant = docs
-        .flatMap((d) => (d.text_content || '').split('\n'))
-        .filter((line) => line.trim().length > 20 && keywords.some((kw) => line.toLowerCase().includes(kw)))
-        .slice(0, 30)
-        .join('\n');
-      context = relevant.slice(0, 2000);
+    if (!context) {
+      // Keyword fallback: scan all user docs in JS (pre-009 migration)
+      const { data: docs } = await supabase
+        .from('documents')
+        .select('text_content')
+        .eq('user_id', userId)
+        .eq('status', 'done')
+        .not('text_content', 'is', null);
+
+      if (docs && docs.length > 0) {
+        const keywords = conceptName.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+        const relevant = docs
+          .flatMap((d) => (d.text_content || '').split('\n'))
+          .filter((line) => line.trim().length > 20 && keywords.some((kw) => line.toLowerCase().includes(kw)))
+          .slice(0, 30)
+          .join('\n');
+        context = relevant.slice(0, 2000);
+      }
     }
   }
 
@@ -101,14 +112,16 @@ async function getDiagnostic(conceptNames, userId) {
     { difficulty: 4, tacType: 'A' },
   ];
 
-  const questions = [];
-  for (let i = 0; i < Math.min(diagnosticPlan.length, conceptNames.length); i++) {
-    const { difficulty, tacType } = diagnosticPlan[i];
-    const concept = conceptNames[i % conceptNames.length];
-    if (i > 0) await new Promise(r => setTimeout(r, 250)); // Spread calls across key rotation window
-    const q = await generate(concept, difficulty, tacType, userId, 'short_answer');
-    questions.push(q);
-  }
+  const count = Math.min(diagnosticPlan.length, conceptNames.length);
+  // Fire all 4 concurrently with a 50ms stagger — they are independent (E4)
+  const questions = await Promise.all(
+    Array.from({ length: count }, (_, i) => {
+      const { difficulty, tacType } = diagnosticPlan[i];
+      const concept = conceptNames[i % conceptNames.length];
+      return new Promise(r => setTimeout(r, i * 50))
+        .then(() => generate(concept, difficulty, tacType, userId, 'short_answer'));
+    })
+  );
 
   return questions;
 }

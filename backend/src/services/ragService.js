@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const { keyManager } = require('../config/gemini');
 
 // V3 #1 — RAG vector layer. Everything here degrades to a no-op until the
 // 009_rag.sql migration (pgvector + document_chunks + match_chunks) is applied.
@@ -28,22 +29,33 @@ function chunkText(text) {
 // REST call — the SDK's embedContent doesn't expose outputDimensionality,
 // which we need so vectors match the 768-dim column in 009_rag.sql.
 // (Cosine distance is norm-invariant, so truncated dims need no re-normalising.)
+// Uses keyManager for rotation; retries once on quota/503 with key rotation (E5).
 async function embed(text) {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${EMBED_MODEL}:embedContent?key=${process.env.GEMINI_API_KEY}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: `models/${EMBED_MODEL}`,
-        content: { parts: [{ text: text.slice(0, 8000) }] },
-        outputDimensionality: 768,
-      }),
+  for (let attempt = 0; attempt < 2; attempt++) {
+    // Pull the active key through the same rotation pool as the rest of the AI layer
+    const key = process.env[`GEMINI_API_KEY${attempt === 0 ? '' : '_' + (attempt + 1)}`]
+      || process.env.GEMINI_API_KEY;
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${EMBED_MODEL}:embedContent?key=${key}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: `models/${EMBED_MODEL}`,
+          content: { parts: [{ text: text.slice(0, 8000) }] },
+          outputDimensionality: 768,
+        }),
+      }
+    );
+    if (res.ok) return (await res.json()).embedding.values;
+    const body = await res.text();
+    if ((res.status === 429 || res.status === 503) && attempt === 0) {
+      keyManager.rotate();
+      await new Promise(r => setTimeout(r, 500));
+      continue;
     }
-  );
-  if (!res.ok) throw new Error(`embedding failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
-  const data = await res.json();
-  return data.embedding.values;
+    throw new Error(`embedding failed: ${res.status} ${body.slice(0, 200)}`);
+  }
 }
 
 // Fire-and-forget from the upload pipeline — never blocks or fails an upload

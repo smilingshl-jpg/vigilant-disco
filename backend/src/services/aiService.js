@@ -1,5 +1,6 @@
 const { genAI, keyManager } = require('../config/gemini');
 const { createWorker } = require('tesseract.js');
+const crypto = require('crypto');
 
 // ── Model selection (can be changed at runtime via /ai/set-model) ─────────────
 const AVAILABLE_MODELS = [
@@ -39,6 +40,20 @@ class TTLCache {
 const explainCache = new TTLCache(24 * 60 * 60 * 1000);    // 24h — concepts don't change
 const studyPlanCache = new TTLCache(10 * 60 * 1000);       // 10min — perf data changes slowly
 const learningPathCache = new TTLCache(10 * 60 * 1000);    // 10min — same cadence as plans
+
+// In-flight dedup: same cache key → share the pending promise
+const _inflight = new Map();
+async function deduped(key, fn) {
+  if (_inflight.has(key)) return _inflight.get(key);
+  const p = Promise.resolve().then(fn).finally(() => _inflight.delete(key));
+  _inflight.set(key, p);
+  return p;
+}
+
+// Collision-resistant cache keys (R3)
+function mkCacheKey(...parts) {
+  return crypto.createHash('sha1').update(parts.join(':::')).digest('hex').slice(0, 20);
+}
 
 // ── Per-role model assignments (V2 #3 — runtime-configurable) ─────────────────
 // ponytail: in-memory — resets to these defaults on restart. DB persistence
@@ -350,11 +365,11 @@ Field rules:
 async function explainConcept(concept, context = '', sources = null) {
   // sources (V3 #2): note chunks from vector search — locks the answer to them
   const grounded = Array.isArray(sources) && sources.length > 0;
-  const cacheKey = `${grounded ? 'g:' : ''}${concept}::${(grounded ? sources[0] : context).slice(0, 50)}`;
-  const cached = explainCache.get(cacheKey);
+  const ck = mkCacheKey(grounded ? 'g' : '', concept, grounded ? sources[0] : context.slice(0, 200));
+  const cached = explainCache.get(ck);
   if (cached) return cached;
 
-  const result = await withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
+  const result = await deduped(ck, () => withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
     const m = textModel(
       `You are a helpful tutor. Explain concepts simply and clearly.
 
@@ -378,15 +393,21 @@ Rules:
         : `Explain "${concept}".${context ? ` Context: ${context.slice(0, 500)}` : ''}`
     );
     return result.response.text();
-  });
+  }));
 
-  explainCache.set(cacheKey, result);
+  explainCache.set(ck, result);
   return result;
 }
 
 // ── AI TUTOR CHAT ─────────────────────────────────────────────────────────────
 // studentContext (V2 #4): live skill-profile summary injected at runtime
+const CHAT_HISTORY_WINDOW = 40; // last 20 exchanges; keeps token cost O(1)
 async function chat(messages, studentContext = '') {
+  // Cap history: keep first 2 messages (context-setting) + last 38
+  const cappedMessages = messages.length > CHAT_HISTORY_WINDOW
+    ? [...messages.slice(0, 2), ...messages.slice(-(CHAT_HISTORY_WINDOW - 2))]
+    : messages;
+
   return withModelFallback(ROLE_MODELS.chat, (modelId) => async () => {
     const m = genAI.getGenerativeModel({
       model: modelId,
@@ -402,12 +423,12 @@ Student context (use it to tailor guidance, never recite it back):
 ${studentContext}` : ''}`,
       generationConfig: { temperature: 0.6 },
     }, REQUEST_OPTS);
-    const history = messages.slice(0, -1).map((msg) => ({
+    const history = cappedMessages.slice(0, -1).map((msg) => ({
       role: msg.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: msg.content }],
     }));
     const chatSession = m.startChat({ history });
-    const lastMessage = messages[messages.length - 1].content;
+    const lastMessage = cappedMessages[cappedMessages.length - 1].content;
     const result = await chatSession.sendMessage(lastMessage);
     return result.response.text();
   });
@@ -483,7 +504,11 @@ Prioritization rules:
 
 // ── WORKED EXAMPLE GENERATION ──────────────────────────────────────────────────
 async function workedExample(concept, difficulty, tacType) {
-  return withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
+  const ck = mkCacheKey('we', concept, String(difficulty), tacType);
+  const cached = explainCache.get(ck);
+  if (cached) return cached;
+
+  const result = await deduped(ck, () => withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
     const difficultyDesc = ['', 'very easy', 'easy', 'medium', 'hard', 'very hard'][difficulty] || 'medium';
     const m = jsonModel(
       `You are an expert tutor. Generate a worked example that is distinct from test problems.
@@ -504,16 +529,19 @@ Rules:
 The example should teach the core technique in a clear, step-by-step way that a student can learn from.`
     );
     return parseJSON(result.response.text());
-  });
+  }));
+
+  explainCache.set(ck, result);
+  return result;
 }
 
 // ── STRUCTURED EXPLANATION ────────────────────────────────────────────────────
 async function explainStructured(concept, context = '') {
-  const cacheKey = `struct_${concept}::${context.slice(0, 50)}`;
-  const cached = explainCache.get(cacheKey);
+  const ck = mkCacheKey('struct', concept, context.slice(0, 200));
+  const cached = explainCache.get(ck);
   if (cached) return cached;
 
-  const result = await withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
+  const result = await deduped(ck, () => withModelFallback(ROLE_MODELS.explanation, (model) => async () => {
     const m = jsonModel(
       `You are a clear, student-friendly tutor. Explain a concept in 5 structured sections.
 
@@ -535,9 +563,9 @@ Rules:
       `Explain "${concept}" in 5 sections.${context ? ` Context: ${context.slice(0, 500)}` : ''}`
     );
     return parseJSON(result.response.text());
-  });
+  }));
 
-  explainCache.set(cacheKey, result);
+  explainCache.set(ck, result);
   return result;
 }
 

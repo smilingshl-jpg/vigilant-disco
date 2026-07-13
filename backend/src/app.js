@@ -11,8 +11,20 @@ const ticketRoutes = require('./routes/ticketRoutes');
 const testRoutes = require('./routes/testRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const errorMiddleware = require('./middleware/errorMiddleware');
+const rateLimit = require('express-rate-limit');
 
 const app = express();
+
+// Global per-user AI cap — safety backstop across all AI + question endpoints (R2)
+const globalAiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  keyGenerator: (req) => req.user?.id || req.ip,
+  message: { error: 'AI request limit reached for this minute — please wait.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === 'GET', // GET calls never hit Gemini
+});
 
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }, // frontend served from a different origin
@@ -39,9 +51,9 @@ app.use((req, res, next) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/documents', documentRoutes);
-app.use('/api/questions', questionRoutes);
+app.use('/api/questions', globalAiLimiter, questionRoutes);
 app.use('/api/performance', performanceRoutes);
-app.use('/api/ai', aiRoutes);
+app.use('/api/ai', globalAiLimiter, aiRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/tests', testRoutes);
 app.use('/api/admin', adminRoutes);
