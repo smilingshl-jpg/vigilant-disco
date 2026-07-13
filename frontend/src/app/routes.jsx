@@ -40,7 +40,7 @@ export default function AppRoutes() {
         <Route path="/lessons" element={<PrivateRoute><Lessons /></PrivateRoute>} />
         <Route path="/saved" element={<PrivateRoute><SavedQuestions /></PrivateRoute>} />
         <Route path="/test" element={<PrivateRoute><TestMode /></PrivateRoute>} />
-        <Route path="/admin" element={<Admin />} />
+        <Route path="/admin" element={<PrivateRoute><Admin /></PrivateRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AnimatePresence>

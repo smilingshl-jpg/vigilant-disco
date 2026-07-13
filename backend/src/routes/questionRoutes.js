@@ -25,7 +25,16 @@ const diagnosticLimiter = rateLimit({
 
 router.use(auth);
 router.post('/generate', aiLimiter, generate);
-router.post('/submit', submit);  // Not rate-limited — fast local grading for MCQ, low cost
+// Written answers trigger a Gemini grading call — cap per user (S2)
+const submitLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  keyGenerator: (req) => req.user?.id || 'anonymous',
+  message: { error: 'Too many submissions — wait a moment.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+router.post('/submit', submitLimiter, submit);
 router.post('/diagnostic', diagnosticLimiter, diagnostic);
 router.get('/bookmarked', getBookmarked);
 router.get('/extracted', getExtracted);

@@ -20,7 +20,16 @@ router.post('/explain-structured', aiLimiter, explainStructured);
 router.post('/worked-example', aiLimiter, workedExample);
 router.get('/lessons', getLessons);
 router.post('/lessons/save', saveLesson);
-router.post('/chat', chat);  // Not rate-limited — real-time conversational
+// Each message is a Gemini call — generous but bounded (S3)
+const chatLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  keyGenerator: (req) => req.user?.id || 'anonymous',
+  message: { error: 'Slow down a little — try again in a few seconds.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+router.post('/chat', chatLimiter, chat);
 router.get('/chat/history', getChatHistory);
 router.delete('/chat/history', clearChatHistory);
 router.post('/study-plan', aiLimiter, studyPlan);

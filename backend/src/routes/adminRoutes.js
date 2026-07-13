@@ -1,13 +1,20 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const supabase = require('../config/supabase');
 
-// Protect all admin routes with ADMIN_TOKEN env var
+// Protect all admin routes with ADMIN_TOKEN env var.
+// Compared via digest hashes so length and content leak nothing (S4).
 function adminAuth(req, res, next) {
   const token =
     req.headers['x-admin-token'] ||
     (req.headers['authorization'] || '').replace('Bearer ', '');
-  if (!token || token !== process.env.ADMIN_TOKEN) {
+  if (!token || !process.env.ADMIN_TOKEN) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  const a = crypto.createHash('sha256').update(token).digest();
+  const b = crypto.createHash('sha256').update(process.env.ADMIN_TOKEN).digest();
+  if (!crypto.timingSafeEqual(a, b)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   next();
