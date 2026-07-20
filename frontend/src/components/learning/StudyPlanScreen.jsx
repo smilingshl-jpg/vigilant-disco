@@ -36,17 +36,18 @@ export default function StudyPlanScreen({ onStart, onResume }) {
   const PLAN_KEY = `lesson_plan_${userId}`;
   const [allConcepts, setAllConcepts]   = useState([]);
   const [docSubjectMap, setDocSubjectMap] = useState({});
-  const [docNameMap, setDocNameMap]     = useState({}); // document_id → file_name
+  const [docNameMap, setDocNameMap]     = useState({});
   const [subjects, setSubjects]         = useState([]);
   const [selectedSubject, setSelectedSubject] = useState(null);
   const [concepts, setConcepts]         = useState([]);
   const [plan, setPlan]                 = useState([]);
-  const [selected, setSelected]         = useState(new Set());
+  const [selected, setSelected]         = useState('');
   const [search, setSearch]             = useState('');
   const [loadingConcepts, setLoadingConcepts] = useState(true);
   const [loadingPlan, setLoadingPlan]   = useState(false);
   const [noDocs, setNoDocs]             = useState(false);
   const [savedSessions, setSavedSessions] = useState([]);
+  const [openGroups, setOpenGroups]     = useState(new Set());
 
   // Mixed bag state
   const [mixedBagMode, setMixedBagMode] = useState(false);
@@ -123,7 +124,10 @@ export default function StudyPlanScreen({ onStart, onResume }) {
 
         setAllConcepts(sorted);
         setConcepts(sorted);
-        if (sorted.length > 0) setSelected(new Set([sorted[0].name]));
+        if (sorted.length > 0) {
+          setSelected(sorted[0].name);
+          setOpenGroups(new Set([sorted[0].document_id || '__none__']));
+        }
         setLoadingConcepts(false);
 
         setLoadingPlan(true);
@@ -137,7 +141,7 @@ export default function StudyPlanScreen({ onStart, onResume }) {
   useEffect(() => {
     if (!selectedSubject) {
       setConcepts(allConcepts);
-      if (allConcepts.length > 0) setSelected(new Set([allConcepts[0].name]));
+      if (allConcepts.length > 0) setSelected(allConcepts[0].name);
       return;
     }
     const filtered = allConcepts.filter((c) => {
@@ -146,7 +150,10 @@ export default function StudyPlanScreen({ onStart, onResume }) {
     });
     setConcepts(filtered.length > 0 ? filtered : allConcepts);
     const first = filtered[0] || allConcepts[0];
-    if (first) setSelected(new Set([first.name]));
+    if (first) {
+      setSelected(first.name);
+      setOpenGroups(new Set([first.document_id || '__none__']));
+    }
 
     const pool = filtered.length > 0 ? filtered : allConcepts;
     setLoadingPlan(true);
@@ -170,15 +177,6 @@ export default function StudyPlanScreen({ onStart, onResume }) {
       .finally(() => setPreviewLoading(false));
   }, [previewDocId]);
 
-  function toggleConcept(name) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) { if (next.size > 1) next.delete(name); }
-      else next.add(name);
-      return next;
-    });
-  }
-
   const filteredConcepts = search.trim()
     ? concepts.filter((c) => c.name.toLowerCase().includes(search.toLowerCase()))
     : concepts;
@@ -199,27 +197,23 @@ export default function StudyPlanScreen({ onStart, onResume }) {
   });
   const groupList = Object.values(docGroups);
 
-  const firstSelected = [...selected][0];
-  const planEntry = plan.find((p) => p.concept === firstSelected);
+  const planEntry = plan.find((p) => p.concept === selected);
 
   function handleStart() {
     if (mixedBagMode) {
       const pool = concepts.map((c) => c.name);
-      const tac = 'M';
       const diff = Math.max(1, Math.min(5, planEntry?.suggestedDifficulty || 2));
-      onStart(pool, tac, diff);
+      onStart(pool, 'M', diff);
       return;
     }
 
-    const conceptList = search.trim() && ![...selected].includes(search.trim())
-      ? [search.trim(), ...[...selected]]
-      : [...selected];
-    if (conceptList.length === 0) return;
+    const concept = search.trim() && search.trim() !== selected ? search.trim() : selected;
+    if (!concept) return;
 
     const tac = planEntry?.suggestedTac || 'K';
-    const rawDiff = planEntry?.suggestedDifficulty || concepts.find((c) => c.name === firstSelected)?.difficulty_level || 2;
+    const rawDiff = planEntry?.suggestedDifficulty || concepts.find((c) => c.name === concept)?.difficulty_level || 2;
     const diff = Math.max(1, Math.min(5, Math.round(rawDiff)));
-    onStart(conceptList, tac, diff);
+    onStart([concept], tac, diff);
   }
 
   if (loadingConcepts) {
@@ -327,11 +321,6 @@ export default function StudyPlanScreen({ onStart, onResume }) {
                 </button>
               ))}
             </div>
-            {selectedSubject && (
-              <p className="text-[10px] text-text-muted/40 mt-1.5">
-                Showing concepts from <span className="text-primary/60">{selectedSubject}</span> documents
-              </p>
-            )}
           </div>
         )}
 
@@ -340,7 +329,7 @@ export default function StudyPlanScreen({ onStart, onResume }) {
           <div>
             <p className="sidebar-label mb-0.5">Personalized</p>
             <h2 className="font-display text-2xl text-text-main italic">Your Study Plan</h2>
-            <p className="text-text-muted text-sm font-body mt-1">Weakest areas first. Click to select multiple.</p>
+            <p className="text-text-muted text-sm font-body mt-1">Weakest areas first. Click a topic to select it.</p>
           </div>
           {customPlan && (
             <button className="text-[10px] text-primary/60 hover:text-primary transition-colors flex items-center gap-1" onClick={() => navigate('/')}>
@@ -395,24 +384,41 @@ export default function StudyPlanScreen({ onStart, onResume }) {
         {/* ── Concept list grouped by document ───────────────────── */}
         {!mixedBagMode && (
           <>
-            <div className="space-y-4 mb-4">
+            <div
+              key={loadingPlan ? 'loading' : 'loaded'}
+              className="space-y-4 mb-4"
+              style={!loadingPlan ? { animation: 'fade-in 0.35s ease-out both' } : undefined}
+            >
               {loadingPlan
-                ? [1,2,3].map((i) => <div key={i} className="skeleton h-14 rounded-xl" />)
+                ? [0,1,2].map((i) => (
+                    <div key={i} className="skeleton h-14 rounded-xl" style={{ animationDelay: `${i * 150}ms` }} />
+                  ))
                 : groupList.map((group) => (
                   <div key={group.docId}>
-                    {/* Document section header */}
-                    <div className="flex items-center gap-2 px-1 py-1.5 mb-1.5">
+                    {/* Document section header — click to expand/collapse */}
+                    <button
+                      className="w-full flex items-center gap-2 px-1 py-1.5 mb-1 rounded hover:bg-white/5 transition-colors"
+                      onClick={() => setOpenGroups((prev) => {
+                        const next = new Set(prev);
+                        next.has(group.docId) ? next.delete(group.docId) : next.add(group.docId);
+                        return next;
+                      })}
+                    >
+                      <span className="material-symbols-outlined text-text-muted/40 flex-shrink-0 transition-transform" style={{ fontSize: 14, transform: openGroups.has(group.docId) ? 'rotate(90deg)' : 'rotate(0deg)' }}>
+                        chevron_right
+                      </span>
                       <span className="material-symbols-outlined text-text-muted/40 flex-shrink-0" style={{ fontSize: 14, fontVariationSettings: "'FILL' 1" }}>
                         {group.docId !== '__none__' ? 'description' : 'lightbulb'}
                       </span>
-                      <span className="text-[11px] text-text-muted/60 font-medium truncate flex-1 min-w-0">
+                      <span className="text-[11px] text-text-muted/60 font-medium truncate flex-1 min-w-0 text-left">
                         {group.docName}
                         {group.subject && <span className="text-text-muted/30 ml-1">· {group.subject}</span>}
                       </span>
                       <span className="text-[10px] text-text-muted/30 flex-shrink-0">{group.concepts.length}</span>
                       {group.docId !== '__none__' && (
-                        <button
-                          onClick={() => setPreviewDocId(previewDocId === group.docId ? null : group.docId)}
+                        <span
+                          role="button"
+                          onClick={(e) => { e.stopPropagation(); setPreviewDocId(previewDocId === group.docId ? null : group.docId); }}
                           className="flex-shrink-0 p-0.5 rounded transition-colors hover:text-primary"
                           title="Preview document"
                           style={{ color: previewDocId === group.docId ? 'var(--primary)' : 'rgba(107,122,153,0.4)' }}
@@ -420,20 +426,21 @@ export default function StudyPlanScreen({ onStart, onResume }) {
                           <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
                             {previewDocId === group.docId ? 'visibility_off' : 'visibility'}
                           </span>
-                        </button>
+                        </span>
                       )}
-                    </div>
+                    </button>
 
-                    {/* Concepts under this document */}
+                    {/* Concepts under this document — only when open */}
+                    {openGroups.has(group.docId) && (
                     <div className="space-y-1.5 pl-2">
                       {group.concepts.map((c) => {
                         const entry = plan.find((p) => p.concept === c.name);
                         const color = scoreColor(c.avg_score);
-                        const isSelected = selected.has(c.name);
+                        const isSelected = selected === c.name;
                         return (
                           <button
                             key={c.name}
-                            onClick={() => toggleConcept(c.name)}
+                            onClick={() => setSelected(c.name)}
                             className="w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all"
                             style={{
                               background: isSelected ? 'rgba(99,102,241,0.10)' : 'var(--surface-hi)',
@@ -465,24 +472,10 @@ export default function StudyPlanScreen({ onStart, onResume }) {
                         );
                       })}
                     </div>
+                    )}
                   </div>
                 ))}
             </div>
-
-            {/* Selected chips */}
-            {selected.size > 1 && (
-              <div className="flex flex-wrap gap-1.5 mb-3">
-                {[...selected].map((name) => (
-                  <span key={name} className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full"
-                    style={{ background: 'rgba(99,102,241,0.15)', color: '#c0c1ff', border: '1px solid rgba(99,102,241,0.2)' }}>
-                    {name}
-                    <button onClick={() => toggleConcept(name)} className="hover:text-white transition-colors ml-0.5">
-                      <span className="material-symbols-outlined" style={{ fontSize: 11 }}>close</span>
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
 
             {/* Search / custom */}
             <div className="mb-5">
@@ -491,18 +484,16 @@ export default function StudyPlanScreen({ onStart, onResume }) {
                 value={search} onChange={(e) => {
                   setSearch(e.target.value);
                   const match = concepts.find((c) => c.name.toLowerCase() === e.target.value.toLowerCase());
-                  if (match) setSelected(new Set([match.name]));
+                  if (match) setSelected(match.name);
                 }} />
             </div>
 
             {/* Suggestion card */}
-            {(selected.size > 0 || search.trim()) && (
+            {(selected || search.trim()) && (
               <div className="mb-5 px-4 py-3 rounded-xl" style={{ background: 'rgba(99,102,241,0.07)', border: '1px solid rgba(99,102,241,0.15)' }}>
-                {selected.size > 1 ? (
-                  <p className="text-xs text-text-muted/70">{selected.size} topics selected — questions will rotate between them, weighted by weakness.</p>
-                ) : planEntry ? (
+                {planEntry ? (
                   <>
-                    <p className="text-xs font-bold text-primary/80 mb-1">{firstSelected}</p>
+                    <p className="text-xs font-bold text-primary/80 mb-1">{selected}</p>
                     <div className="flex gap-4 text-[11px] text-text-muted">
                       <span>Suggested: <span className="text-text-main font-medium">{{ K:'Knowledge', T:'Thinking', A:'Application', C:'Communication' }[planEntry.suggestedTac] || planEntry.suggestedTac}</span></span>
                       <span>Difficulty: <span className="text-text-main font-medium">{planEntry.suggestedDifficulty}/5</span></span>
@@ -521,14 +512,10 @@ export default function StudyPlanScreen({ onStart, onResume }) {
         <button
           className="btn-primary w-full flex items-center justify-center gap-2"
           onClick={handleStart}
-          disabled={!mixedBagMode && selected.size === 0 && !search.trim()}
+          disabled={!mixedBagMode && !selected && !search.trim()}
         >
           <span className="material-symbols-outlined text-base">{mixedBagMode ? 'shuffle' : 'play_arrow'}</span>
-          {mixedBagMode
-            ? 'Start Mixed Bag'
-            : selected.size > 1
-            ? `Start Session (${selected.size} topics)`
-            : 'Start Session'}
+          {mixedBagMode ? 'Start Mixed Bag' : 'Start Session'}
         </button>
       </div>
 
@@ -544,7 +531,6 @@ export default function StudyPlanScreen({ onStart, onResume }) {
             maxHeight: '80vh',
           }}
         >
-          {/* Panel header */}
           <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: 'var(--card-border)' }}>
             <span className="material-symbols-outlined text-primary/60" style={{ fontSize: 16 }}>description</span>
             <span className="text-sm font-medium text-text-main truncate flex-1 min-w-0">
@@ -557,8 +543,6 @@ export default function StudyPlanScreen({ onStart, onResume }) {
               <span className="material-symbols-outlined" style={{ fontSize: 16 }}>close</span>
             </button>
           </div>
-
-          {/* Panel content */}
           <div className="flex-1 overflow-y-auto p-4">
             {previewLoading ? (
               <div className="space-y-2">

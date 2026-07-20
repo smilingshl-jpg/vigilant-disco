@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import LatexText from '../ui/LatexText';
+import { TAC_LABELS as TAC_LABELS_BASE } from '../../constants/tac';
 
-const TAC_LABELS = { K: 'Knowledge', A: 'Application', T: 'Thinking', C: 'Communication', M: 'Mixed' };
+const TAC_LABELS = { ...TAC_LABELS_BASE, M: 'Mixed' };
 const TAC_ICONS  = { K: 'book_2', A: 'build', T: 'psychology', C: 'chat_bubble', M: 'shuffle' };
 const TAC_COLORS = {
   K: { text: '#93c5fd', bg: 'rgba(96,165,250,0.18)',  border: 'rgba(96,165,250,0.38)'  },

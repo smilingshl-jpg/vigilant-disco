@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { toast } from 'sonner';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '../components/ui/alert-dialog';
 
 const BASE = (import.meta.env.VITE_API_URL ?? '') + '/api/admin';
 
@@ -9,6 +14,7 @@ export default function Admin() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [rejectTarget, setRejectTarget] = useState(null);
 
   const headers = { 'x-admin-token': token };
 
@@ -36,18 +42,22 @@ export default function Admin() {
     try {
       await axios.post(`${BASE}/users/${userId}/approve`, {}, { headers });
       setUsers((u) => u.map((x) => x.id === userId ? { ...x, approved: true } : x));
+      toast.success('User approved');
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to approve');
+      toast.error(err.response?.data?.error || 'Failed to approve');
     }
   }
 
-  async function reject(userId) {
-    if (!confirm('Delete this user permanently?')) return;
+  async function confirmReject() {
+    if (!rejectTarget) return;
+    const userId = rejectTarget;
+    setRejectTarget(null);
     try {
       await axios.delete(`${BASE}/users/${userId}`, { headers });
       setUsers((u) => u.filter((x) => x.id !== userId));
+      toast.success('User deleted');
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete');
+      toast.error(err.response?.data?.error || 'Failed to delete');
     }
   }
 
@@ -62,7 +72,7 @@ export default function Admin() {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div className="glass-card" style={{ maxWidth: 380, width: '100%', margin: 24 }}>
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-5" style={{ background: 'linear-gradient(135deg,#6366f1,#818cf8)' }}>
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-5" style={{ background: 'linear-gradient(135deg, var(--primary-dim), var(--primary))' }}>
             <span className="material-symbols-outlined text-white text-xl">admin_panel_settings</span>
           </div>
           <h1 className="font-display text-2xl font-bold text-text-main mb-1">Admin Access</h1>
@@ -133,7 +143,7 @@ export default function Admin() {
                       <span className="material-symbols-outlined text-sm">check_circle</span> Approve
                     </button>
                     <button
-                      onClick={() => reject(u.id)}
+                      onClick={() => setRejectTarget(u.id)}
                       className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-medium text-red-400"
                       style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)' }}
                     >
@@ -164,6 +174,23 @@ export default function Admin() {
           </div>
         </section>
       </div>
+
+      <AlertDialog open={!!rejectTarget} onOpenChange={(open) => !open && setRejectTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete user permanently?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. The user account and all associated data will be removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmReject} className="bg-red-600 hover:bg-red-700 text-white">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

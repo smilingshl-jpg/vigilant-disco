@@ -5,7 +5,7 @@ import PageTransition from '../components/layout/PageTransition';
 import LatexText from '../components/ui/LatexText';
 import { questionService } from '../services/questionService';
 
-const TAC_LABELS = { K: 'Knowledge', A: 'Application', T: 'Thinking', C: 'Communication' };
+import { TAC_LABELS } from '../constants/tac';
 
 // V2 #8 (bookmarks) + V2 #5/#6 (questions extracted from notes): browse, remove, practice
 export default function SavedQuestions() {
@@ -93,7 +93,7 @@ export default function SavedQuestions() {
               {(questions || []).map((q) => (
                 <div key={q.id} className="p-4 rounded-xl border" style={{ borderColor: 'var(--card-border)', background: 'var(--card-bg)' }}>
                   <div className="flex items-center gap-2 mb-2 text-xs font-body text-text-muted/60">
-                    <span className="font-semibold text-primary">{TAC_LABELS[q.tac_type] || q.tac_type}</span>
+                    <span className={`tac-badge tac-badge-${q.tac_type}`}>{TAC_LABELS[q.tac_type] || q.tac_type}</span>
                     <span>·</span>
                     <span>Level {q.difficulty}</span>
                     <span>·</span>

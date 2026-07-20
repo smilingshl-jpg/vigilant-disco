@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import DashboardLayout from '../layouts/DashboardLayout';
 import PageTransition from '../components/layout/PageTransition';
 import QuestionCard from '../components/learning/QuestionCard';
@@ -23,7 +24,6 @@ export default function TestMode() {
   const [difficulty, setDifficulty] = useState(3);
   const [timeLimit, setTimeLimit] = useState('');          // minutes, '' = none
   const [examMode, setExamMode] = useState(false);         // V3 #8 — full-screen exam conditions
-  const [error, setError] = useState(null);
 
   // Session state
   const [questions, setQuestions] = useState([]);
@@ -49,7 +49,6 @@ export default function TestMode() {
   const totalRequested = Object.values(counts).reduce((s, n) => s + (parseInt(n) || 0), 0);
 
   async function startTest() {
-    setError(null);
     setPhase('generating');
     try {
       const r = await testService.generate({
@@ -77,7 +76,7 @@ export default function TestMode() {
       }
       setPhase('session');
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to generate test');
+      toast.error(err.response?.data?.error || 'Failed to generate test');
       setPhase('builder');
     }
   }
@@ -158,7 +157,7 @@ export default function TestMode() {
 
   // Session UI shared between the normal layout and the exam full-screen overlay (V3 #8)
   const sessionUI = phase === 'session' && questions[index] && (
-    <>
+    <div className="animate-fade-in">
       <div className="flex items-center justify-between">
         <p className="text-text-muted text-sm font-body">
           {examMode && <span className="text-primary font-semibold mr-2">EXAM</span>}
@@ -184,7 +183,7 @@ export default function TestMode() {
         <AnswerInput onSubmit={answerCurrent} loading={grading} questionType={questions[index].question_type} />
       )}
       {grading && <p className="text-text-muted/60 text-xs font-body text-center">Recording answer…</p>}
-    </>
+    </div>
   );
 
   // Exam sessions take over the whole screen — no sidebars, no distractions
@@ -208,10 +207,6 @@ export default function TestMode() {
                   <h1 className="font-display text-4xl font-bold tracking-tight text-text-main mb-2">Test Builder</h1>
                   <p className="text-text-muted text-sm font-body">Build a custom test — pick exactly what you want to be tested on.</p>
                 </div>
-
-                {error && (
-                  <div className="px-4 py-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-300 text-sm font-body">{error}</div>
-                )}
 
                 {/* Concepts */}
                 <div className="panel p-6">
@@ -313,10 +308,38 @@ export default function TestMode() {
             )}
 
             {phase === 'generating' && (
-              <div className="text-center py-24">
-                <span className="material-symbols-outlined text-primary animate-spin" style={{ fontSize: 40 }}>progress_activity</span>
-                <p className="text-text-muted text-sm font-body mt-4">Building your test — one question at a time…</p>
-                <p className="text-text-muted/50 text-xs font-body mt-1">This can take up to a minute for larger tests.</p>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 px-1">
+                  <span className="material-symbols-outlined text-primary animate-spin" style={{ fontSize: 18 }}>
+                    progress_activity
+                  </span>
+                  <p className="text-text-muted text-xs font-body">Building your test — one question at a time…</p>
+                </div>
+                {Array.from({ length: Math.min(totalRequested, 5) }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="rounded-2xl p-5 space-y-4"
+                    style={{
+                      background: 'var(--surface)',
+                      border: '1px solid rgba(255,255,255,0.07)',
+                      opacity: 0,
+                      animation: 'fade-up 0.5s cubic-bezier(0.16,1,0.3,1) forwards',
+                      animationDelay: `${i * 80}ms`,
+                    }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="skeleton h-3 w-8 rounded-full" />
+                      <div className="skeleton h-3 w-20 rounded-full" />
+                    </div>
+                    <div className="skeleton h-4 w-full rounded-full" />
+                    <div className="skeleton h-4 w-4/5 rounded-full" />
+                    <div className="space-y-2 pt-1">
+                      {[1,2,3,4].map((j) => (
+                        <div key={j} className="skeleton h-10 w-full rounded-xl" />
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 

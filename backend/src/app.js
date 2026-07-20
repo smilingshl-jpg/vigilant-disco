@@ -12,6 +12,7 @@ const testRoutes = require('./routes/testRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const errorMiddleware = require('./middleware/errorMiddleware');
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
 
 const app = express();
 
@@ -19,7 +20,7 @@ const app = express();
 const globalAiLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 60,
-  keyGenerator: (req) => req.user?.id || req.ip,
+  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req),
   message: { error: 'AI request limit reached for this minute — please wait.' },
   standardHeaders: true,
   legacyHeaders: false,

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { authService } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -9,19 +10,17 @@ export default function Login() {
   const { theme, toggle } = useTheme();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
-  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError('');
     setLoading(true);
     try {
       const data = await authService.login(form.email, form.password);
       login(data);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.error || 'Login failed. Check your credentials.');
+      toast.error(err.response?.data?.error || 'Login failed. Check your credentials.');
     } finally {
       setLoading(false);
     }
@@ -32,7 +31,7 @@ export default function Login() {
 
       {/* TopBar */}
       <header
-        className="fixed top-0 w-full z-50 flex items-center justify-between px-8 h-16"
+        className="sticky top-0 w-full z-50 flex items-center justify-between px-8 h-16"
         style={{ background: 'var(--topbar-bg)', backdropFilter: 'blur(20px)', borderBottom: '1px solid var(--card-border)' }}
       >
         <span className="font-display font-bold text-xl text-text-main tracking-tight">Don's Den</span>
@@ -54,7 +53,7 @@ export default function Login() {
       </header>
 
       {/* Main — 2 columns */}
-      <main className="flex-1 flex pt-16">
+      <main className="flex-1 flex">
 
         {/* Left: login card */}
         <div className="w-full lg:w-1/2 flex items-center justify-center px-8 lg:px-16 py-12">
@@ -65,7 +64,7 @@ export default function Login() {
               {/* Icon */}
               <div
                 className="w-12 h-12 rounded-xl flex items-center justify-center mb-6"
-                style={{ background: 'linear-gradient(135deg, #6366f1, #818cf8)' }}
+                style={{ background: 'linear-gradient(135deg, var(--primary-dim), var(--primary))' }}
               >
                 <span className="material-symbols-outlined text-white text-2xl">auto_stories</span>
               </div>
@@ -112,13 +111,6 @@ export default function Login() {
                   />
                   Remember this device
                 </label>
-
-                {error && (
-                  <div className="flex items-center gap-2 text-red-400 text-xs bg-red-400/10 px-3 py-2.5 rounded-xl">
-                    <span className="material-symbols-outlined text-sm">error</span>
-                    {error}
-                  </div>
-                )}
 
                 <button
                   type="submit"

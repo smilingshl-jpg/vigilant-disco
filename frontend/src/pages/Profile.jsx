@@ -8,7 +8,7 @@ import { aiService } from '../services/aiService';
 import PerformanceChart from '../components/analytics/PerformanceChart';
 import SkillRadar from '../components/analytics/SkillRadar';
 
-const TAC_COLORS = { K: '#60a5fa', A: '#34d399', T: '#f472b6', C: '#fbbf24' };
+import { TAC_LABELS } from '../constants/tac';
 
 // Common zones first; full IANA list when the browser supports it
 const ROLE_LABELS = {
@@ -99,7 +99,7 @@ export default function Profile() {
             <div className="flex items-center gap-4">
               <div
                 className="w-12 h-12 rounded-2xl flex items-center justify-center text-lg font-semibold font-body"
-                style={{ background: 'linear-gradient(135deg,#6366f1,#818cf8)', color: '#fff' }}
+                style={{ background: 'linear-gradient(135deg, var(--primary-dim), var(--primary))', color: '#fff' }}
               >
                 {user?.name?.[0]?.toUpperCase() ?? 'U'}
               </div>
@@ -292,11 +292,8 @@ export default function Profile() {
                       <div className="flex items-center gap-2">
                         <span className="text-text-main text-sm font-body">{c.concept}</span>
                         {c.tac_type && (
-                          <span
-                            className="tac-badge"
-                            style={{ background: TAC_COLORS[c.tac_type] + '18', color: TAC_COLORS[c.tac_type] }}
-                          >
-                            {c.tac_type}
+                          <span className={`tac-badge tac-badge-${c.tac_type}`}>
+                            {TAC_LABELS[c.tac_type] || c.tac_type}
                           </span>
                         )}
                       </div>

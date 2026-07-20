@@ -1,22 +1,21 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { authService } from '../services/authService';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError('');
     setLoading(true);
     try {
       await authService.forgotPassword(email);
       setSent(true);
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong. Try again.');
+      toast.error(err.response?.data?.error || 'Something went wrong. Try again.');
     } finally {
       setLoading(false);
     }
@@ -28,7 +27,7 @@ export default function ForgotPassword() {
         <div className="glass-card">
           <div
             className="w-12 h-12 rounded-xl flex items-center justify-center mb-6"
-            style={{ background: 'linear-gradient(135deg, #6366f1, #818cf8)' }}
+            style={{ background: 'linear-gradient(135deg, var(--primary-dim), var(--primary))' }}
           >
             <span className="material-symbols-outlined text-white text-2xl">lock_reset</span>
           </div>
@@ -61,13 +60,6 @@ export default function ForgotPassword() {
                     required
                   />
                 </div>
-
-                {error && (
-                  <div className="flex items-center gap-2 text-red-400 text-xs bg-red-400/10 px-3 py-2.5 rounded-xl">
-                    <span className="material-symbols-outlined text-sm">error</span>
-                    {error}
-                  </div>
-                )}
 
                 <button type="submit" className="btn-primary h-12 flex items-center justify-center gap-2 w-full" disabled={loading}>
                   {loading ? (

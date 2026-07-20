@@ -11,7 +11,7 @@ export default function DashboardLayout({ left, center, right, showSearch = fals
         {/* Left sidebar — 240px, visible on lg+ */}
         {left && (
           <aside
-            className="hidden lg:flex flex-col w-60 shrink-0 overflow-y-auto relative"
+            className="hidden lg:flex flex-col w-72 shrink-0 overflow-y-auto relative"
             style={{
               background: 'var(--surface)',
               backgroundImage: 'linear-gradient(180deg, var(--surface) 0%, var(--surface-lo) 100%)',

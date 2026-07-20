@@ -44,8 +44,8 @@ export default function WorkedExample({ example, loading, onDismiss }) {
               className="flex gap-3"
               style={{
                 opacity: 0,
-                animation: 'fade-up 0.2s cubic-bezier(0.16,1,0.3,1) forwards',
-                animationDelay: `${i * 60}ms`,
+                animation: 'fade-up 0.4s cubic-bezier(0.16,1,0.3,1) forwards',
+                animationDelay: `${i * 100}ms`,
               }}
             >
               <div className="step-num mt-0.5 flex-shrink-0 bg-primary/20">{i + 1}</div>

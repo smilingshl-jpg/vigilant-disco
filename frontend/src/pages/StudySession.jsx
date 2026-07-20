@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { toast } from 'sonner';
+import { TAC_COLORS } from '../constants/tac';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
@@ -15,23 +17,7 @@ import WorkedExample from '../components/learning/WorkedExample';
 import ConfidenceSelector from '../components/learning/ConfidenceSelector';
 import MathTools from '../components/tools/MathTools';
 import GraphingCalculator from '../components/tools/GraphingCalculator';
-import Modal from '../components/ui/Modal';
-
-// ── Inline error card (only used twice in this file) ─────────────────────────
-function ErrorCard({ title, message, actionLabel, onAction }) {
-  return (
-    <div className="rounded-2xl p-5" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
-      <div className="flex items-start gap-3">
-        <span className="material-symbols-outlined text-red-400 text-xl flex-shrink-0">error</span>
-        <div className="flex-1">
-          <div className="text-sm font-semibold text-red-400 mb-1">{title}</div>
-          <div className="text-xs text-text-muted/70">{message}</div>
-        </div>
-      </div>
-      <button className="mt-3 btn-outline text-xs py-1.5 px-4" onClick={onAction}>{actionLabel}</button>
-    </div>
-  );
-}
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 
 // ── Weighted random pick ──────────────────────────────────────────────────────
 function weightedPick(pool) {
@@ -47,7 +33,7 @@ function weightedPick(pool) {
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SESSION_TARGET = 8;
-const TAC_BAR_COLORS = { K: '#60a5fa', T: '#f472b6', A: '#34d399', C: '#fbbf24' };
+const TAC_BAR_COLORS = TAC_COLORS;
 
 // ── Session persistence (keyed by user ID to prevent cross-account bleed) ────
 function sessionKey(userId) { return `study_sessions_${userId}`; }
@@ -81,8 +67,6 @@ export default function StudySession() {
   const [viewIndex, setViewIndex]             = useState(null);    // null = live view, 0..N-1 = history
   const [explanation, setExplanation]         = useState('');
   const [showExplainModal, setShowExplainModal] = useState(false);
-  const [genError, setGenError]               = useState(null);
-  const [gradeError, setGradeError]           = useState(null);
 
   // Worked example
   const [showExample, setShowExample]         = useState(false);
@@ -269,7 +253,6 @@ export default function StudySession() {
         q = result.question;
       }
       setQuestion(q);
-      setGenError(null);
       if (adaptiveMode && q) {
         // Reflect the engine's choice in the sidebar controls
         if (q.difficulty) applyAdaptiveDifficulty(q.difficulty);
@@ -282,7 +265,8 @@ export default function StudySession() {
       }
     } catch (err) {
       console.error(err);
-      setGenError(err.response?.data?.error || err.message || 'Failed to generate question');
+      const msg = err.response?.data?.error || err.message || 'Failed to generate question';
+      toast.error(msg, { action: { label: 'Try again', onClick: () => generateQuestion() } });
     } finally {
       setLoadingQ(false);
     }
@@ -366,7 +350,6 @@ export default function StudySession() {
 
   async function gradeAnswer(answer) {
     setLoadingGrade(true);
-    setGradeError(null);
     const timeTaken = Math.round((Date.now() - startTime.current) / 1000);
     try {
       const result = await questionService.submit(question.id, answer, timeTaken, question.concept_name, confidence, hintsUsed);
@@ -380,7 +363,7 @@ export default function StudySession() {
       setHistory((prev) => [...prev, { question, feedback: result, selectedOption: answer }]);
     } catch (err) {
       console.error(err);
-      setGradeError(err.response?.data?.error || err.message || 'Failed to grade answer');
+      toast.error(err.response?.data?.error || err.message || 'Failed to grade answer');
     }
     finally { setLoadingGrade(false); }
   }
@@ -396,14 +379,10 @@ export default function StudySession() {
     }
   }
 
-  function handleSelectOption(letter) {
-    if (selectedOption || !question) return;
-    setSelectedOption(letter);
-    gradeAnswer(letter);
-  }
-
-  function handleSubmit(answer) {
-    if (!question || !answer.trim()) return;
+  function handleAnswer(answer) {
+    if (!question || selectedOption) return;
+    if (typeof answer === 'string' && !answer.trim()) return;
+    if (/^[A-D]$/i.test(answer)) setSelectedOption(answer);
     gradeAnswer(answer);
   }
 
@@ -509,17 +488,6 @@ export default function StudySession() {
         onNavigate={guardedNavigate}
         left={
           <LeftSidebar
-            mode="session"
-            tacType={selectedTac}
-            onTacChange={(v) => { setSelectedTac(v); setAdaptiveMode(false); prefetchQueue.current = []; }}
-            questionType={questionType}
-            onQuestionTypeChange={(v) => { setQuestionType(v); prefetchQueue.current = []; }}
-            difficulty={difficulty}
-            onDifficultyChange={handleDifficultyChange}
-            isAdaptive={isAdaptive}
-            adaptiveMode={adaptiveMode}
-            onAdaptiveModeChange={handleAdaptiveModeChange}
-            onResetDifficulty={handleResetDifficulty}
             onNavigate={guardedNavigate}
             onGenerateQuiz={() => { setShowPlan(true); setQuestion(null); setFeedback(null); setSessionLog([]); sessionStarted.current = false; setIsMixed(false); setIsAdaptive(false); setAdaptiveMode(false); }}
           />
@@ -608,10 +576,6 @@ export default function StudySession() {
               </div>
             )}
 
-            {genError && !loadingQ && !question && !showPlan && (
-              <ErrorCard title="Failed to generate question" message={genError} actionLabel="Try again" onAction={() => generateQuestion()} />
-            )}
-
             {displayQuestion && !loadingQ && (
               <>
                 <AnimatePresence>
@@ -644,13 +608,13 @@ export default function StudySession() {
                     key={displayQuestion.id}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.35, ease: [0.16,1,0.3,1] }}
+                    exit={{ opacity: 0, y: -10, transition: { duration: 0.2 } }}
+                    transition={{ duration: 0.45, ease: [0.16,1,0.3,1] }}
                   >
                     <QuestionCard
                       question={displayQuestion}
                       questionNumber={isViewingHistory ? viewIndex + 1 : sessionLog.length + 1}
-                      onSelectOption={handleSelectOption}
+                      onSelectOption={handleAnswer}
                       selectedOption={displayOption}
                       disabled={isViewingHistory}
                       onToggleBookmark={isViewingHistory ? undefined : handleToggleBookmark}
@@ -695,10 +659,7 @@ export default function StudySession() {
                       />
                     )}
 
-                    {gradeError && (
-                      <ErrorCard title="Failed to grade answer" message={gradeError} actionLabel="Dismiss" onAction={() => setGradeError(null)} />
-                    )}
-                    <AnswerInput onSubmit={handleSubmit} loading={loadingGrade} questionType={displayQuestion.question_type} onSkip={handleSkip} />
+                    <AnswerInput onSubmit={handleAnswer} loading={loadingGrade} questionType={displayQuestion.question_type} onSkip={handleSkip} />
                   </>
                 )}
 
@@ -709,7 +670,7 @@ export default function StudySession() {
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.28, ease: [0.16,1,0.3,1] }}
+                      transition={{ duration: 0.38, ease: [0.16,1,0.3,1] }}
                     >
                       <FeedbackPanel
                         feedback={displayFeedback}
@@ -739,16 +700,18 @@ export default function StudySession() {
       {showGrapher && <GraphingCalculator onClose={() => setShowGrapher(false)} initialExpression={question?.graph_expression} />}
 
       {/* ── Leave modal ─────────────────────────────────────────── */}
-      {showLeaveModal && (
-        <Modal>
-          <div className="flex items-center gap-3 mb-4">
-            <span className="material-symbols-outlined text-2xl text-amber-400">warning</span>
-            <h2 className="text-base font-bold text-text-main">Active Session</h2>
-          </div>
-          <p className="text-sm text-text-muted mb-6">
+      <Dialog open={showLeaveModal} onOpenChange={(open) => { if (!open) { setShowLeaveModal(false); pendingNav.current = null; } }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-xl text-amber-400">warning</span>
+              Active Session
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-text-muted">
             You have <strong className="text-text-main">{sessionLog.length} question{sessionLog.length !== 1 ? 's' : ''}</strong> answered in this session. Save it so you can resume later?
           </p>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 mt-2">
             <button className="btn-primary py-2.5 text-sm flex items-center justify-center gap-2" onClick={() => handleLeave(false)}>
               <span className="material-symbols-outlined text-base">save</span>
               Save & Leave
@@ -758,16 +721,18 @@ export default function StudySession() {
               Cancel — stay in session
             </button>
           </div>
-        </Modal>
-      )}
+        </DialogContent>
+      </Dialog>
 
       {/* ── Session-end modal ───────────────────────────────────── */}
-      {showSessionEnd && (
-        <Modal>
-            <div className="flex items-center gap-3 mb-6">
-              <span className="material-symbols-outlined text-2xl text-primary">check_circle</span>
-              <h2 className="text-lg font-bold text-text-main">Session Summary</h2>
-            </div>
+      <Dialog open={showSessionEnd} onOpenChange={setShowSessionEnd}>
+        <DialogContent className="max-w-md">
+            <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg">
+              <span className="material-symbols-outlined text-xl text-primary">check_circle</span>
+              Session Summary
+            </DialogTitle>
+          </DialogHeader>
 
             {/* Stats row */}
             <div className="space-y-3 mb-6">
@@ -830,8 +795,8 @@ export default function StudySession() {
                 Continue Session
               </button>
             </div>
-        </Modal>
-      )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

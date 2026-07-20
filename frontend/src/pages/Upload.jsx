@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import DashboardLayout from '../layouts/DashboardLayout';
 import PageTransition from '../components/layout/PageTransition';
 import { useNavigate } from 'react-router-dom';
@@ -16,7 +17,6 @@ export default function Upload() {
   const [docs, setDocs]   = useState([]);
   const [queue, setQueue] = useState([]);
   const [drag, setDrag]   = useState(false);
-  const [error, setError] = useState('');
   const [foundQs, setFoundQs] = useState(0); // V2 #5 — extracted-question count from this batch
   const fileRef = useRef();
   const navigate = useNavigate();
@@ -30,7 +30,6 @@ export default function Upload() {
   async function handleFiles(files) {
     const fileList = Array.from(files);
     if (!fileList.length) return;
-    setError('');
     const initial = fileList.map((f) => ({ name: f.name, status: 'pending' }));
     setQueue(initial);
 
@@ -44,7 +43,7 @@ export default function Upload() {
         setQueue((prev) => prev.map((q, idx) => idx === i ? { ...q, status: 'done' } : q));
       } catch (err) {
         setQueue((prev) => prev.map((q, idx) => idx === i ? { ...q, status: 'error' } : q));
-        setError(err.response?.data?.error || `Failed: ${fileList[i].name}`);
+        toast.error(err.response?.data?.error || `Failed: ${fileList[i].name}`);
       }
       if (i < fileList.length - 1) await new Promise((r) => setTimeout(r, 1500));
     }
@@ -167,14 +166,6 @@ export default function Upload() {
                 </>
               )}
             </div>
-
-            {/* Error */}
-            {error && (
-              <div className="flex items-center gap-2 text-red-400 text-sm font-body bg-red-400/8 px-4 py-3 rounded-xl animate-fade-up">
-                <span className="material-symbols-outlined text-base leading-none">error</span>
-                {error}
-              </div>
-            )}
 
             {/* Document list */}
             {docs.length > 0 && (

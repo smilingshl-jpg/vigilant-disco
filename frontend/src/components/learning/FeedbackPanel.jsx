@@ -136,8 +136,8 @@ export default function FeedbackPanel({
                 className="flex gap-3"
                 style={{
                   opacity: 0,
-                  animation: 'fade-up 0.2s cubic-bezier(0.16,1,0.3,1) forwards',
-                  animationDelay: `${i * 55}ms`,
+                  animation: 'fade-up 0.4s cubic-bezier(0.16,1,0.3,1) forwards',
+                  animationDelay: `${i * 100}ms`,
                 }}
               >
                 <div className="step-num mt-0.5 flex-shrink-0" style={{ background: 'rgba(99,102,241,0.18)' }}>{i + 1}</div>

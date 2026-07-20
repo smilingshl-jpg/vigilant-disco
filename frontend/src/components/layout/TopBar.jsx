@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import ModelSelector from '../ui/ModelSelector';
+import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip';
 
 const NAV_LINKS = [
   { to: '/',       label: 'Dashboard'     },
@@ -84,45 +85,63 @@ export default function TopBar({ showSearch = false, onNavigate }) {
       {user && (
         <div className="flex items-center gap-2 ml-auto">
           {/* Theme toggle */}
-          <button
-            onClick={toggle}
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-main hover:bg-white/5 cursor-pointer"
-            style={{ transition: 'all 160ms cubic-bezier(0.16,1,0.3,1)' }}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            <span className="material-symbols-outlined text-base">
-              {theme === 'dark' ? 'light_mode' : 'dark_mode'}
-            </span>
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={toggle}
+                className="w-9 h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-main hover:bg-white/5 cursor-pointer"
+                style={{ transition: 'all 160ms cubic-bezier(0.16,1,0.3,1)' }}
+              >
+                <span className="material-symbols-outlined text-base">
+                  {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+                </span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</TooltipContent>
+          </Tooltip>
 
           {/* Bell */}
-          <button className="w-9 h-9 rounded-lg flex items-center justify-center text-text-muted/60 hover:text-text-main hover:bg-white/5 cursor-pointer" style={{ transition: 'all 160ms cubic-bezier(0.16,1,0.3,1)' }}>
-            <span className="material-symbols-outlined text-lg">notifications</span>
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button className="w-9 h-9 rounded-lg flex items-center justify-center text-text-muted/60 hover:text-text-main hover:bg-white/5 cursor-pointer" style={{ transition: 'all 160ms cubic-bezier(0.16,1,0.3,1)' }}>
+                <span className="material-symbols-outlined text-lg">notifications</span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>Notifications</TooltipContent>
+          </Tooltip>
 
           {/* Avatar */}
-          <button
-            onClick={() => navigate('/profile')}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white transition-all duration-150 hover:ring-2 hover:ring-offset-1"
-            style={{
-              background: 'linear-gradient(135deg, var(--primary-dim), var(--primary))',
-              ringOffsetColor: 'var(--bg)',
-            }}
-          >
-            {initials}
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => navigate('/profile')}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white transition-all duration-150 hover:ring-2 hover:ring-offset-1"
+                style={{
+                  background: 'linear-gradient(135deg, var(--primary-dim), var(--primary))',
+                  ringOffsetColor: 'var(--bg)',
+                }}
+              >
+                {initials}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>Profile</TooltipContent>
+          </Tooltip>
 
           {/* Model selector */}
           <ModelSelector />
 
           {/* Logout */}
-          <button
-            onClick={handleLogout}
-            className="text-text-muted/40 hover:text-red-400 transition-colors ml-1"
-            title="Logout"
-          >
-            <span className="material-symbols-outlined text-xl">logout</span>
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={handleLogout}
+                className="text-text-muted/40 hover:text-red-400 transition-colors ml-1"
+              >
+                <span className="material-symbols-outlined text-xl">logout</span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>Logout</TooltipContent>
+          </Tooltip>
         </div>
       )}
     </header>

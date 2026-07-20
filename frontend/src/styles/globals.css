@@ -1,3 +1,5 @@
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -78,6 +80,25 @@
   --selection-bg: rgba(192, 193, 255, 0.15);
   --scrollbar-thumb: #1a2540;
   --scrollbar-thumb-hover: #2a3a50;
+  /* shadcn/ui variable mapping (dark-mode defaults) */
+  --background:            #05091a;
+  --foreground:            #e4eaff;
+  --card:                  #0f1829;
+  --card-foreground:       #e4eaff;
+  --popover:               #090f20;
+  --popover-foreground:    #e4eaff;
+  --primary-foreground:    #ffffff;
+  --secondary:             #182038;
+  --secondary-foreground:  #e4eaff;
+  --muted:                 #0f1829;
+  --muted-foreground:      #5c6b88;
+  --accent-ui:             #182038;
+  --accent-ui-foreground:  #e4eaff;
+  --destructive:           #ef4444;
+  --destructive-foreground: #ffffff;
+  --input:                 #182038;
+  --ring:                  #818cf8;
+  --radius:                0.75rem;
 }
 
 /* html.light = LIGHT overrides */
@@ -106,6 +127,22 @@ html.light {
   --selection-bg: rgba(99, 102, 241, 0.15);
   --scrollbar-thumb: #c8d0e8;
   --scrollbar-thumb-hover: #b4c0d8;
+  /* shadcn/ui variable mapping (light-mode overrides) */
+  --background:            #f1f5ff;
+  --foreground:            #0f172a;
+  --card:                  #f8faff;
+  --card-foreground:       #0f172a;
+  --popover:               #ffffff;
+  --popover-foreground:    #0f172a;
+  --primary-foreground:    #ffffff;
+  --secondary:             #eef1ff;
+  --secondary-foreground:  #0f172a;
+  --muted:                 #f8faff;
+  --muted-foreground:      #475569;
+  --accent-ui:             #eef1ff;
+  --accent-ui-foreground:  #0f172a;
+  --input:                 #eef1ff;
+  --ring:                  #6366f1;
 }
 
 @layer base {
@@ -136,6 +173,9 @@ html.light {
 
   /* Selection */
   ::selection { background: var(--selection-bg); }
+  * {
+    @apply border-border;
+  }
 }
 
 @layer components {
@@ -418,12 +458,12 @@ html.light {
   }
 
   /* ── Animation utilities ─────────────────────────────────────── */
-  .animate-fade-up    { animation: fade-up    0.45s cubic-bezier(0.16,1,0.3,1) both; }
-  .animate-fade-in    { animation: fade-in    0.4s  ease-out both; }
-  .animate-scale-in   { animation: scale-in   0.4s  cubic-bezier(0.16,1,0.3,1) both; }
-  .animate-slide-down { animation: slide-down 0.35s cubic-bezier(0.16,1,0.3,1) both; }
+  .animate-fade-up    { animation: fade-up    0.6s  cubic-bezier(0.16,1,0.3,1) both; }
+  .animate-fade-in    { animation: fade-in    0.55s ease-out both; }
+  .animate-scale-in   { animation: scale-in   0.55s cubic-bezier(0.16,1,0.3,1) both; }
+  .animate-slide-down { animation: slide-down 0.5s  cubic-bezier(0.16,1,0.3,1) both; }
   .animate-float      { animation: float      3s    ease-in-out infinite; }
-  .animate-shake      { animation: shake      0.35s ease-out; }
+  .animate-shake      { animation: shake      0.5s  ease-out; }
   .animate-shimmer {
     background: linear-gradient(90deg, var(--surface-hi) 25%, var(--surface-top) 50%, var(--surface-hi) 75%);
     background-size: 200% 100%;

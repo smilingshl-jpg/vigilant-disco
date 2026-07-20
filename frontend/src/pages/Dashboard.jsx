@@ -15,7 +15,8 @@ import { performanceService } from '../services/performanceService';
 import { uploadService } from '../services/uploadService';
 import { authService } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
-import Modal from '../components/ui/Modal';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 
 const ONBOARDING_STEPS = [
   { icon: 'upload_file', title: 'Upload your notes', text: 'Drop in PDFs, images, or text — concepts are extracted automatically.' },
@@ -93,53 +94,29 @@ export default function Dashboard() {
   const topTac = byTacEntries.length > 0 ? byTacEntries.sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] : '—';
   const tacLabels = { K: 'Knowledge', A: 'Application', T: 'Thinking', C: 'Communication' };
 
-  const tabsList = ['overview', 'progress', 'history'];
-
   return (
     <>
     <DashboardLayout
-      left={<LeftSidebar mode="dashboard" />}
+      left={<LeftSidebar />}
       right={<RightSidebar mode="resource" />}
       center={
         <PageTransition>
-          <div className="flex flex-col min-h-full px-8 py-12">
+          <Tabs value={tab} onValueChange={setTab} className="flex flex-col min-h-full px-8 py-6">
 
             {/* Tab bar */}
-            <div
-              className="flex gap-2 mb-8 self-center px-1 py-1 rounded-xl"
-              style={{
-                background: 'var(--surface-hi)',
-                borderRadius: '12px',
-                padding: '4px',
-              }}
-            >
-              {tabsList.map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  className="px-5 py-2 rounded-lg text-sm font-medium transition-all"
-                  style={{
-                    background: tab === t ? 'var(--surface)' : 'transparent',
-                    color: tab === t ? 'var(--text-main)' : 'var(--text-muted)',
-                    boxShadow: tab === t ? 'inset 0 0 0 1px var(--card-border)' : 'none',
-                    transition: 'all 160ms cubic-bezier(0.16,1,0.3,1)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {t === 'overview' && 'Overview'}
-                  {t === 'progress' && 'Progress'}
-                  {t === 'history' && 'History'}
-                </button>
-              ))}
-            </div>
+            <TabsList className="self-center mb-4">
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="progress">Progress</TabsTrigger>
+              <TabsTrigger value="history">History</TabsTrigger>
+            </TabsList>
 
             {/* Overview tab */}
-            {tab === 'overview' && (
-              <div className="flex flex-col items-center justify-center flex-1">
+            <TabsContent value="overview">
+              <div className="flex flex-col items-center justify-center">
                 {/* Session card */}
                 <div
                   className="panel relative max-w-lg w-full text-center p-10"
-                  style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) both' }}
+                  style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) both' }}
                 >
                   {/* Icon */}
                   <div
@@ -168,7 +145,7 @@ export default function Dashboard() {
                   <div className="flex gap-3 justify-center mb-8">
                     <button
                       className="btn-primary flex items-center gap-2 px-6 py-3 text-sm"
-                      style={{ animation: 'fade-up 0.3s cubic-bezier(0.16,1,0.3,1) 0.08s both' }}
+                      style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.08s both' }}
                       onClick={() => navigate('/study')}
                     >
                       <span className="material-symbols-outlined text-base">play_circle</span>
@@ -176,7 +153,7 @@ export default function Dashboard() {
                     </button>
                     <button
                       className="btn-outline flex items-center gap-2 px-6 py-3 text-sm"
-                      style={{ animation: 'fade-up 0.3s cubic-bezier(0.16,1,0.3,1) 0.16s both' }}
+                      style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.16s both' }}
                       onClick={() => setShowPlanEditor(true)}
                     >
                       <span className="material-symbols-outlined text-base">edit_note</span>
@@ -211,7 +188,7 @@ export default function Dashboard() {
                   <div
                     className="max-w-lg w-full mt-4 p-5 rounded-2xl"
                     style={{
-                      animation: 'fade-up 0.3s cubic-bezier(0.16,1,0.3,1) 0.2s both',
+                      animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.2s both',
                       background: 'rgba(251,146,60,0.06)',
                       border: '1px solid rgba(251,146,60,0.15)',
                       borderLeft: '3px solid var(--accent)',
@@ -239,7 +216,7 @@ export default function Dashboard() {
                 {!loading && !topWeak && stats?.overall?.total_attempts === 0 && (
                   <div
                     className="max-w-lg w-full mt-4 text-center"
-                    style={{ animation: 'fade-up 0.3s cubic-bezier(0.16,1,0.3,1) 0.2s both' }}
+                    style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.2s both' }}
                   >
                     <p className="text-text-muted text-sm mb-4">
                       Upload study notes to get a personalized recommendation.
@@ -254,11 +231,11 @@ export default function Dashboard() {
                   </div>
                 )}
               </div>
-            )}
+            </TabsContent>
 
             {/* Progress tab */}
-            {tab === 'progress' && (
-              <div className="flex flex-col items-center flex-1 w-full">
+            <TabsContent value="progress">
+              <div className="flex flex-col items-center w-full">
                 <div className="max-w-2xl w-full">
                   {/* Stats row — 4 metric chips */}
                   <div className="grid grid-cols-4 gap-3 mb-6">
@@ -314,7 +291,7 @@ export default function Dashboard() {
                   {stats?.by_concept && stats.by_concept.length > 0 && (
                     <div
                       className="panel mb-6 p-6"
-                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.12s both' }}
+                      style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.12s both' }}
                     >
                       <h3 className="text-sm font-semibold text-text-main mb-4">Concept Breakdown</h3>
                       <div>
@@ -338,7 +315,7 @@ export default function Dashboard() {
                     <div
                       className="panel mb-6 p-6"
                       style={{
-                        animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.16s both',
+                        animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.16s both',
                         borderLeft: '3px solid #f87171',
                       }}
                     >
@@ -375,7 +352,7 @@ export default function Dashboard() {
                   {learningPath?.path?.length > 0 && (
                     <div
                       className="panel p-6"
-                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.16s both' }}
+                      style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.16s both' }}
                     >
                       <h3 className="text-sm font-semibold text-text-main mb-1">Learning Path</h3>
                       <p className="text-text-muted/60 text-xs font-body mb-4">
@@ -424,7 +401,7 @@ export default function Dashboard() {
                   {heatmap?.concepts?.length > 0 && (
                     <div
                       className="panel p-6"
-                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.2s both' }}
+                      style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.2s both' }}
                     >
                       <h3 className="text-sm font-semibold text-text-main mb-1">Skill Heatmap</h3>
                       <p className="text-text-muted/60 text-xs font-body mb-4">Daily average score per concept</p>
@@ -436,7 +413,7 @@ export default function Dashboard() {
                   {stats?.by_tac && (
                     <div
                       className="panel p-6"
-                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.24s both' }}
+                      style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.24s both' }}
                     >
                       <h3 className="text-sm font-semibold text-text-main mb-4">TAC Breakdown</h3>
                       <TACBreakdownBars data={stats.by_tac} />
@@ -447,7 +424,7 @@ export default function Dashboard() {
                   {stats?.by_tac && (
                     <div
                       className="panel p-6"
-                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.32s both' }}
+                      style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.32s both' }}
                     >
                       <p className="sidebar-label mb-3">Skill Radar</p>
                       <SkillRadar data={stats.by_tac} />
@@ -458,7 +435,7 @@ export default function Dashboard() {
                   {stats?.confidence_summary?.length > 0 && (
                     <div
                       className="panel p-6"
-                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.4s both' }}
+                      style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.4s both' }}
                     >
                       <h3 className="text-sm font-semibold text-text-main mb-1">Confidence Check</h3>
                       <p className="text-text-muted/60 text-xs font-body mb-4">
@@ -499,7 +476,7 @@ export default function Dashboard() {
                   {stats?.most_skipped?.length > 0 && (
                     <div
                       className="panel p-6"
-                      style={{ animation: 'fade-up 0.35s cubic-bezier(0.16,1,0.3,1) 0.44s both' }}
+                      style={{ animation: 'fade-up 0.55s cubic-bezier(0.16,1,0.3,1) 0.44s both' }}
                     >
                       <h3 className="text-sm font-semibold text-text-main mb-1">Most Skipped</h3>
                       <p className="text-text-muted/60 text-xs font-body mb-3">
@@ -525,11 +502,11 @@ export default function Dashboard() {
                   )}
                 </div>
               </div>
-            )}
+            </TabsContent>
 
             {/* History tab */}
-            {tab === 'history' && (
-              <div className="flex flex-col items-center flex-1 w-full">
+            <TabsContent value="history">
+              <div className="flex flex-col items-center w-full">
                 <div className="max-w-2xl w-full">
                   <QuizHistoryList
                     sessions={history}
@@ -537,18 +514,22 @@ export default function Dashboard() {
                   />
                 </div>
               </div>
-            )}
-          </div>
+            </TabsContent>
+          </Tabs>
         </PageTransition>
       }
     />
     {showPlanEditor && <LessonPlanEditor onClose={() => setShowPlanEditor(false)} />}
 
-    {showOnboarding && (
-      <Modal className="max-w-md">
-        <h2 className="font-display text-2xl font-bold text-text-main mb-1">Welcome to Don's Den, {user?.name?.split(' ')[0]} 👋</h2>
-        <p className="text-text-muted text-sm font-body mb-6">Three steps to get the most out of it:</p>
-        <div className="space-y-4 mb-8">
+    <Dialog open={showOnboarding} onOpenChange={setShowOnboarding}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl font-bold text-text-main">
+            Welcome to Don's Den, {user?.name?.split(' ')[0]}
+          </DialogTitle>
+        </DialogHeader>
+        <p className="text-text-muted text-sm font-body mb-4">Three steps to get the most out of it:</p>
+        <div className="space-y-4 mb-6">
           {ONBOARDING_STEPS.map((s, i) => (
             <div key={i} className="flex gap-3 items-start">
               <span className="material-symbols-outlined text-primary text-xl mt-0.5">{s.icon}</span>
@@ -568,8 +549,8 @@ export default function Dashboard() {
         >
           Get started
         </button>
-      </Modal>
-    )}
+      </DialogContent>
+    </Dialog>
     </>
   );
 }

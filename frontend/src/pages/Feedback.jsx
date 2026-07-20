@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toast } from 'sonner';
 import DashboardLayout from '../layouts/DashboardLayout';
 import LeftSidebar from '../components/layout/LeftSidebar';
 import { ticketService } from '../services/ticketService';
@@ -18,20 +19,18 @@ export default function Feedback() {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [error, setError]     = useState('');
 
   async function handleSubmit(e) {
     e.preventDefault();
     if (!subject.trim() || !message.trim()) return;
     setLoading(true);
-    setError('');
     try {
       await ticketService.submit({ type, subject, message });
       setSuccess(true);
       setSubject('');
       setMessage('');
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong. Please try again.');
+      toast.error(err.response?.data?.error || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -41,7 +40,7 @@ export default function Feedback() {
 
   return (
     <DashboardLayout
-      left={<LeftSidebar mode="dashboard" />}
+      left={<LeftSidebar />}
       center={
         <div className="max-w-xl mx-auto px-6 py-8 animate-fade-in">
 
@@ -90,7 +89,7 @@ export default function Feedback() {
                 >
                   <div
                     className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                    style={{ background: 'linear-gradient(135deg, #6366f1, #818cf8)' }}
+                    style={{ background: 'linear-gradient(135deg, var(--primary-dim), var(--primary))' }}
                   >
                     {user.name?.[0]?.toUpperCase() ?? 'U'}
                   </div>
@@ -165,16 +164,6 @@ export default function Feedback() {
                   required
                 />
               </div>
-
-              {error && (
-                <div
-                  className="px-4 py-3 rounded-xl text-sm flex items-center gap-2"
-                  style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#f87171' }}
-                >
-                  <span className="material-symbols-outlined text-base">error</span>
-                  {error}
-                </div>
-              )}
 
               <button
                 type="submit"
